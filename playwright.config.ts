@@ -17,8 +17,8 @@ export default defineConfig({
     reuseExistingServer: false,
   },
   projects: [
-    { name: "desktop", testMatch: /(desktop|keyboard|everywhere)\.spec/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 860 } } },
-    { name: "desktop-safari", testMatch: /(desktop|keyboard|everywhere)\.spec/, use: { ...devices["Desktop Safari"], viewport: { width: 1280, height: 720 } } },
+    { name: "desktop", testMatch: /(desktop|keyboard|everywhere|room-switch)\.spec/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 860 } } },
+    { name: "desktop-safari", testMatch: /(desktop|keyboard|everywhere|room-switch)\.spec/, use: { ...devices["Desktop Safari"], viewport: { width: 1280, height: 720 } } },
     { name: "phone", testMatch: /(phone|touch|everywhere)\.spec/, use: { ...devices["Pixel 7"] } },
     { name: "phone-safari", testMatch: /(phone|everywhere)\.spec/, use: { ...devices["iPhone 14"] } },
     { name: "reduced-motion", testMatch: /reduced-motion\.spec/, use: { ...devices["Desktop Chrome"], contextOptions: { reducedMotion: "reduce" } } },

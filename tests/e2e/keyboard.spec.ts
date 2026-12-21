@@ -6,11 +6,11 @@ test("everything important is reachable with Tab, in a sensible order", async ({
   // Safari only tabs to links with Option held down, unless the visitor changes a setting.
   const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
   const names: string[] = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 9; i++) {
     await page.keyboard.press(tab);
     names.push(await page.evaluate(() => document.activeElement!.textContent || document.activeElement!.getAttribute("aria-label")!));
   }
-  expect(names).toEqual(["Resume", "Projects", "Contact", "Cover", "About me", "Projects", "Resume", "Projects"]);
+  expect(names).toEqual(["Resume", "Projects", "Contact", "Cover", "About me", "Projects", "the room", "Resume", "Projects"]);
 });
 
 test("focus is easy to see", async ({ page, browserName }) => {
@@ -59,7 +59,7 @@ test("a piece can be picked up, moved, put down and put back", async ({ page }) 
   await open(page);
   const start = await position(page, "moth");
   const handle = page.getByRole("button", { name: "Move moth" });
-  const status = page.getByRole("status");
+  const status = page.getByRole("main").getByRole("status");
 
   await handle.focus();
   await page.keyboard.press("Enter");

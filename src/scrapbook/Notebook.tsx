@@ -3,15 +3,19 @@ import { profile } from "../content/profile";
 import { layoutSize, spreads } from "../content/scraps";
 import { LetterDialog } from "./LetterDialog";
 import { Ribbon, type Letter } from "./Ribbon";
+import { RoomSwitch } from "./RoomSwitch";
 import { Spread } from "./Spread";
 import { useMedia } from "./useMedia";
 import { usePage } from "./usePage";
 
 /** Matches the media query in scrapbook.css. */
 const WIDE = "(min-width: 1100px)";
+/** The room is for large screens with a mouse or trackpad. */
+const ROOM = `${WIDE} and (hover: hover) and (pointer: fine)`;
 
 export function Notebook() {
   const layout = useMedia(WIDE) ? "wide" : "phone";
+  const roomy = useMedia(ROOM);
   const { page, step } = usePage();
   const [letter, setLetter] = useState<Letter | null>(null);
 
@@ -39,6 +43,7 @@ export function Notebook() {
             </a>
           ))}
         </nav>
+        {roomy && <RoomSwitch />}
         <main className="sheet">
           <Spread spread={page} layout={layout} open={setLetter} />
         </main>

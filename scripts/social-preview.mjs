@@ -11,6 +11,7 @@ const page = await browser.newPage({
   reducedMotion: "reduce",
 });
 await page.goto("http://localhost:4199/");
+await page.addStyleTag({ content: ".room-switch { display: none }" });
 await page.evaluate(() => document.fonts.ready);
 await page.waitForLoadState("networkidle");
 await page.screenshot({ path: "public/social-preview.png" });

@@ -1,0 +1,52 @@
+import { expect, test } from "@playwright/test";
+import { open, PAGES } from "./helpers";
+
+const button = { name: "the room" };
+
+test("the switch says the room is under construction, by mouse and by keyboard", async ({ page }) => {
+  await open(page);
+  await expect(page.getByText("under construction", { exact: true })).toBeVisible();
+  await page.getByRole("button", button).click();
+  await expect(page.getByText("no power yet, still under construction")).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", button).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("no power yet, still under construction")).toBeVisible();
+  await expect(page.locator('[data-spread="cover"]')).toBeVisible();
+});
+
+test("the switch never touches the pages, the ribbon or the tabs", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", button).click();
+  for (const [width, height] of [[1100, 600], [1280, 720], [1440, 860], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    for (const spread of PAGES) {
+      await page.evaluate((hash) => (location.hash = hash), spread);
+      await expect(page.locator(`[data-spread="${spread}"]`)).toBeVisible();
+      const touching = await page.evaluate(() => {
+        const a = document.querySelector(".room-switch")!.getBoundingClientRect();
+        return ["[data-spread]", ".ribbon", ".tabs"].filter((other) => {
+          const b = document.querySelector(other)!.getBoundingClientRect();
+          return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        });
+      });
+      expect(touching, `${spread} at ${width}x${height}`).toEqual([]);
+    }
+  }
+});
+
+test("a narrow window has no switch", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await open(page);
+  await expect(page.getByRole("button", button)).toHaveCount(0);
+});
+
+test("a large touch screen has no switch", async ({ browser, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium can pretend to have no mouse");
+  const context = await browser.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await open(page);
+  await expect(page.getByRole("button", button)).toHaveCount(0);
+  await context.close();
+});

@@ -285,6 +285,16 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   .is-stamp .ink.box { font-size: calc(18 * var(--u)); }
 }
 
+/* ---------- light switch for the room, on the desk above the notebook ---------- */
+.room-switch { position: absolute; top: -63px; left: -12px; height: 46px; display: flex; align-items: center; gap: 12px; }
+.room-switch button { display: flex; align-items: center; gap: 10px; height: 46px; }
+.room-switch svg { width: 33px; height: 46px; filter: drop-shadow(0 2px 2px rgb(30 26 24 / 0.35)); }
+.room-switch .lever { transform-origin: 18px 25px; transition: transform 0.12s; transform: scaleY(-1); }
+.room-switch [data-on] .lever { transform: none; }
+.room-switch button > span { font: 30px/1 var(--font-hand); }
+.room-switch button:hover > span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.room-switch p { padding: 9px 20px 6px; font: 14.5px/1 var(--font-type); background: url("/textures/tape-cream.webp") 0 0 / 100% 100%; transform: rotate(-1.2deg); }
+
 /* ---------- movement ---------- */
 ::view-transition-group(sheet) { overflow: clip; animation-duration: 0.26s; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
