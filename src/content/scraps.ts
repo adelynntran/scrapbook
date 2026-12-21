@@ -148,7 +148,7 @@ export const scraps: Scrap[] = [
   },
   {
     id: "rbc", spreadId: "about", kind: "card", label: "RBC ticket", locked: false,
-    content: { type: "ticket", look: "cream", company: "RBC", job: "Software engineering intern", team: "Security Insights & AI Development", dates: "Jan to Apr 2026" },
+    content: { type: "ticket", look: "cream", company: "RBC", job: "Developer Intern", team: "Security Insights & AI Development", dates: "Jan to Apr 2026" },
     wide: at(852, 450, 310, 2, 11), phone: at(58, 804, 318, 2, 11),
   },
   {

@@ -26,7 +26,7 @@ export const projects: Record<ProjectId, Project> = {
   understudy: {
     title: "Understudy",
     what: "A simulated robot arm that will learn a pick-and-place task by watching a person do it.",
-    status: "So far the scene and keyboard control work. Hand control isn't connected yet, and there is no trained policy.",
+    status: "So far the scene, keyboard control and webcam hand control work. There is no trained policy yet.",
     role: "[TODO: role]",
     stack: "Python, MuJoCo",
     link: { label: "Understudy on GitHub", url: "https://github.com/adelynntran/understudy" },
