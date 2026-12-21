@@ -1,0 +1,36 @@
+/* Palette A: cream, sea grey, black, deep red. Swap colours here. The paper itself is coloured in
+   scripts/make_textures.py, so a new palette also means running that again. */
+:root {
+  --cream: #f1eada;
+  --cream-bright: #fbf8f0;
+  --red: #7c1a1e;
+  --red-ink: #8a2226;
+
+  --stamp-red: #8c2f2f;
+  --stamp-sea: #566c74;
+  --stamp-black: #2e3438;
+  --stamp-brass: #776440;
+  --stamp-deep: #4c6470;
+
+  --tab-1: #c3ccce;
+  --tab-2: #ddcba6;
+  --tab-3: #cdb1a6;
+
+  --desk: #d4cfc6;
+  --page-edge: #d8cfbb;
+  --page-edge-light: #f3ecdc;
+  --print: #f7f3e9;
+  --ink: #2a2829;
+  --ink-soft: #55504d;
+  --todo-paper: #f6dc7c;
+  --todo-ink: #5c1216;
+  --focus: #0b5cad;
+
+  --font-display: "Fell", Georgia, serif;
+  --font-body: "Newsreader", Georgia, serif;
+  --font-hand: "Reenie Beanie", "Bradley Hand", cursive;
+  --font-type: "Special Elite", "Courier New", monospace;
+
+  --shadow-rest: drop-shadow(0 1px 1px rgb(30 26 24 / 0.32)) drop-shadow(1px 4px 5px rgb(30 26 24 / 0.2));
+  --shadow-lifted: drop-shadow(1px 3px 3px rgb(30 26 24 / 0.2)) drop-shadow(8px 20px 18px rgb(30 26 24 / 0.32));
+}
