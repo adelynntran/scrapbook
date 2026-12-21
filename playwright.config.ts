@@ -1,0 +1,26 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const PORT = 4173;
+// Set BASE_URL to test a server that is already running, for example to run projects side by side.
+const running = process.env.BASE_URL;
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  fullyParallel: true,
+  workers: 4,
+  reporter: "list",
+  use: { baseURL: running ?? `http://localhost:${PORT}` },
+  // Tests run on the real build.
+  webServer: running ? undefined : {
+    command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: false,
+  },
+  projects: [
+    { name: "desktop", testMatch: /(desktop|keyboard|everywhere)\.spec/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 860 } } },
+    { name: "desktop-safari", testMatch: /(desktop|keyboard|everywhere)\.spec/, use: { ...devices["Desktop Safari"], viewport: { width: 1280, height: 720 } } },
+    { name: "phone", testMatch: /(phone|touch|everywhere)\.spec/, use: { ...devices["Pixel 7"] } },
+    { name: "phone-safari", testMatch: /(phone|everywhere)\.spec/, use: { ...devices["iPhone 14"] } },
+    { name: "reduced-motion", testMatch: /reduced-motion\.spec/, use: { ...devices["Desktop Chrome"], contextOptions: { reducedMotion: "reduce" } } },
+  ],
+});
