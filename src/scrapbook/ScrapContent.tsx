@@ -4,7 +4,8 @@ import { projects } from "../content/projects";
 import type { Content } from "../content/scraps";
 import { Arrow, BinderClip, PaperClip, PostageDrawing } from "./drawings";
 
-const paper = (name: string) => ({ backgroundImage: `url(/textures/${name}.webp)` });
+/** The paper that a piece of text lies on. The stylesheet draws it behind the text. */
+const paper = (name: string) => ({ "--sheet": `url(/textures/${name}.webp)` }) as CSSProperties;
 
 export function ScrapContent({ content: c }: { content: Content }) {
   switch (c.type) {
