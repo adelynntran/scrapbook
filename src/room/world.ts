@@ -131,9 +131,10 @@ export function step(w: World, dt: number, around: Surroundings) {
   if (!percy.plan.length) idle(w, dt, around);
   if (percy.plan.length) follow(w, dt, around);
   moveArm(w, dt);
-  // It minds the mug while that is out of place, and otherwise watches the visitor. Halfway through
-  // carrying the mug home it glances up.
-  const glance = percy.doing === "idle" || percy.doing === "waving" || percy.doing === "carrying" || percy.doing === "going home";
+  // It minds the mug while that is out of place, and otherwise watches the visitor. While it
+  // carries the mug, and once it has judged its own work, it looks up at the visitor.
+  const { doing } = percy;
+  const glance = doing === "idle" || doing === "waving" || doing === "carrying" || doing === "going home" || (doing === "judging" && percy.t > 0.75);
   percy.gaze.lerp(glance && !visitor.holding ? VISITOR : mug.at, 1 - Math.exp(-7 * dt));
 
   if (mug.heldBy === "percy") {
@@ -221,7 +222,9 @@ function moveArm(w: World, dt: number) {
   const wanted = solve(percy.pose, percy.q, 20);
   const pointsDown = percy.pose.aim.y < -0.9;
   // Fingers go either side of the handle, never through it.
-  wanted[5] = pointsDown ? rollFor(wanted, new Vector3(Math.sin(mug.spin), 0, Math.cos(mug.spin))) : 0;
+  // With the hand up in the air, half a turn brings the eye round to the visitor's side.
+  if (pointsDown) wanted[5] = rollFor(wanted, new Vector3(Math.sin(mug.spin), 0, Math.cos(mug.spin)));
+  else wanted[5] = percy.pose.aim.y > 0.5 ? Math.PI : 0;
   const limit = JOINT_SPEED * dt;
   percy.q = percy.q.map((q, i) => clamp(q + clamp(wanted[i] - q, -limit, limit), JOINTS[i].low, JOINTS[i].high));
 }
@@ -250,7 +253,7 @@ function tidy(): Step[] {
     { doing: "carrying", goal: overHome, grip: 1, spin: CROOKED },
     { doing: "placing", goal: onHome, time: 0.8, grip: 1 },
     { doing: "letting go", goal: onHome, time: 0.3, grip: 0, end: leave },
-    { doing: "judging", goal: () => above(MUG.home, 0.9), time: 1.1, grip: 0 },
+    { doing: "judging", goal: () => above(MUG.home, 0.9), time: 1.5, grip: 0 },
     { doing: "adjusting", goal: onHome, time: 0.6, grip: 1, end: take },
     { doing: "adjusting", goal: onHome, time: 0.6, grip: 1, spin: MUG.homeSpin },
     { doing: "letting go", goal: onHome, time: 0.3, grip: 0, end: leave },
@@ -271,7 +274,7 @@ function goHome(): Step {
 function wave(): Step[] {
   const at = (t: number) => {
     const swing = Math.sin(t * 7.5) * 0.55 * Math.min(t * 3, 1);
-    return pose(1 + swing * 0.5, 5.4, 0.1, new Vector3(swing, 1, 0.35));
+    return pose(2.7 + swing * 0.5, 5.1, 0.4, new Vector3(swing, 1, 0.35));
   };
   return [
     { doing: "waving", goal: () => at(0), time: 1, grip: 0 },

@@ -18,6 +18,29 @@ This is phase 1 of [the brief](docs/BRIEF.md), following [the plan](docs/PLAN.md
 Unit tests cover the grab functions and content. Browser tests run the real build in Chromium and WebKit, at desktop
 and phone size, with mouse, touch, keyboard and reduced motion.
 
+## The room (prototype, on this branch only)
+
+On a computer with a mouse and a window at least as wide as the two-page notebook, flip the switch called "the room" at
+the top left. It opens a desk with a lamp, the journal, a mug and Percy, as decided in [docs/ROOM.md](docs/ROOM.md).
+
+- Click the lamp for the dark. The mouse is then a flashlight, and Percy only moves outside its light.
+- Click the journal to open it. "back to the desk" is where the switch was.
+- Drag the mug somewhere and wait. Take it back while Percy carries it.
+- With a keyboard, Tab reaches the journal, the lamp and the mug.
+
+None of this is downloaded until the switch is flipped.
+
+| File in `src/room` | What it does |
+|---|---|
+| `arm.ts` | Percy's joints, and the inverse kinematics that move its hand to a point |
+| `desk.ts` | Where things stand and where a mug can be put |
+| `world.ts` | What Percy does and when. It draws nothing, and gets time, chance and the flashlight from outside |
+| `Scene.tsx`, `Percy.tsx`, `paper.tsx` | The drawing |
+| `Room.tsx` | The buttons, notes and announcements around it |
+
+The inverse kinematics are ported from Adelynn's own [Percy](https://github.com/adelynntran/percy) project (MIT). The
+models are all made in code. The room uses Three.js and React Three Fiber (both MIT).
+
 ## Change things
 
 | To change | Edit |

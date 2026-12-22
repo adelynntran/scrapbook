@@ -6,7 +6,7 @@ import {
 } from "three";
 import type { Mode } from "../App";
 import { JOURNAL, LAMP } from "./desk";
-import { COLOUR, Folds, Paper, useLettering, useTexture } from "./paper";
+import { COLOUR, Folds, Paper, useLettering, usePlanks, useTexture } from "./paper";
 import { Percy } from "./Percy";
 import { dropMug, grabMug, HOLD, moveMug, step, type Beam, type Doing, type World } from "./world";
 
@@ -85,6 +85,7 @@ export function Scene(props: Props) {
     beam.origin.copy(camera.position);
     beam.direction.copy(ray.ray.direction);
     if (torch.current) {
+      torch.current.shadow.autoUpdate = dark;
       torch.current.position.copy(beam.origin);
       torch.current.target.position.copy(beam.origin).addScaledVector(beam.direction, 12);
       torch.current.target.updateMatrixWorld();
@@ -160,7 +161,8 @@ export function Scene(props: Props) {
   return (
     <>
       <Lights dark={dark} />
-      <spotLight ref={torch} visible={dark} color="#fff0cf" intensity={3.4} decay={0} angle={BEAM_ANGLE} penumbra={0.45} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
+      {/* Always there, because adding a light rebuilds every shader, which froze the picture for a second. */}
+      <spotLight ref={torch} color="#fff0cf" intensity={dark ? 3.4 : 0} decay={0} angle={BEAM_ANGLE} penumbra={0.45} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
       <Desk />
       <Percy world={world} dark={dark} />
       <group onClick={clicked(props.onLamp)} {...hover("pointer")}>
@@ -228,12 +230,12 @@ function Lights({ dark }: { dark: boolean }) {
 }
 
 function Desk() {
-  const cloth = useTexture("/textures/linen.webp", 1.6, 1.3);
+  const planks = usePlanks();
   return (
     <>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, 1]} receiveShadow>
         <planeGeometry args={[30, 13]} />
-        <meshStandardMaterial map={cloth} roughness={1} />
+        <meshStandardMaterial map={planks} roughness={1} />
       </mesh>
       <mesh position={[0, 6, -5.5]} receiveShadow>
         <planeGeometry args={[44, 14]} />

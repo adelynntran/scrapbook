@@ -48,6 +48,49 @@ export function useTexture(url: string, repeatX: number, repeatY: number) {
   }, [loaded, repeatX, repeatY]);
 }
 
+/** A desk top made of strips of brown paper, with the grain drawn on in pencil. Always the same one. */
+export function usePlanks() {
+  return useMemo(() => {
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [2048, 1024];
+    const c = canvas.getContext("2d")!;
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const strips = 7;
+    const high = canvas.height / strips;
+    for (let i = 0; i < strips; i++) {
+      const top = i * high;
+      const tone = 104 + random() * 14;
+      c.fillStyle = `rgb(${tone * 1.32} ${tone} ${tone * 0.72})`;
+      c.fillRect(0, top, canvas.width, high);
+      c.save();
+      c.beginPath();
+      c.rect(0, top, canvas.width, high);
+      c.clip();
+      for (let line = 0; line < 13; line++) {
+        const y = top + random() * high;
+        const bend = (random() - 0.5) * 26;
+        c.strokeStyle = `rgb(44 32 24 / ${0.07 + random() * 0.13})`;
+        c.lineWidth = 1 + random() * 1.6;
+        c.beginPath();
+        c.moveTo(0, y);
+        c.bezierCurveTo(canvas.width * 0.3, y + bend, canvas.width * 0.65, y - bend, canvas.width, y + bend * 0.4);
+        c.stroke();
+      }
+      c.restore();
+      // the cut edge: a lit side and a shaded side
+      c.fillStyle = "rgb(35 24 18 / 0.55)";
+      c.fillRect(0, top + high - 3, canvas.width, 3);
+      c.fillStyle = "rgb(255 240 214 / 0.16)";
+      c.fillRect(0, top, canvas.width, 2.5);
+    }
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 16;
+    return texture;
+  }, []);
+}
+
 /** Lettering in one of the notebook's fonts, which the page has already loaded. */
 export function useLettering(text: string, font: string, colour: string, width: number, height: number) {
   return useMemo(() => {
