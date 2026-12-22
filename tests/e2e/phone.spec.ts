@@ -20,8 +20,8 @@ test("a tap opens a link on a card and turns pages", async ({ page }) => {
   await page.getByRole("link", { name: /Next page/ }).tap();
   await expect(page.locator('[data-spread="about"]')).toBeVisible();
   await page.getByRole("navigation", { name: "Quick links" }).getByText("Projects").tap();
-  await page.getByRole("link", { name: "Planfinity on GitHub" }).tap();
-  await expect(page).toHaveURL("https://github.com/adelynntran/Planfinity");
+  await page.getByRole("link", { name: "SmartCane on GitHub" }).tap();
+  await expect(page).toHaveURL(/Qaisar-Khawaja\/S\.I\.G\.H\.T/);
 });
 
 test("a quick tap does not move a piece", async ({ page }) => {

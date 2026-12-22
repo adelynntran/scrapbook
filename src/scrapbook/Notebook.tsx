@@ -1,8 +1,8 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { profile } from "../content/profile";
 import { layoutSize, spreads } from "../content/scraps";
-import { LetterDialog } from "./LetterDialog";
-import { Ribbon, type Letter } from "./Ribbon";
+import { ContactLetter } from "./ContactLetter";
+import { Ribbon } from "./Ribbon";
 import { RoomSwitch } from "./RoomSwitch";
 import { Spread } from "./Spread";
 import { useMedia } from "./useMedia";
@@ -17,7 +17,7 @@ export function Notebook() {
   const layout = useMedia(WIDE) ? "wide" : "phone";
   const roomy = useMedia(ROOM);
   const { page, step } = usePage();
-  const [letter, setLetter] = useState<Letter | null>(null);
+  const [contact, setContact] = useState(false);
 
   useEffect(() => {
     const turn = (e: KeyboardEvent) => {
@@ -34,7 +34,7 @@ export function Notebook() {
 
   return (
     <div className="desk" style={{ "--page-height": layoutSize(layout, page).height } as CSSProperties}>
-      <Ribbon profile={profile} open={setLetter} />
+      <Ribbon profile={profile} openContact={() => setContact(true)} />
       <div className="notebook">
         <nav className="tabs" aria-label="Pages">
           {spreads.map((s) => (
@@ -45,7 +45,7 @@ export function Notebook() {
         </nav>
         {roomy && <RoomSwitch />}
         <main className="sheet">
-          <Spread spread={page} layout={layout} open={setLetter} />
+          <Spread spread={page} layout={layout} />
         </main>
         {next && (
           <nav className="turn" aria-label="Next page">
@@ -53,7 +53,7 @@ export function Notebook() {
           </nav>
         )}
       </div>
-      <LetterDialog letter={letter} close={() => setLetter(null)} />
+      <ContactLetter open={contact} close={() => setContact(false)} />
     </div>
   );
 }

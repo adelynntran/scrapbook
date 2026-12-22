@@ -1,50 +1,36 @@
 export type Project = {
   title: string;
-  subtitle?: string;
-  what: string;
-  status?: string;
-  role: string;
+  subtitle: string;
+  text: string[];
   stack: string;
-  /** Null shows `linkPlaceholder` instead. */
-  link: { label: string; url: string } | null;
-  linkPlaceholder?: string;
+  link: { label: string; url: string };
 };
 
-export type ProjectId = "curi" | "understudy" | "planfinity" | "converge";
+export type ProjectId = "percy" | "smartcane";
 
 export const projects: Record<ProjectId, Project> = {
-  curi: {
-    title: "Curi",
-    subtitle: "Pixel Companion",
-    what: "A physical AI companion on a Raspberry Pi. It has a custom-trained face-emotion CNN, wake-word detection and a 64×64 pixel character whose colours shift with its emotions.",
-    role: "[TODO: role]",
-    stack: "Raspberry Pi, [TODO: rest of the stack]",
-    link: null,
-    linkPlaceholder: "[TODO: Curi link]",
-  },
-  // Wording follows the status table in the project's README.
-  understudy: {
-    title: "Understudy",
-    what: "A simulated robot arm that will learn a pick-and-place task by watching a person do it.",
-    status: "So far the scene, keyboard control and webcam hand control work. There is no trained policy yet.",
-    role: "[TODO: role]",
+  // What works and what does not follows the status table in the project's README.
+  percy: {
+    title: "Percy",
+    subtitle: "short for Perseverance",
+    text: [
+      "A simulated robot arm that will learn to pick things up and place them by watching a person do it.",
+      "So far I can drive Percy from the keyboard, or with my bare hand through a webcam. There is no trained policy yet: Percy is still learning.",
+    ],
     stack: "Python, MuJoCo",
-    link: { label: "Understudy on GitHub", url: "https://github.com/adelynntran/understudy" },
+    link: { label: "Percy on GitHub", url: "https://github.com/adelynntran/percy" },
   },
-  // The stack comes from the repository's package.json.
-  planfinity: {
-    title: "Planfinity",
-    what: "A degree planner for York University students.",
-    role: "[TODO: role]",
-    stack: "React, Material UI, Supabase",
-    link: { label: "Planfinity on GitHub", url: "https://github.com/adelynntran/Planfinity" },
-  },
-  converge: {
-    title: "Converge",
-    what: "A real-time multiplayer GPS challenge platform.",
-    role: "[TODO: role]",
-    stack: "[TODO: stack]",
-    link: null,
-    linkPlaceholder: "[TODO: Converge link]",
+  // \u2060 keeps "co-developed" on one line.
+  smartcane: {
+    title: "SmartCane",
+    subtitle: "vision-guided navigation",
+    text: [
+      "An assistive navigation prototype I co-\u2060developed. It uses YOLOv8n object detection to spot obstacles, and warns with real-time audio and haptic alerts.",
+    ],
+    stack: "Python, YOLO, ByteTrack",
+    link: {
+      label: "SmartCane on GitHub",
+      url: "https://github.com/Qaisar-Khawaja/S.I.G.H.T-Smart-Intelligent-Guidance-and-Haptic-Technology-",
+    },
   },
 };

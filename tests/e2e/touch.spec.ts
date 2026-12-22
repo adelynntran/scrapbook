@@ -19,36 +19,36 @@ async function swipe(page: Page, cdp: CDPSession, from: Point, by: Point, holdMs
 test("a normal swipe that starts on a piece scrolls and moves nothing", async ({ page }) => {
   await open(page, "projects");
   const cdp = await page.context().newCDPSession(page);
-  const before = await position(page, "curi-photo");
-  await swipe(page, cdp, await middle(page, '[data-scrap="curi-photo"]'), { x: 0, y: -180 }, 0);
+  const before = await position(page, "percy-puppet");
+  await swipe(page, cdp, await middle(page, '[data-scrap="percy-puppet"]'), { x: 0, y: -180 }, 0);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
-  expect(await position(page, "curi-photo")).toEqual(before);
+  expect(await position(page, "percy-puppet")).toEqual(before);
 });
 
 test("holding a piece lifts it, and the page does not scroll while it moves", async ({ page }) => {
   await open(page, "projects");
   const cdp = await page.context().newCDPSession(page);
-  const before = await position(page, "curi-photo");
-  await swipe(page, cdp, await middle(page, '[data-scrap="curi-photo"]'), { x: 40, y: 150 }, 400);
-  const after = await position(page, "curi-photo");
+  const before = await position(page, "percy-puppet");
+  await swipe(page, cdp, await middle(page, '[data-scrap="percy-puppet"]'), { x: 40, y: 150 }, 400);
+  const after = await position(page, "percy-puppet");
   expect(after.x - before.x).toBeCloseTo(40, 0);
   expect(after.y - before.y).toBeCloseTo(150, 0);
   expect(await page.evaluate(() => scrollY)).toBe(0);
-  await expect(scrap(page, "curi-photo")).not.toHaveAttribute("data-held");
+  await expect(scrap(page, "percy-puppet")).not.toHaveAttribute("data-held");
 });
 
 test("holding a link and dragging, or just letting go, does not open it", async ({ page }) => {
   await open(page, "projects");
-  await page.getByRole("link", { name: "Understudy on GitHub" }).scrollIntoViewIfNeeded();
+  await page.getByRole("link", { name: "Percy on GitHub" }).scrollIntoViewIfNeeded();
   const cdp = await page.context().newCDPSession(page);
-  const before = await position(page, "understudy");
-  const link = '[data-scrap="understudy"] a';
+  const before = await position(page, "percy");
+  const link = '[data-scrap="percy"] a';
   await swipe(page, cdp, await middle(page, link), { x: 10, y: -90 }, 400);
-  expect((await position(page, "understudy")).y - before.y).toBeCloseTo(-90, 0);
+  expect((await position(page, "percy")).y - before.y).toBeCloseTo(-90, 0);
   await swipe(page, cdp, await middle(page, link), { x: 0, y: 0 }, 400);
   await page.waitForTimeout(400);
   await expect(page).toHaveURL(/#projects$/);
 
-  await page.getByRole("link", { name: "Understudy on GitHub" }).tap();
-  await expect(page).toHaveURL("https://github.com/adelynntran/understudy");
+  await page.getByRole("link", { name: "Percy on GitHub" }).tap();
+  await expect(page).toHaveURL("https://github.com/adelynntran/percy");
 });

@@ -11,24 +11,38 @@ test("resume, projects and contact each take one click from the first screen", a
 
   await quick.getByText("Contact").click();
   const letter = page.getByRole("dialog", { name: "Contact" });
-  await expect(letter.getByRole("link", { name: "github.com/adelynntran" })).toBeVisible();
-  await expect(letter.getByText("[TODO: public email]")).toBeVisible();
+  for (const [name, url] of [
+    ["adelynn.tr@gmail.com", "mailto:adelynn.tr@gmail.com"],
+    ["github.com/adelynntran", "https://github.com/adelynntran"],
+    ["linkedin.com/in/adelynntran810", "https://www.linkedin.com/in/adelynntran810/"],
+  ]) {
+    await expect(letter.getByRole("link", { name })).toHaveAttribute("href", url);
+  }
   await letter.getByRole("button", { name: "Close" }).click();
   await expect(letter).toBeHidden();
 
-  await quick.getByText("Resume").click();
-  await expect(page.getByRole("dialog", { name: "Resume" })).toContainText("[TODO: web resume without phone number]");
-  await page.keyboard.press("Escape");
+  await expect(quick.getByRole("link", { name: "Resume" })).toHaveAttribute("href", "/resume.pdf");
 
   await quick.getByText("Projects").click();
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
 });
 
-test("the tags on the cover work too", async ({ page }) => {
+test("the resume opens in one click", async ({ page, request }) => {
+  const file = await request.get("/resume.pdf");
+  expect(file.headers()["content-type"]).toContain("application/pdf");
+  expect((await file.body()).subarray(0, 5).toString()).toBe("%PDF-");
+
   await open(page);
-  await page.locator('[data-scrap="resume-tag"]').getByText("Resume").click();
-  await expect(page.getByRole("dialog", { name: "Resume" })).toBeVisible();
-  await page.keyboard.press("Escape");
+  for (const place of [".ribbon", '[data-scrap="resume-tag"]']) {
+    // Browsers in tests download a PDF instead of showing it, so catch the request.
+    const asked = page.waitForRequest(/\/resume\.pdf$/);
+    await page.locator(place).getByRole("link", { name: "Resume" }).click();
+    await asked;
+  }
+});
+
+test("the projects tag on the cover works too", async ({ page }) => {
+  await open(page);
   await page.locator('[data-scrap="projects-tag"]').getByText("Projects").click();
   await expect(page).toHaveURL(/#projects$/);
 });
@@ -109,10 +123,17 @@ test("the contact letter passes the axe accessibility checks", async ({ page }) 
   expect(violations.map((v) => v.id)).toEqual([]);
 });
 
+test("no placeholder is left anywhere", async ({ page }) => {
+  for (const spread of PAGES) {
+    await open(page, spread);
+    expect(await page.locator("body").innerText()).not.toMatch(/TODO|placeholder/i);
+  }
+});
+
 test("only the open page is loaded", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => asked.push(new URL(r.url()).pathname));
   await open(page);
-  expect(asked).toContain("/photos/cover-placeholder.webp");
-  expect(asked.filter((p) => /undeveloped|cutout|postage|ticket/.test(p))).toEqual([]);
+  expect(asked).toContain("/photos/sea.webp");
+  expect(asked.filter((p) => /portrait|puppet|postage|ticket/.test(p))).toEqual([]);
 });

@@ -299,7 +299,7 @@ def film(img, seed, tint=((20, 25, 31), (118, 134, 140), (238, 230, 212))):
 
 
 def sea():
-    save(film(sea_image(1200, 1300, 61), 62), None, PHOTO / "cover-placeholder.webp", 74)
+    save(film(sea_image(1200, 1300, 61), 62), None, PHOTO / "sea.webp", 74)
 
 
 def moon_image(n, seed):
@@ -345,38 +345,6 @@ def filmstrip():
     alpha -= np.asarray(holes, float) / 255
     sheen = np.linspace(-1, 1, w)[None, :] ** 2 * 9
     save(img + sheen[..., None], alpha, PHOTO / "filmstrip.webp", 78)
-
-
-def undeveloped():
-    """An instant photo that has not come up yet, used wherever a picture is missing."""
-    w, h = 900, 680
-    v = 0.30 + fbm(h, w, 420, 4, 91) * 0.07 + nd.gaussian_filter1d(noise(h, w, 60, 92), 90, axis=0) * 0.03
-    yy, xx = np.mgrid[0:h, 0:w]
-    v += 0.05 * (1 - yy / h) - 0.05 * smooth(np.hypot(xx / w - 0.5, yy / h - 0.5), 0.3, 0.7)
-    save(film(v, 93, ((38, 46, 50), (112, 126, 128), (225, 220, 205))), None, PHOTO / "undeveloped.webp", 66)
-
-
-def cutout():
-    """A blank paper-doll shape standing in for the cutout photo."""
-    w, h = 620, 760
-    half = [(0, 58), (64, 76), (100, 146), (94, 222), (62, 286), (50, 330), (62, 366), (128, 396), (206, 436),
-            (246, 520), (256, 640), (258, 760), (258, 900), (120, 1000)]
-    pts = [(w / 2 + x, y) for x, y in half] + [(w / 2 - x * 0.98, y + 4) for x, y in half[:0:-1]]
-    im = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(im).polygon(curve(pts), fill=255)
-    body = np.asarray(im.filter(ImageFilter.GaussianBlur(5)), float) / 255 - 0.5
-    body[h - 34:] = -0.5
-    dist = nd.distance_transform_edt(body > 0) - nd.distance_transform_edt(body <= 0)
-    outer = dist + 21 + noise(h, w, 130, 101) * 5
-    yy = np.mgrid[0:h, 0:w][0]
-    outer = np.minimum(outer, h - 10 - yy)
-    fill = paper_surface(h, w, "sea", 103) - 18
-    fill += (light(nd.gaussian_filter(np.clip(dist, 0, 70), 14)) * 26)[..., None]
-    ink = scribble(h, w, 105)[..., None] * 0.35
-    fill = fill * (1 - ink) + np.array((54, 66, 72)) * ink
-    k = smooth(dist, -0.8, 0.8)[..., None]
-    rim = flat(h, w, (250, 247, 240)) + (grain(h, w, 104) * 2)[..., None]
-    save(rim * (1 - k) + fill * k, smooth(outer, -0.8, 0.8), PHOTO / "cutout-placeholder.webp", 80)
 
 
 # ---------- stickers and hardware ----------
@@ -580,6 +548,197 @@ def ticket(name, rgb, seed):
     save(img, a, TEX / f"{name}.webp", 80)
 
 
+class Collage:
+    """Pieces of paper cut out and glued on top of each other."""
+
+    def __init__(self, w, h, seed):
+        self.w, self.h, self.seed = w, h, seed
+        self.rgb, self.alpha = np.zeros((h, w, 3)), np.zeros((h, w))
+
+    def mask(self, draw):
+        im = Image.new("L", (self.w * 2, self.h * 2), 0)
+        draw(ImageDraw.Draw(im))
+        m = np.asarray(im.resize((self.w, self.h), Image.LANCZOS), float) / 255
+        d = nd.distance_transform_edt(m > 0.5) - nd.distance_transform_edt(m <= 0.5)
+        self.seed += 7
+        return d + noise(self.h, self.w, 60, self.seed) * 1.8
+
+    def glue(self, d, surface, shadow=7, on=None):
+        """Adds paper where d > 0. With `on`, only over that shape, like a strip wrapped around it."""
+        a = smooth(d, -0.8, 0.8)
+        if on is not None:
+            a = a * smooth(on, -0.8, 0.8)
+        if shadow:
+            s = nd.shift(nd.gaussian_filter(a, shadow), (shadow * 0.9, shadow * 0.4), order=1) * 0.5
+            self.rgb = self.rgb * (1 - s[..., None] * self.alpha[..., None])
+        edge = np.exp(-np.clip(d, 0, None) / 1.6) * 16
+        light_ = light(nd.gaussian_filter(np.clip(d, 0, 9), 2)) * 9
+        face = surface + (edge + light_)[..., None]
+        self.rgb = self.rgb * (1 - a[..., None]) + face * a[..., None]
+        self.alpha = np.maximum(self.alpha, a)
+
+    def paper(self, style, tint=None):
+        s = paper_surface(self.h, self.w, style, self.seed + 900)
+        return s if tint is None else s - s.mean((0, 1)) + np.array(tint, float)
+
+    def brad(self, x, y, r=15):
+        """A brass paper fastener."""
+        yy, xx = np.mgrid[0:self.h, 0:self.w].astype(float)
+        q = np.hypot(xx - x, yy - y) / r
+        self.shade(np.hypot(xx - x - 3, yy - y - 5) / r)
+        tone = np.clip(1 - 0.35 * q**2 - 0.38 * ((xx - x) * 0.6 + (yy - y) * 0.8) / r, 0, 1.4)[..., None]
+        a = (1 - smooth(q, 0.93, 1.03))[..., None]
+        self.rgb = self.rgb * (1 - a) + np.array((206, 162, 84)) * tone * a
+
+    def shade(self, q):
+        self.rgb *= 1 - (0.42 * (1 - smooth(q, 0.8, 1.35)))[..., None]
+
+    def save(self, name):
+        save(self.rgb, self.alpha, TEX / f"{name}.webp", 84)
+
+
+def poly(*pts):
+    return lambda d: d.polygon([(x * 2, y * 2) for x, y in pts], fill=255)
+
+
+def bar(a, b, wa, wb):
+    """A strip from a to b with round ends, wa wide at one end and wb at the other."""
+    (x0, y0), (x1, y1) = a, b
+    n = np.hypot(x1 - x0, y1 - y0)
+    ux, uy = (y1 - y0) / n, -(x1 - x0) / n
+
+    def draw(d):
+        poly((x0 + ux * wa, y0 + uy * wa), (x1 + ux * wb, y1 + uy * wb),
+             (x1 - ux * wb, y1 - uy * wb), (x0 - ux * wa, y0 - uy * wa))(d)
+        for x, y, r in ((x0, y0, wa), (x1, y1, wb)):
+            d.ellipse(((x - r) * 2, (y - r) * 2, (x + r) * 2, (y + r) * 2), fill=255)
+
+    return draw
+
+
+def along(a, b, t, half, wide):
+    """A short band across the strip from a to b."""
+    a, b = np.array(a, float), np.array(b, float)
+    u = (b - a) / np.linalg.norm(b - a)
+    v, c = np.array((-u[1], u[0])), a + (b - a) * t
+    return poly(c - u * half - v * wide, c + u * half - v * wide, c + u * half + v * wide, c - u * half + v * wide)
+
+
+# Percy as a jointed paper puppet. The board underneath uses the same coordinates.
+SHOULDER, ELBOW, WRIST, HAND = (262, 600), (392, 214), (716, 268), (742, 424)
+
+
+def puppet():
+    c = Collage(1000, 860, 211)
+    c.glue(c.mask(poly((150, 786), (178, 700), (346, 700), (374, 786))), c.paper("kraft"))
+    c.glue(c.mask(bar((262, 706), SHOULDER, 74, 62)), c.paper("cream", (222, 212, 192)))
+    # fingers and the cube they hold
+    c.glue(c.mask(poly((700, 470), (724, 470), (718, 566), (692, 552))), c.paper("cream", (214, 204, 184)))
+    c.glue(c.mask(poly((764, 470), (790, 470), (796, 552), (770, 566))), c.paper("cream", (214, 204, 184)))
+    c.glue(c.mask(poly((708, 516), (782, 512), (784, 588), (710, 592))), c.paper("cream", RED))
+    hand = c.mask(bar(WRIST, HAND, 38, 62))
+    c.glue(hand, c.paper("sea"))
+    fore = c.mask(bar(ELBOW, WRIST, 52, 42))
+    c.glue(fore, c.paper("grid"))
+    c.glue(c.mask(along(ELBOW, WRIST, 0.62, 13, 70)), c.paper("cream", RED), 0, fore)
+    upper = c.mask(bar(SHOULDER, ELBOW, 58, 52))
+    c.glue(upper, c.paper("cream"))
+    c.glue(c.mask(along(SHOULDER, ELBOW, 0.44, 13, 70)), c.paper("cream", RED), 0, upper)
+    c.glue(c.mask(along(SHOULDER, ELBOW, 0.55, 5, 70)), c.paper("black"), 0, upper)
+    for x, y in (SHOULDER, ELBOW, WRIST):
+        c.brad(x, y)
+    # one eye, looking at the cube
+    c.glue(c.mask(lambda d: d.ellipse((2 * 712, 2 * 398, 2 * 772, 2 * 458), fill=255)), c.paper("cream", (252, 250, 244)), 4)
+    c.glue(c.mask(lambda d: d.ellipse((2 * 730, 2 * 424, 2 * 758, 2 * 452), fill=255)), c.paper("black"), 0)
+    c.save("puppet")
+
+
+def pencil(w, h, strokes, seed, width=5):
+    """Hand-drawn lines. Each stroke is (points, dashed). Returns how much pencil is on each pixel."""
+    im = Image.new("L", (w * 2, h * 2), 0)
+    d = ImageDraw.Draw(im)
+    wob_x, wob_y = noise(h, w, 70, seed) * 3, noise(h, w, 70, seed + 1) * 3
+    for pts, dashed in strokes:
+        pts = np.array(pts, float)
+        seg = np.hypot(*np.diff(pts, axis=0).T)
+        run = np.concatenate([[0], np.cumsum(seg)])
+        t = np.arange(0, run[-1], 2.0)
+        x, y = np.interp(t, run, pts[:, 0]), np.interp(t, run, pts[:, 1])
+        for i in range(len(t) - 1):
+            if dashed and t[i] % 30 > 18:
+                continue
+            j = min(max(int(y[i]), 0), h - 1), min(max(int(x[i]), 0), w - 1)
+            ox, oy = wob_x[j], wob_y[j]
+            d.line([((x[i] + ox) * 2, (y[i] + oy) * 2), ((x[i + 1] + ox) * 2, (y[i + 1] + oy) * 2)], fill=255, width=width)
+    line = np.asarray(im.resize((w, h), Image.LANCZOS), float) / 255
+    return line * np.clip(0.78 + grain(h, w, seed + 2, 0.7) * 0.3, 0, 1)
+
+
+def arc(cx, cy, rx, ry, a0, a1):
+    t = np.deg2rad(np.linspace(a0, a1, 60))
+    return list(zip(cx + rx * np.cos(t), cy + ry * np.sin(t)))
+
+
+def drawn_on(name, w, h, style, strokes, rgb, seed):
+    """Torn paper with pencil lines on it."""
+    torn(name, w // 2, h // 2, style, seed)
+    im = np.asarray(Image.open(TEX / f"{name}.webp").convert("RGBA"), float)
+    line = pencil(w, h, strokes, seed + 5)[..., None]
+    save(im[..., :3] * (1 - line) + np.array(rgb, float) * line, im[..., 3] / 255, TEX / f"{name}.webp", 80)
+
+
+def percy_board():
+    box = [(838, 700), (924, 700), (924, 786), (838, 786), (838, 700)]
+    drawn_on("percy-board", 1000, 860, "black", [
+        ([(60, 788), (944, 788)], False),
+        (box, True),
+        (arc(812, 640, 70, 130, 215, 350), True),
+        ([(868, 632), (882, 662), (898, 634)], False),
+        (arc(*SHOULDER, 112, 112, 188, 262), False),
+        (arc(*ELBOW, 98, 98, 186, 262), False),
+        ([(70, 120), (70, 60)], False), ([(62, 72), (70, 58), (78, 72)], False),
+        ([(70, 120), (130, 120)], False), ([(118, 112), (132, 120), (118, 128)], False),
+    ], (226, 224, 216), 311)
+
+
+# SmartCane: a white cane with a camera, and something in its way.
+def cane():
+    c = Collage(920, 700, 401)
+    top, tip = (770, 70), (356, 640)
+    shaft = c.mask(bar(top, tip, 13, 10))
+    c.glue(shaft, c.paper("cream", (250, 248, 242)))
+    c.glue(c.mask(along(top, tip, 0.80, 62, 40)), c.paper("cream", (166, 34, 36)), 0, shaft)
+    c.glue(c.mask(bar(top, (706, 158), 19, 17)), c.paper("black"))
+    c.glue(c.mask(bar(tip, (350, 648), 15, 15)), c.paper("cream", (222, 212, 192)))
+    c.glue(c.mask(poly((560, 262), (634, 316), (590, 378), (516, 324))), c.paper("sea"))
+    c.glue(c.mask(lambda d: d.ellipse((2 * 528, 2 * 288, 2 * 580, 2 * 340), fill=255)), c.paper("black"), 4)
+    c.brad(554, 314, 10)
+    c.save("cane")
+
+
+def cone():
+    c = Collage(260, 300, 451)
+    c.glue(c.mask(poly((20, 252), (240, 246), (244, 280), (18, 284))), c.paper("cream", (150, 34, 32)))
+    body = c.mask(poly((112, 20), (148, 20), (206, 254), (54, 254)))
+    c.glue(body, c.paper("cream", (178, 50, 40)))
+    c.glue(c.mask(poly((0, 96), (260, 92), (260, 134), (0, 138))), c.paper("cream"), 0, body)
+    c.glue(c.mask(poly((0, 178), (260, 174), (260, 214), (0, 218))), c.paper("cream"), 0, body)
+    c.save("cone")
+
+
+def cane_sheet():
+    b, k = (86, 330, 330, 640), 46  # detection box and the length of its corners
+    x0, y0, x1, y1 = b
+    corners = [([(x, y + sy * k), (x, y), (x + sx * k, y)], False)
+               for x, y, sx, sy in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1))]
+    drawn_on("cane-sheet", 920, 700, "grid", [
+        *corners,
+        ([(516, 300), (346, 322)], True), ([(530, 352), (346, 610)], True),
+        *[(arc(770, 70, r, r, 20, 80), False) for r in (62, 92, 122)],
+        ([(60, 662), (850, 656)], False),
+    ], (52, 66, 74), 471)
+
+
 def ink():
     """Mask that makes rubber-stamp ink patchy."""
     n = 360
@@ -589,7 +748,7 @@ def ink():
 
 JOBS = {
     "page": (page,), "leather": (leather,), "linen": (linen,), "window": (window,),
-    "sea": (sea,), "filmstrip": (filmstrip,), "undeveloped": (undeveloped,), "cutout": (cutout,),
+    "sea": (sea,), "filmstrip": (filmstrip,), "puppet": (puppet,), "percy-board": (percy_board,), "cane": (cane,), "cone": (cone,), "cane-sheet": (cane_sheet,),
     "seal": (seal,), "ribbon": (ribbon,), "star": (star,), "moth": (moth,), "postage": (postage,),
     "tag": (tag,), "ink": (ink,),
     "ticket-sea": (ticket, "ticket-sea", (172, 187, 190), 181),

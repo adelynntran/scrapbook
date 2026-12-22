@@ -6,8 +6,8 @@ export type Layout = "wide" | "phone";
 
 export const spreads: { id: SpreadId; label: string; phoneHeight: number }[] = [
   { id: "cover", label: "Cover", phoneHeight: 930 },
-  { id: "about", label: "About me", phoneHeight: 1460 },
-  { id: "projects", label: "Projects", phoneHeight: 1800 },
+  { id: "about", label: "About me", phoneHeight: 1500 },
+  { id: "projects", label: "Projects", phoneHeight: 1300 },
 ];
 
 /**
@@ -25,20 +25,18 @@ export type Content =
   | { type: "links"; which: "resume" | "projects" }
   | { type: "window"; src: string; alt: string }
   | { type: "image"; src: string; width: number; height: number; alt: string }
-  | { type: "print"; src: string | null; alt: string; caption: string; side: "left" | "right" }
-  | { type: "cutout"; src: string; alt: string; caption: string }
   | { type: "handwriting"; text: string; arrow?: "up-left" | "down-right" }
   | { type: "note"; text: string }
   | { type: "heading"; text: string }
   | { type: "bio" }
   | { type: "research" }
   | { type: "ticket"; look: "sea" | "cream"; company: string; job: string; team: string; dates: string }
-  | { type: "postage"; hello: string; language: string; lang: string; art: PostageArt; tint: "red" | "sea" | "black" | "brass" | "deep" }
+  | { type: "postage"; name: string; art: PostageArt; tint: "red" | "sea" | "black" | "brass" | "deep" }
   | { type: "project"; id: ProjectId; paper: string }
   | { type: "stamp"; lines: string[]; look: "box" | "round" }
   | { type: "clip"; look: "binder" | "paper" };
 
-export type PostageArt = "boat" | "moon" | "lighthouse" | "compass" | "wave";
+export type PostageArt = "eye" | "arm" | "layers" | "fit" | "loop";
 
 export type Scrap = {
   id: string;
@@ -88,7 +86,7 @@ export const scraps: Scrap[] = [
   {
     id: "window", spreadId: "cover", kind: "photo", label: "torn window", locked: true,
     content: {
-      type: "window", src: "/photos/cover-placeholder.webp",
+      type: "window", src: "/photos/sea.webp",
       alt: "Seen through a hole torn in the page: a small sailboat on a dark sea, under the moon.",
     },
     wide: at(0, 0, 600, 0, 1), phone: at(-4, 396, 398, 0, 1),
@@ -111,11 +109,6 @@ export const scraps: Scrap[] = [
     id: "film", spreadId: "cover", kind: "photo", label: "film strip", locked: false,
     content: { type: "image", src: "/photos/filmstrip.webp", width: 392, height: 748, alt: "A film strip with the moon, some stars and the sea." },
     wide: at(26, 452, 126, -8, 11), phone: at(10, 706, 96, -8, 11),
-  },
-  {
-    id: "cover-caption", spreadId: "cover", kind: "note", label: "photo caption", locked: true,
-    content: { type: "handwriting", text: "[TODO: cover photo]", arrow: "up-left" },
-    wide: at(214, 688, 210, -2, 3), phone: at(120, 884, 170, -2, 3),
   },
   {
     id: "cover-star-1", spreadId: "cover", kind: "sticker", label: "large gold star", locked: false,
@@ -153,35 +146,35 @@ export const scraps: Scrap[] = [
   },
   {
     id: "research", spreadId: "about", kind: "note", label: "research note", locked: false, content: { type: "research" },
-    wide: at(640, 604, 356, -1.5, 12), phone: at(16, 960, 330, -1.5, 12),
+    wide: at(638, 602, 470, -1.2, 12), phone: at(14, 956, 350, -1.5, 12),
   },
   {
     id: "about-script", spreadId: "about", kind: "note", label: "torn letter", locked: false,
     content: image("torn-script", 660, 840),
-    wide: at(66, 70, 330, -6, 1), phone: at(24, 70, 210, -6, 1),
+    wide: at(76, 62, 316, -6, 1), phone: at(22, 78, 196, -6, 1),
   },
   {
-    id: "cutout", spreadId: "about", kind: "photo", label: "cutout photo", locked: false,
-    content: { type: "cutout", src: "/photos/cutout-placeholder.webp", alt: "", caption: "[TODO: cutout photo of Adelynn]" },
-    wide: at(130, 60, 356, 2, 5), phone: at(86, 74, 250, 2, 5),
+    id: "portrait", spreadId: "about", kind: "photo", label: "portrait", locked: false,
+    content: { type: "image", src: "/photos/portrait.webp", width: 651, height: 768, alt: "Adelynn, drawn in ink: long dark hair with a fringe, half-closed eyes and a small smile." },
+    wide: at(148, 88, 336, 3, 5), phone: at(104, 78, 234, 3, 5),
   },
   {
-    id: "speaks", spreadId: "about", kind: "note", label: "languages label", locked: true,
-    content: { type: "handwriting", text: "I speak these five", arrow: "down-right" },
-    wide: at(26, 516, 240, -4, 3), phone: at(24, 1112, 250, -3, 3),
+    id: "into", spreadId: "about", kind: "note", label: "interests label", locked: true,
+    content: { type: "handwriting", text: "things I'm into", arrow: "down-right" },
+    wide: at(34, 516, 200, -4, 3), phone: at(24, 1138, 200, -3, 3),
   },
   ...(
     [
-      ["vi", "xin chào", "Vietnamese", "vi", "boat", "red", at(32, 588, 108, -5, 14), at(12, 1152, 108, -5, 14)],
-      ["en", "hello", "English", "en", "lighthouse", "sea", at(138, 566, 108, 3, 15), at(134, 1160, 108, 3, 15)],
-      ["fr", "bonjour", "French", "fr", "moon", "black", at(246, 594, 108, -2, 16), at(258, 1150, 108, -2, 16)],
-      ["de", "hallo", "German", "de", "compass", "brass", at(354, 568, 108, 4, 17), at(72, 1304, 108, 4, 17)],
-      ["ja", "こんにちは", "Japanese", "ja", "wave", "deep", at(462, 592, 108, -4, 18), at(204, 1308, 108, -4, 18)],
+      ["vision", "computer vision", "eye", "red", at(28, 588, 112, -5, 14), at(12, 1178, 112, -5, 14)],
+      ["robotics", "robotics", "arm", "sea", at(136, 566, 112, 3, 15), at(134, 1186, 112, 3, 15)],
+      ["deep-learning", "deep learning", "layers", "black", at(246, 594, 112, -2, 16), at(258, 1176, 112, -2, 16)],
+      ["machine-learning", "machine learning", "fit", "brass", at(354, 568, 112, 4, 17), at(68, 1326, 112, 4, 17)],
+      ["reinforcement", "reinforcement learning", "loop", "deep", at(464, 592, 112, -4, 18), at(202, 1332, 112, -4, 18)],
     ] as const
   ).map(
-    ([id, hello, language, lang, art, tint, wide, phone]): Scrap => ({
-      id: `stamp-${id}`, spreadId: "about", kind: "stamp", label: `${language} postage stamp`, locked: false,
-      content: { type: "postage", hello, language, lang, art, tint }, wide, phone,
+    ([id, name, art, tint, wide, phone]): Scrap => ({
+      id: `stamp-${id}`, spreadId: "about", kind: "stamp", label: `${name} stamp`, locked: false,
+      content: { type: "postage", name, art, tint }, wide, phone,
     }),
   ),
   {
@@ -197,62 +190,57 @@ export const scraps: Scrap[] = [
   {
     id: "projects-heading", spreadId: "projects", kind: "note", label: "heading", locked: true,
     content: { type: "heading", text: "Projects" },
-    wide: at(26, 22, 210, -2, 9), phone: at(14, 16, 210, -2, 12),
+    wide: at(26, 22, 210, -2, 30), phone: at(14, 16, 210, -2, 30),
   },
   {
-    id: "curi", spreadId: "projects", kind: "card", label: "Curi card", locked: false,
-    content: { type: "project", id: "curi", paper: "card-grid" }, wide: at(246, 150, 338, 1, 7), phone: at(24, 288, 350, 1, 7),
+    id: "percy", spreadId: "projects", kind: "card", label: "Percy card", locked: false,
+    content: { type: "project", id: "percy", paper: "torn-sea" }, wide: at(106, 480, 470, -1, 9), phone: at(14, 358, 362, -1, 9),
   },
   {
-    id: "curi-photo", spreadId: "projects", kind: "photo", label: "Curi photo", locked: false,
-    content: { type: "print", src: null, alt: "", caption: "[TODO: Curi photo]", side: "left" },
-    wide: at(26, 84, 312, -3, 6), phone: at(16, 74, 310, -3, 6),
+    id: "percy-board", spreadId: "projects", kind: "photo", label: "black paper", locked: false,
+    content: image("percy-board", 1000, 860), wide: at(30, 56, 506, 1, 2), phone: at(10, 62, 368, 1, 2),
   },
   {
-    id: "curi-clip", spreadId: "projects", kind: "sticker", label: "binder clip", locked: false,
-    content: { type: "clip", look: "binder" }, wide: at(236, 52, 62, -3, 8), phone: at(226, 48, 56, -3, 8),
+    id: "percy-puppet", spreadId: "projects", kind: "sticker", label: "paper robot arm", locked: false,
+    content: {
+      type: "image", src: tex("puppet"), width: 1000, height: 860,
+      alt: "A robot arm made of cut paper and brass fasteners, with one round eye, holding a small red cube.",
+    },
+    wide: at(30, 56, 506, 1, 6), phone: at(10, 62, 368, 1, 6),
   },
   {
-    id: "curi-date", spreadId: "projects", kind: "stamp", label: "Curi date stamp", locked: false,
-    content: { type: "stamp", look: "box", lines: ["[TODO: date]"] }, wide: at(58, 386, 138, 5, 12), phone: at(240, 22, 130, 5, 12),
+    id: "percy-stamp", spreadId: "projects", kind: "stamp", label: "still learning stamp", locked: false,
+    content: { type: "stamp", look: "box", lines: ["STILL LEARNING"] }, wide: at(376, 668, 178, -5, 13), phone: at(196, 654, 166, -5, 13),
   },
   {
-    id: "understudy", spreadId: "projects", kind: "card", label: "Understudy card", locked: false,
-    content: { type: "project", id: "understudy", paper: "torn-sea" }, wide: at(28, 482, 470, -1, 9), phone: at(14, 604, 356, -1, 9),
+    id: "smartcane", spreadId: "projects", kind: "card", label: "SmartCane card", locked: false,
+    content: { type: "project", id: "smartcane", paper: "card-cream" }, wide: at(690, 446, 404, 1, 9), phone: at(16, 1006, 356, 1, 9),
   },
   {
-    id: "understudy-stamp", spreadId: "projects", kind: "stamp", label: "in progress stamp", locked: false,
-    content: { type: "stamp", look: "box", lines: ["IN PROGRESS"] }, wide: at(420, 466, 150, 7, 13), phone: at(232, 590, 146, 6, 13),
+    id: "cane-sheet", spreadId: "projects", kind: "photo", label: "grid paper", locked: false,
+    content: image("cane-sheet", 920, 700), wide: at(660, 62, 470, -1.5, 2), phone: at(12, 746, 366, -1.5, 2),
   },
   {
-    id: "planfinity", spreadId: "projects", kind: "card", label: "Planfinity card", locked: false,
-    content: { type: "project", id: "planfinity", paper: "card-cream" }, wide: at(634, 104, 316, -1, 7), phone: at(14, 1076, 330, -1, 9),
+    id: "cone", spreadId: "projects", kind: "sticker", label: "paper traffic cone", locked: false,
+    content: { type: "image", src: tex("cone"), width: 260, height: 300, alt: "A paper traffic cone inside a drawn detection box." },
+    wide: at(702, 234, 120, -1.5, 5), phone: at(46, 880, 94, -1.5, 5),
   },
   {
-    id: "planfinity-photo", spreadId: "projects", kind: "photo", label: "Planfinity screenshot", locked: false,
-    content: { type: "print", src: null, alt: "", caption: "[TODO: Planfinity screenshot]", side: "right" },
-    wide: at(880, 36, 288, 4, 6), phone: at(92, 906, 270, 3, 6),
+    id: "cane", spreadId: "projects", kind: "sticker", label: "paper white cane", locked: false,
+    content: { type: "image", src: tex("cane"), width: 920, height: 700, alt: "A white cane made of cut paper, with a small camera looking at the cone." },
+    wide: at(660, 62, 470, -1.5, 4), phone: at(12, 746, 366, -1.5, 4),
   },
   {
-    id: "planfinity-date", spreadId: "projects", kind: "stamp", label: "Planfinity date stamp", locked: false,
-    content: { type: "stamp", look: "box", lines: ["[TODO: date]"] }, wide: at(1000, 296, 138, -5, 12), phone: at(236, 1286, 130, -5, 12),
+    id: "smartcane-stamp", spreadId: "projects", kind: "stamp", label: "team project stamp", locked: false,
+    content: { type: "stamp", look: "box", lines: ["TEAM PROJECT"] }, wide: at(1010, 668, 146, -7, 13), phone: at(228, 1244, 146, -5, 13),
   },
   {
-    id: "converge", spreadId: "projects", kind: "card", label: "Converge card", locked: false,
-    content: { type: "project", id: "converge", paper: "card-grid" }, wide: at(850, 468, 314, 1.4, 9), phone: at(44, 1514, 330, 1, 9),
-  },
-  {
-    id: "converge-photo", spreadId: "projects", kind: "photo", label: "Converge screenshot", locked: false,
-    content: { type: "print", src: null, alt: "", caption: "[TODO: Converge screenshot]", side: "left" },
-    wide: at(630, 416, 288, -4, 8), phone: at(18, 1340, 270, -4, 8),
-  },
-  {
-    id: "converge-date", spreadId: "projects", kind: "stamp", label: "Converge date stamp", locked: false,
-    content: { type: "stamp", look: "box", lines: ["[TODO: date]"] }, wide: at(664, 676, 138, 4, 12), phone: at(30, 1722, 130, 4, 12),
+    id: "projects-clip", spreadId: "projects", kind: "sticker", label: "binder clip", locked: false,
+    content: { type: "clip", look: "binder" }, wide: at(868, 32, 62, -1.5, 8), phone: at(168, 722, 52, -1.5, 8),
   },
   {
     id: "projects-star", spreadId: "projects", kind: "sticker", label: "gold star", locked: false,
-    content: image("star", 200, 200), wide: at(520, 66, 56, -10, 13), phone: null,
+    content: image("star", 200, 200), wide: at(1092, 420, 60, 12, 14), phone: at(322, 984, 48, 12, 14),
   },
 
   // ---------- tape ----------
@@ -260,9 +248,8 @@ export const scraps: Scrap[] = [
     [
       ["tape-psst", "cover", "tape-stripe", at(1004, 20, 84, -6, 13), at(262, 434, 72, -6, 13)],
       ["tape-bio", "about", "tape-cream", at(1060, 274, 108, -30, 5), at(300, 580, 90, -30, 7)],
-      ["tape-cutout", "about", "tape-sea", at(80, 62, 112, -28, 6), at(24, 82, 90, -28, 6)],
-      ["tape-planfinity", "projects", "tape-stripe", at(990, 22, 108, 5, 9), at(180, 892, 98, 4, 10)],
-      ["tape-converge", "projects", "tape-cream", at(716, 402, 108, -8, 10), at(96, 1326, 98, -8, 10)],
+      ["tape-portrait", "about", "tape-sea", at(80, 62, 112, -28, 6), at(24, 82, 90, -28, 6)],
+      ["tape-percy", "projects", "tape-stripe", at(438, 48, 112, 38, 7), at(300, 58, 90, 38, 7)],
     ] as const
   ).map(
     ([id, spreadId, name, wide, phone]): Scrap => ({
