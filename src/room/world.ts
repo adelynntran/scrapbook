@@ -53,7 +53,8 @@ export const WAVE_EVERY = { least: 25, most: 80 };
 
 const GRIP_HEIGHT = 0.68;
 const HOVER = 1.25;
-const HOLD = 0.5;
+/** How high the visitor lifts the mug. */
+export const HOLD = 0.5;
 const SPEED = 4.6;
 const JOINT_SPEED = 3.4;
 const DOWN = new Vector3(0, -1, 0);

@@ -1,24 +1,25 @@
 import { expect, test } from "@playwright/test";
 import { open, PAGES } from "./helpers";
 
-const button = { name: "the room" };
+const button = { name: "the room", exact: true };
+const FAILED = "the room didn't load, but the journal is all here";
 
-test("the switch says the room is under construction, by mouse and by keyboard", async ({ page }) => {
+test("if the room does not load, the switch says so and the site stays", async ({ page }) => {
+  await page.route(/\/Room-[^/]*\.js/, (route) => route.abort());
   await open(page);
-  await expect(page.getByText("under construction", { exact: true })).toBeVisible();
-  await page.getByRole("button", button).click();
-  await expect(page.getByText("no power yet, still under construction")).toBeVisible();
-
-  await page.reload();
+  await expect(page.getByText("prototype", { exact: true })).toBeVisible();
   await page.getByRole("button", button).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("no power yet, still under construction")).toBeVisible();
+  await expect(page.getByText(FAILED)).toBeVisible();
   await expect(page.locator('[data-spread="cover"]')).toBeVisible();
 });
 
 test("the switch never touches the pages, the ribbon or the tabs", async ({ page }) => {
+  // The longest note that can stand beside it.
+  await page.route(/\/Room-[^/]*\.js/, (route) => route.abort());
   await open(page);
   await page.getByRole("button", button).click();
+  await expect(page.getByText(FAILED)).toBeVisible();
   for (const [width, height] of [[1100, 600], [1280, 720], [1440, 860], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
     for (const spread of PAGES) {

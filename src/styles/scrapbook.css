@@ -289,11 +289,16 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 .room { position: fixed; inset: 0; z-index: 10; background: #17191c; transition: opacity 0.35s; touch-action: none; }
 .room[data-away] { opacity: 0; pointer-events: none; }
 .room canvas { display: block; }
-.room .room-switch { top: 10px; left: 28px; z-index: 2; padding-right: 12px; background: url("/textures/torn-label.webp") 0 0 / 100% 100%; height: 56px; padding-left: 16px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); }
+.room .room-switch { top: 10px; left: 28px; z-index: 2; padding-right: 12px; height: 56px; padding-left: 16px; --sheet: url("/textures/torn-label.webp"); }
 .room-hint {
   position: absolute; left: 28px; bottom: 22px; max-width: 520px; padding: 16px 28px 13px;
-  font: 27px/0.95 var(--font-hand); background: url("/textures/torn-note.webp") 0 0 / 100% 100%;
-  transform: rotate(-1deg); filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); pointer-events: none;
+  font: 27px/0.95 var(--font-hand); --sheet: url("/textures/torn-note.webp");
+  transform: rotate(-1deg); pointer-events: none;
+}
+.room .room-switch, .room-hint { isolation: isolate; }
+.room .room-switch::before, .room-hint::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--sheet) 0 0 / 100% 100%; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5));
 }
 /* Real buttons that lie over the things on the desk, for the keyboard. The mouse goes through them. */
 .room-handle { position: absolute; top: 0; left: 0; border-radius: 10px; pointer-events: none; }

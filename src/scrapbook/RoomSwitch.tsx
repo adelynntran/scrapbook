@@ -1,10 +1,13 @@
+import { useId } from "react";
+
 type Props = { on?: boolean; label: string; note: string; onFlip(): void; leave?(): void };
 
 /** The light switch above the notebook. It stands in the same place inside the room. */
 export function RoomSwitch({ on = false, label, note, onFlip, leave }: Props) {
+  const noteId = useId();
   return (
     <div className="room-switch">
-      <button type="button" aria-describedby={leave ? undefined : "room-note"} data-on={on ? "" : undefined} onClick={onFlip}>
+      <button type="button" aria-describedby={leave ? undefined : noteId} data-on={on ? "" : undefined} onClick={() => onFlip()}>
         <SwitchPlate />
         <span>{label}</span>
       </button>
@@ -13,7 +16,7 @@ export function RoomSwitch({ on = false, label, note, onFlip, leave }: Props) {
           leave the room
         </button>
       ) : (
-        <p id="room-note" role="status">
+        <p id={noteId} role="status">
           {note}
         </p>
       )}

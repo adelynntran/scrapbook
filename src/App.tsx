@@ -56,6 +56,7 @@ export function App() {
     setMode("desk");
   };
 
+  const fail = useCallback(() => leave(FAILED), [leave]);
   const reading = mode === "normal" || mode === "journal" || !ready;
   return (
     <>
@@ -76,9 +77,9 @@ export function App() {
         }
       />
       {mode !== "normal" && (
-        <CatchRoom failed={() => leave(FAILED)}>
+        <CatchRoom failed={fail}>
           <Suspense fallback={null}>
-            <Room mode={mode} setMode={setMode} leave={leave} onReady={setReady} failed={() => leave(FAILED)} />
+            <Room mode={mode} setMode={setMode} leave={leave} onReady={setReady} failed={fail} />
           </Suspense>
         </CatchRoom>
       )}

@@ -1,5 +1,5 @@
 import { Canvas } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Vector3 } from "three";
 import type { Mode } from "../App";
 import { useKeyboardMove } from "../interaction/useKeyboardMove";
@@ -23,7 +23,7 @@ const PAGE_UNITS = 24;
 const SAID: Partial<Record<Doing, string>> = {
   looking: "Percy has noticed the mug.",
   resisting: "Percy does not want to let go of the mug.",
-  "going home": "Percy goes back to its place.",
+  judging: "Percy has put the mug back.",
   waving: "Percy waves.",
 };
 
@@ -33,7 +33,8 @@ export default function Room({ mode, setMode, leave, onReady, failed }: Props) {
   const [dark, setDark] = useState(false);
   const [doing, setDoing] = useState<Doing>("idle");
   const [world] = useState(() => createWorld(Math.random));
-  const root = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const handles = useRef<Handles>({ mug: null, lamp: null, journal: null });
 
   // The keyboard moves the mug through the same three calls as the mouse.
@@ -46,21 +47,38 @@ export default function Room({ mode, setMode, leave, onReady, failed }: Props) {
         from.copy(world.mug.at);
       },
       move: (to) => moveMug(world, to.x / PAGE_UNITS, to.y / PAGE_UNITS),
-      release: () => dropMug(world),
+      release() {
+        // It may still be on its way to where the last key sent it.
+        if (world.mug.heldBy === "visitor") world.mug.at.copy(world.visitor.at);
+        dropMug(world);
+      },
       cancel() {
-        moveMug(world, from.x, from.z);
-        world.mug.at.copy(from);
+        // During a tug of war Percy still has it.
+        if (world.mug.heldBy === "visitor") world.mug.at.copy(from);
         dropMug(world);
       },
     };
   }, [world]);
   const { events, message } = useKeyboardMove(mover);
-  const mugAt = () => ({ x: world.visitor.at.x * PAGE_UNITS, y: world.visitor.at.z * PAGE_UNITS });
+  const mugAt = () => {
+    const at = world.visitor.holding ? world.visitor.at : world.mug.at;
+    return { x: at.x * PAGE_UNITS, y: at.z * PAGE_UNITS };
+  };
 
-  const ready = useCallback(() => {
+  const drawn = useCallback(() => {
+    setReady(true);
     onReady(true);
-    handles.current.journal?.focus({ preventScroll: true });
   }, [onReady]);
+
+  useEffect(() => {
+    if (ready && mode === "desk") handles.current.journal?.focus({ preventScroll: true });
+  }, [ready, mode]);
+
+  // Leaving the room also ends the WebGL context. That is no failure, so stop listening first.
+  useEffect(() => {
+    canvas?.addEventListener("webglcontextlost", failed);
+    return () => canvas?.removeEventListener("webglcontextlost", failed);
+  }, [canvas, failed]);
 
   const open = () => setMode(reducedMotion ? "journal" : "opening");
   const away = mode === "journal";
@@ -71,38 +89,41 @@ export default function Room({ mode, setMode, leave, onReady, failed }: Props) {
   }, [away, world]);
 
   return (
-    <div
+    <section
       className="room"
-      ref={root}
-      data-away={away ? "" : undefined}
+      aria-label="The room"
+      data-away={away || !ready ? "" : undefined}
       data-doing={doing}
       data-dark={dark ? "" : undefined}
       inert={mode !== "desk"}
     >
-      <Canvas
-        shadows="percentage"
-        flat
-        dpr={[1, 1.75]}
-        // Nothing is drawn while nobody can see it.
-        frameloop={visible && !away ? "always" : "never"}
-        camera={{ fov: 36, near: 0.5, far: 60 }}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
-        onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", failed, { once: true })}
-        aria-hidden="true"
-      >
-        <Scene
-          world={world}
-          mode={mode}
-          dark={dark}
-          reducedMotion={reducedMotion}
-          handles={handles.current}
-          onDoing={setDoing}
-          onReady={ready}
-          onLamp={() => setDark((d) => !d)}
-          onJournal={open}
-          onOpened={() => setMode("journal")}
-        />
-      </Canvas>
+      {/* Its own Suspense, or loading the textures would hide the buttons below as well. */}
+      <Suspense fallback={null}>
+        <Canvas
+          shadows="percentage"
+          flat
+          dpr={[1, 1.75]}
+          // Nothing is drawn while nobody can see it.
+          frameloop={visible && !away ? "always" : "never"}
+          camera={{ fov: 36, near: 0.5, far: 60 }}
+          gl={{ antialias: true, powerPreference: "high-performance" }}
+          onCreated={({ gl }) => setCanvas(gl.domElement)}
+          aria-hidden="true"
+        >
+          <Scene
+            world={world}
+            mode={mode}
+            dark={dark}
+            reducedMotion={reducedMotion}
+            handles={handles.current}
+            onDoing={setDoing}
+            onReady={drawn}
+            onLamp={() => setDark((d) => !d)}
+            onJournal={open}
+            onOpened={() => setMode("journal")}
+          />
+        </Canvas>
+      </Suspense>
 
       <RoomSwitch on label="leave the room" note="prototype" onFlip={leave} />
       <p className="room-hint">{dark ? "hold the light still and see what moves" : "try the lamp, open the journal, or move the mug"}</p>
@@ -136,9 +157,12 @@ export default function Room({ mode, setMode, leave, onReady, failed }: Props) {
         Press Enter to pick it up. Arrow keys move it, Enter puts it down, Escape puts it back.
       </p>
       <p className="unseen" role="status">
-        {message || SAID[doing]}
+        {message}
       </p>
-    </div>
+      <p className="unseen" role="status">
+        {SAID[doing]}
+      </p>
+    </section>
   );
 }
 

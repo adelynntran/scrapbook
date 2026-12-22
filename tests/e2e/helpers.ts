@@ -24,3 +24,12 @@ export async function middle(page: Page, selector: string) {
   const box = (await page.locator(selector).first().boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
+
+export const theRoom = (page: Page) => page.locator(".room");
+
+/** Flips the switch and waits until the desk can be seen and used. */
+export async function enterRoom(page: Page) {
+  await page.getByRole("button", { name: "the room", exact: true }).click();
+  await expect(page.locator(".room:not([data-away])")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open the journal" })).toBeFocused();
+}

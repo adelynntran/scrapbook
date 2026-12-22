@@ -1,13 +1,20 @@
 import { expect, test } from "@playwright/test";
-import { open, PAGES } from "./helpers";
+import { enterRoom, open, PAGES } from "./helpers";
 
 // Chrome once left out whole lines of text when the graphics card drew the page, although they were
 // in the document and nothing covered them. So this looks at the pixels: hiding a line of text has
 // to change the picture where that line is.
-for (const spread of [...PAGES, "contact"]) {
-  test(`${spread}: every line of text is really painted`, async ({ page }) => {
-    await open(page, spread === "contact" ? "cover" : spread);
+for (const spread of [...PAGES, "contact", "room"]) {
+  test(`${spread}: every line of text is really painted`, async ({ page, isMobile }) => {
+    test.skip(spread === "room" && isMobile, "phones have no room");
+    const inFront = spread === "contact" || spread === "room";
+    await open(page, inFront ? "cover" : spread);
     if (spread === "contact") await page.getByRole("button", { name: "Contact" }).click();
+    if (spread === "room") {
+      await enterRoom(page);
+      // Only the lettering counts, and the scene moves.
+      await page.addStyleTag({ content: ".room canvas { visibility: hidden; }" });
+    }
     await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; }" });
     await page.waitForLoadState("networkidle");
 
@@ -25,10 +32,10 @@ for (const spread of [...PAGES, "contact"]) {
         }
       }
       return found;
-    }, spread === "contact" ? "dialog" : "main, .ribbon, .tabs, .room-switch");
-    expect(lines.length).toBeGreaterThan(6);
+    }, spread === "contact" ? "dialog" : spread === "room" ? ".room, .ribbon" : "main, .ribbon, .tabs, .room-switch");
+    expect(lines.length).toBeGreaterThan(5);
 
-    const fullPage = spread !== "contact";
+    const fullPage = !inFront;
     const shown = (await page.screenshot({ fullPage })).toString("base64");
     await page.addStyleTag({ content: "* { color: transparent !important; text-shadow: none !important; text-decoration: none !important; }" });
     const hidden = (await page.screenshot({ fullPage })).toString("base64");

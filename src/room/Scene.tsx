@@ -8,7 +8,7 @@ import type { Mode } from "../App";
 import { JOURNAL, LAMP } from "./desk";
 import { COLOUR, Folds, Paper, useLettering, useTexture } from "./paper";
 import { Percy } from "./Percy";
-import { dropMug, grabMug, moveMug, step, type Beam, type Doing, type World } from "./world";
+import { dropMug, grabMug, HOLD, moveMug, step, type Beam, type Doing, type World } from "./world";
 
 export type Handles = Record<"mug" | "lamp" | "journal", HTMLButtonElement | null>;
 
@@ -73,8 +73,8 @@ export function Scene(props: Props) {
     if (lean.current !== goal) {
       const by = dt / OPENING;
       lean.current = Math.abs(goal - lean.current) <= by ? goal : lean.current + Math.sign(goal - lean.current) * by;
-      if (lean.current === 1) onOpened();
     }
+    if (mode === "opening" && lean.current === 1) onOpened();
     const near = ease((lean.current - 0.12) / 0.88);
     camera.position.lerpVectors(EYE, reading.current.eye, near);
     camera.lookAt(new Vector3().lerpVectors(LOOK, reading.current.look, near));
@@ -117,13 +117,16 @@ export function Scene(props: Props) {
     if (e.button !== 0) return;
     e.stopPropagation();
     grabMug(world);
-    const level = new Plane(new Vector3(0, 1, 0), -(world.mug.at.y + 0.5));
     const hit = new Vector3();
     const caster = new Raycaster();
-    const under = (p: Vector2) => (caster.setFromCamera(p, camera), caster.ray.intersectPlane(level, hit));
-    const offset = under(pointer.current) ? world.mug.at.clone().sub(hit) : new Vector3();
+    /** The point under the mouse, at the height of the middle of a mug that stands at y. */
+    const under = (y: number) => {
+      caster.setFromCamera(pointer.current, camera);
+      return caster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -(y + 0.5)), hit);
+    };
+    const offset = under(world.mug.at.y) ? world.mug.at.clone().sub(hit) : new Vector3();
     const drag = () => {
-      if (under(pointer.current)) moveMug(world, hit.x + offset.x, hit.z + offset.z);
+      if (under(HOLD)) moveMug(world, hit.x + offset.x, hit.z + offset.z);
     };
     const end = () => {
       window.removeEventListener("pointermove", drag);
@@ -138,6 +141,11 @@ export function Scene(props: Props) {
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
     window.addEventListener("blur", end);
+  };
+  /** Letting go of the mug over the journal must not open it. `delta` is how far the mouse went, in pixels. */
+  const clicked = (act: () => void) => (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    if (e.delta < 6) act();
   };
   const hover = (cursor: string) => ({
     onPointerOver: (e: ThreeEvent<PointerEvent>) => {
@@ -155,13 +163,13 @@ export function Scene(props: Props) {
       <spotLight ref={torch} visible={dark} color="#fff0cf" intensity={3.4} decay={0} angle={BEAM_ANGLE} penumbra={0.45} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
       <Desk />
       <Percy world={world} dark={dark} />
-      <group onClick={props.onLamp} {...hover("pointer")}>
+      <group onClick={clicked(props.onLamp)} {...hover("pointer")}>
         <Lamp dark={dark} />
       </group>
-      <group onClick={props.onJournal} {...hover("pointer")}>
+      <group onClick={clicked(props.onJournal)} {...hover("pointer")}>
         <Journal cover={cover} />
       </group>
-      <group ref={mug} onPointerDown={pickUp} {...hover("grab")}>
+      <group ref={mug} onPointerDown={pickUp} onClick={(e) => e.stopPropagation()} {...hover("grab")}>
         <Mug />
       </group>
     </>
