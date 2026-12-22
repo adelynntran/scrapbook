@@ -94,7 +94,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   align-items: center;
   color: var(--cream-bright);
   background: url("/textures/ribbon.webp") 0 0 / auto 100%;
-  filter: drop-shadow(0 3px 4px rgb(30 26 24 / 0.45));
+  box-shadow: 0 3px 5px rgb(30 26 24 / 0.45);
 }
 .ribbon > * {
   display: flex;
@@ -118,14 +118,23 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   width: calc(var(--w) * var(--u));
   transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))) rotate(var(--turn));
 }
-.scrap-body { filter: var(--shadow-rest); transition: filter 0.16s, scale 0.16s; }
+.scrap { --shadow: var(--shadow-rest); }
+.scrap-body { transition: scale 0.16s; }
+/* Shadows go on pictures and on the paper behind text, never on anything that contains text: Chrome
+   leaves out lines of text inside a filter when the graphics card draws the page. */
+.scrap-body > img, .scrap-body > svg { filter: var(--shadow); transition: filter 0.16s; }
+.paper, .strip, .tag, .label, .stub, .postage { position: relative; isolation: isolate; }
+:is(.paper, .strip, .tag, .label, .stub, .postage)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--sheet) 0 0 / 100% 100%; filter: var(--shadow); transition: filter 0.16s;
+}
 .scrap[data-movable] { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .scrap[data-held] { cursor: grabbing; will-change: transform; }
-.scrap[data-held] .scrap-body { filter: var(--shadow-lifted); scale: 1.035; }
+.scrap[data-held] { --shadow: var(--shadow-lifted); }
+.scrap[data-held] .scrap-body { scale: 1.035; }
 .scrap img { width: 100%; height: auto; -webkit-user-drag: none; }
-.scrap.tape .scrap-body { filter: drop-shadow(0 1px 1px rgb(30 26 24 / 0.22)); }
-.scrap.tape[data-held] .scrap-body { filter: var(--shadow-lifted); }
-.scrap.is-window .scrap-body, .scrap.is-handwriting .scrap-body, .scrap.is-stamp .scrap-body { filter: none; }
+.scrap.tape:not([data-held]) { --shadow: drop-shadow(0 1px 1px rgb(30 26 24 / 0.22)); }
+.scrap.is-window { --shadow: none; }
 .scrap.is-window, .scrap.is-handwriting { pointer-events: none; }
 /* The handle covers the piece so its focus ring does too, and lets the mouse through. */
 .handle { position: absolute; inset: calc(-3 * var(--u)); pointer-events: none; border-radius: 4px; }
@@ -133,12 +142,12 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   [data-selectable] { cursor: text; user-select: text; -webkit-user-select: text; }
 }
 
-.paper { background-size: 100% 100%; padding: calc(16 * var(--u)) calc(20 * var(--u)); font-size: calc(17 * var(--u)); line-height: 1.38; }
+.paper { padding: calc(16 * var(--u)) calc(20 * var(--u)); font-size: calc(17 * var(--u)); line-height: 1.38; }
 .hand { font-family: var(--font-hand); font-size: calc(30 * var(--u)); line-height: 0.95; }
 
 /* cover */
 .is-name h1 { position: relative; height: calc(196 * var(--u)); font-family: var(--font-display); outline-offset: 0; }
-.strip { position: absolute; background-size: 100% 100%; display: grid; place-items: center; line-height: 1; }
+.is-name .strip { position: absolute; display: grid; place-items: center; line-height: 1; }
 .strip.first {
   left: 0; top: 0; width: calc(312 * var(--u)); height: calc(112 * var(--u));
   font-size: calc(80 * var(--u)); font-style: italic; transform: rotate(-2.5deg); padding-bottom: calc(4 * var(--u));
@@ -148,7 +157,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   font-size: calc(60 * var(--u)); color: var(--cream); transform: rotate(1.8deg); letter-spacing: 0.04em;
 }
 .is-intro .paper { padding: calc(20 * var(--u)) calc(24 * var(--u)); font-size: calc(19 * var(--u)); }
-.tag { display: grid; aspect-ratio: 540 / 190; background-size: 100% 100%; }
+.tag { display: grid; aspect-ratio: 540 / 190; }
 .tag > * {
   display: grid; place-items: center; padding-left: 14%;
   font: italic calc(29 * var(--u))/1 var(--font-display);
@@ -178,7 +187,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 
 /* about */
 .label {
-  background-size: 100% 100%; color: var(--cream); font: italic calc(38 * var(--u))/1 var(--font-display);
+  color: var(--cream); font: italic calc(38 * var(--u))/1 var(--font-display);
   text-align: center; padding: calc(12 * var(--u)) 0 calc(15 * var(--u));
 }
 .is-bio .paper { padding: calc(26 * var(--u)) calc(50 * var(--u)) calc(26 * var(--u)) calc(30 * var(--u)); font-size: calc(20 * var(--u)); }
@@ -187,12 +196,12 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 .is-research .paper { padding-bottom: calc(22 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1.3; }
 .research-title { text-wrap: balance; font-weight: 600; font-size: calc(17.5 * var(--u)); }
 .dates { font-family: var(--font-type); font-size: calc(14.5 * var(--u)); margin-top: 0.35em; }
-.stub { display: grid; grid-template-columns: 22.8% 1fr; align-items: center; min-height: calc(138 * var(--u)); background-size: 100% 100%; }
+.stub { display: grid; grid-template-columns: 22.8% 1fr; align-items: center; min-height: calc(138 * var(--u)); }
 .stub .admit { writing-mode: vertical-rl; transform: rotate(180deg); justify-self: center; font: calc(21 * var(--u))/1 var(--font-type); letter-spacing: 0.14em; color: var(--red-ink); }
 .stub > div { padding: calc(10 * var(--u)) calc(24 * var(--u)) calc(10 * var(--u)) calc(16 * var(--u)); }
 .stub h2 { font: calc(32 * var(--u))/1.2 var(--font-display); }
 .stub p:not(.dates) { font-size: calc(15.5 * var(--u)); line-height: 1.28; }
-.postage { aspect-ratio: 260 / 320; background-size: 100% 100%; padding: 10% 10.5%; }
+.postage { aspect-ratio: 260 / 320; padding: 10% 10.5%; }
 .postage > div { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; color: var(--cream-bright); background: var(--tint); padding: 5% 1% 2%; }
 .engraving { width: 74%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .postage p { font: italic calc(15.5 * var(--u))/1 var(--font-display); text-align: center; width: min-content; margin: auto; }
@@ -211,7 +220,8 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 /* ---------- letter ---------- */
 .letter { border: 0; padding: 0 0 36px; background: none; width: min(440px, calc(100vw - 32px)); overflow: visible; color: var(--ink); }
 .letter::backdrop { background: rgb(30 28 30 / 0.55); }
-.letter-paper { position: relative; padding: 30px 32px 56px; background: url("/textures/card-cream.webp") 0 0 / 100% 100%; filter: drop-shadow(0 18px 24px rgb(20 18 18 / 0.5)); transform: rotate(-1deg); }
+.letter-paper { position: relative; padding: 30px 32px 56px; isolation: isolate; transform: rotate(-1deg); }
+.letter-paper::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("/textures/card-cream.webp") 0 0 / 100% 100%; filter: drop-shadow(0 18px 24px rgb(20 18 18 / 0.5)); }
 .letter h2 { font: italic 44px/1 var(--font-display); margin-bottom: 14px; }
 .letter p, .letter dd { font-size: 19px; line-height: 1.4; }
 .letter dl div + div { margin-top: 12px; }
@@ -246,7 +256,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   .ribbon {
     left: auto; top: 10px; height: 46px; padding: 0 26px 0 44px; gap: 14px;
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 20px 50%);
-    filter: none;
+    box-shadow: none;
   }
   .ribbon > * { font-size: 25px; }
   .tabs { top: 46px; left: 100%; right: auto; flex-direction: column; gap: 8px; margin-left: 4px; z-index: 0; }
