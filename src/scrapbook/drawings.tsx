@@ -47,50 +47,54 @@ export function PaperClip() {
   );
 }
 
-const water = [54, 60, 66, 72].map((y, i) => (
-  <path key={y} d={`M${2 + i * 3} ${y} q6 -4 12 0 t12 0 t12 0 t12 0 t12 0`} />
-));
-
 const DRAWINGS: Record<PostageArt, ReactNode> = {
-  boat: (
+  // an eye, seen the way a detector sees it
+  eye: (
     <>
-      <path d="M22 46 L60 46 L53 54 L28 54 Z M41 46 L41 10" />
-      <path d="M44 14 C58 24 60 34 60 41 L44 41 Z M38 18 C28 28 25 36 24 41 L38 41 Z" />
-      <path d="M46 24 L52 24 M46 29 L56 29 M46 34 L58 34" />
-      {water}
+      <path d="M12 38 C24 20 60 20 72 38 C60 56 24 56 12 38 Z" />
+      <circle cx="42" cy="38" r="12" />
+      <circle cx="42" cy="38" r="5" fill="currentColor" />
+      <path d="M31 33 L34 34 M53 33 L50 34 M31 43 L34 42 M53 43 L50 42 M42 26 L42 30 M42 50 L42 46" />
+      <path d="M4 22 L4 10 L16 10 M68 10 L80 10 L80 22 M80 54 L80 66 L68 66 M16 66 L4 66 L4 54" />
     </>
   ),
-  moon: (
+  arm: (
     <>
-      <path d="M50 12 C28 14 22 44 46 56 C30 60 12 46 16 28 C19 14 36 6 50 12 Z" />
-      <path d="M22 26 L33 26 M19 32 L31 32 M20 38 L32 38 M22 44 L35 44 M28 50 L40 50" />
-      <path d="M62 20 L62 28 M58 24 L66 24 M56 40 L56 46 M53 43 L59 43 M68 48 L68 52 M66 50 L70 50" />
-      {water.slice(2)}
+      <path d="M14 66 L18 54 L34 54 L38 66 Z M8 66 L78 66" />
+      <circle cx="26" cy="48" r="6" />
+      <circle cx="36" cy="18" r="5" />
+      <circle cx="62" cy="24" r="4" />
+      <path d="M21 45 L31 18 M31 50 L41 20 M37 13 L63 20 M36 23 L60 28" />
+      <path d="M62 28 L62 38 M55 48 L55 40 L69 40 L69 48 M58 52 h8 v8 h-8 Z" />
+      <path d="M24 38 L30 40 M27 30 L33 32 M46 16 L45 23 M53 18 L52 25" />
     </>
   ),
-  lighthouse: (
+  // a small network, layer by layer
+  layers: (
     <>
-      <path d="M33 56 L37 24 L47 24 L51 56 Z M35 24 L49 24 M37 24 L37 16 L47 16 L47 24 M35 16 L42 9 L49 16 Z" />
-      <path d="M36 32 L48 32 M35 40 L49 40 M34 48 L50 48" />
-      <path d="M34 18 L10 11 M34 20 L10 23 M50 18 L74 11 M50 20 L74 23" />
-      <path d="M20 58 C28 53 56 53 64 58" />
-      {water.slice(1)}
+      {[20, 38, 56].flatMap((a) => [11, 29, 47, 65].map((b) => <path key={`${a}-${b}`} d={`M17 ${a} L38 ${b}`} strokeWidth="0.8" />))}
+      {[11, 29, 47, 65].flatMap((a) => [29, 47].map((b) => <path key={`${a}+${b}`} d={`M46 ${a} L67 ${b}`} strokeWidth="0.8" />))}
+      {[[13, 20], [13, 38], [13, 56], [42, 11], [42, 29], [42, 47], [42, 65], [71, 29], [71, 47]].map(([x, y]) => (
+        <circle key={`${x},${y}`} cx={x} cy={y} r="4" />
+      ))}
     </>
   ),
-  compass: (
+  // points and the curve that fits them
+  fit: (
     <>
-      <circle cx="42" cy="38" r="29" />
-      <circle cx="42" cy="38" r="25" />
-      <path d="M42 8 L47 33 L72 38 L47 43 L42 68 L37 43 L12 38 L37 33 Z M42 8 L42 68 M12 38 L72 38" />
-      <path d="M26 22 L36 32 M58 22 L48 32 M26 54 L36 44 M58 54 L48 44" />
+      <path d="M10 6 L10 66 L78 66 M7 10 L10 6 L13 10 M74 63 L78 66 L74 69" />
+      <path d="M16 58 C28 56 32 26 46 28 C58 30 60 14 74 12" strokeWidth="2" />
+      {[[20, 50], [25, 58], [31, 40], [36, 38], [38, 26], [47, 34], [53, 24], [60, 26], [66, 12], [71, 20]].map(([x, y]) => (
+        <circle key={`${x},${y}`} cx={x} cy={y} r="1.8" fill="currentColor" />
+      ))}
     </>
   ),
-  wave: (
+  // act, look, get a star, try again
+  loop: (
     <>
-      <path d="M4 62 C18 60 20 24 44 16 C62 11 74 24 70 36 C66 27 54 27 52 38 C50 52 64 60 78 60" />
-      <path d="M12 62 C26 56 26 30 46 23 M20 63 C32 56 34 36 47 30 M29 64 C38 58 40 46 48 40 M39 65 C44 61 46 56 50 54" />
-      <path d="M70 36 l4 3 M66 30 l5 -1 M58 27 l2 4" />
-      <path d="M4 70 q9 -4 18 0 t18 0 t18 0 t18 0" />
+      <path d="M18 30 C24 10 58 8 66 28 M66 28 L67 18 M66 28 L57 24" />
+      <path d="M66 46 C60 66 26 68 18 48 M18 48 L17 58 M18 48 L27 52" />
+      <path d="M42 25 L45.5 34 L55 34.5 L47.5 40.5 L50 50 L42 44.5 L34 50 L36.5 40.5 L29 34.5 L38.5 34 Z" />
     </>
   ),
 };

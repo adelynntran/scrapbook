@@ -2,7 +2,6 @@ import { memo, type CSSProperties } from "react";
 import type { Scrap as ScrapData } from "../content/scraps";
 import type { Placement } from "../interaction/grab";
 import type { HandleEvents } from "../interaction/useKeyboardMove";
-import type { Letter } from "./Ribbon";
 import { ScrapContent } from "./ScrapContent";
 
 type Props = {
@@ -10,10 +9,9 @@ type Props = {
   place: Placement;
   held: boolean;
   handle: HandleEvents;
-  open(letter: Letter): void;
 };
 
-export const Scrap = memo(function Scrap({ scrap, place, held, handle, open }: Props) {
+export const Scrap = memo(function Scrap({ scrap, place, held, handle }: Props) {
   const { id, label, locked, kind, content } = scrap;
   const style = {
     "--x": place.x,
@@ -32,7 +30,7 @@ export const Scrap = memo(function Scrap({ scrap, place, held, handle, open }: P
       style={style}
     >
       <div className="scrap-body">
-        <ScrapContent content={content} open={open} />
+        <ScrapContent content={content} />
       </div>
       {!locked && (
         <button

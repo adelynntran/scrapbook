@@ -40,9 +40,9 @@ test("the ribbon works with Enter, and closing a letter returns focus", async ({
 
 test("a link on a card opens with Enter", async ({ page }) => {
   await open(page, "projects");
-  await page.getByRole("link", { name: "Understudy on GitHub" }).focus();
+  await page.getByRole("link", { name: "Percy on GitHub" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("https://github.com/adelynntran/understudy");
+  await expect(page).toHaveURL("https://github.com/adelynntran/percy");
 });
 
 test("arrow keys turn pages and stop at both ends", async ({ page }) => {

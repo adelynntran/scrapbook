@@ -43,7 +43,7 @@ export function SwitchPlate() {
       </g>
       <rect x="12.5" y="15" width="11" height="20" rx="2" fill="var(--ink)" />
       <g className="lever">
-        <path d="M13.8 25 L15 11 Q18 8.5 21 11 L22.2 25 Z" fill="var(--print)" stroke="var(--ink-soft)" strokeWidth="0.8" />
+        <path d="M13.8 25 L15 11 Q18 8.5 21 11 L22.2 25 Z" fill="var(--cream)" stroke="var(--ink-soft)" strokeWidth="0.8" />
       </g>
     </svg>
   );

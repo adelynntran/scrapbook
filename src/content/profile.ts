@@ -1,7 +1,4 @@
-/**
- * Facts about Adelynn. Anything missing is a visible "[TODO: ...]" string or null.
- * A null link shows its placeholder instead of a dead link.
- */
+/** Facts about Adelynn, in the words of her resume where it has them. */
 export const profile = {
   firstName: "Adelynn",
   lastName: "Tran",
@@ -11,17 +8,17 @@ export const profile = {
     "I'm a third-year Computer Science Honours Co-\u2060op student at York University's Lassonde School of Engineering in Toronto.",
     "I'm interested in machine learning research and space robotics.",
   ],
-  research: "[TODO: research wording, emotion recognition in conversation or multimodal sentiment analysis?]",
+  research: {
+    title: "Multimodal Sentiment Analysis with LLM-Based Agents",
+    where: "Undergraduate directed studies, York University",
+    dates: "2026 to present",
+  },
 
-  /** Put a resume without a phone number in public/ and set this to "/resume.pdf". */
-  resumeUrl: null as string | null,
-  resumePlaceholder: "[TODO: web resume without phone number]",
-
-  email: null as string | null,
-  emailPlaceholder: "[TODO: public email]",
+  /** Only ever a resume without a phone number. */
+  resumeUrl: "/resume.pdf",
+  email: "adelynn.tr@gmail.com",
   github: "https://github.com/adelynntran",
-  linkedin: null as string | null,
-  linkedinPlaceholder: "[TODO: LinkedIn link]",
+  linkedin: "https://www.linkedin.com/in/adelynntran810/",
 };
 
 export type Profile = typeof profile;

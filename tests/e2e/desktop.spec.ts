@@ -27,15 +27,15 @@ test("a sticker follows the mouse, stays where it is dropped and is lifted meanw
 
 test("dragging a card by its link moves the card and does not open the link", async ({ page }) => {
   await open(page, "projects");
-  const link = page.getByRole("link", { name: "Understudy on GitHub" });
-  const before = await position(page, "understudy");
-  await drag(page, await middle(page, '[data-scrap="understudy"] a'), { x: 60, y: -70 });
+  const link = page.getByRole("link", { name: "Percy on GitHub" });
+  const before = await position(page, "percy");
+  await drag(page, await middle(page, '[data-scrap="percy"] a'), { x: 60, y: -70 });
   await page.waitForTimeout(300);
   await expect(page).toHaveURL(/#projects$/);
-  expect((await position(page, "understudy")).x - before.x).toBeCloseTo(60, 0);
+  expect((await position(page, "percy")).x - before.x).toBeCloseTo(60, 0);
 
   // Dropped back on the very same spot, it still must not open.
-  const at = await middle(page, '[data-scrap="understudy"] a');
+  const at = await middle(page, '[data-scrap="percy"] a');
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
   await page.mouse.move(at.x + 40, at.y, { steps: 3 });
@@ -45,14 +45,14 @@ test("dragging a card by its link moves the card and does not open the link", as
   await expect(page).toHaveURL(/#projects$/);
 
   await link.click();
-  await expect(page).toHaveURL("https://github.com/adelynntran/understudy");
+  await expect(page).toHaveURL("https://github.com/adelynntran/percy");
 });
 
 test("a click that shakes by a few pixels still opens the link", async ({ page }) => {
   await open(page, "projects");
-  const at = await middle(page, '[data-scrap="planfinity"] a');
+  const at = await middle(page, '[data-scrap="smartcane"] a');
   await drag(page, at, { x: 3, y: 1 });
-  await expect(page).toHaveURL("https://github.com/adelynntran/Planfinity");
+  await expect(page).toHaveURL(/Qaisar-Khawaja\/S\.I\.G\.H\.T/);
 });
 
 test("the name, the introduction and the links cannot be moved", async ({ page }) => {
@@ -85,11 +85,11 @@ test("a piece cannot be thrown off the page", async ({ page }) => {
 
 test("text on a card can be selected without moving the card", async ({ page }) => {
   await open(page, "projects");
-  const before = await position(page, "planfinity");
-  const line = (await page.getByText("A degree planner for York University").boundingBox())!;
+  const before = await position(page, "smartcane");
+  const line = (await page.getByText("An assistive navigation prototype").boundingBox())!;
   await drag(page, { x: line.x + 4, y: line.y + 14 }, { x: 150, y: 0 });
   expect(await page.evaluate(() => getSelection()!.toString().length)).toBeGreaterThan(5);
-  expect(await position(page, "planfinity")).toEqual(before);
+  expect(await position(page, "smartcane")).toEqual(before);
 });
 
 test("moved pieces stay put when the page is turned and turned back", async ({ page }) => {

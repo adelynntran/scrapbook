@@ -3,12 +3,10 @@ import { profile } from "../content/profile";
 import { projects } from "../content/projects";
 import type { Content } from "../content/scraps";
 import { Arrow, BinderClip, PaperClip, PostageDrawing } from "./drawings";
-import { ResumeLink, type Letter } from "./Ribbon";
-import { Text } from "./Todo";
 
 const paper = (name: string) => ({ backgroundImage: `url(/textures/${name}.webp)` });
 
-export function ScrapContent({ content: c, open }: { content: Content; open(letter: Letter): void }) {
+export function ScrapContent({ content: c }: { content: Content }) {
   switch (c.type) {
     case "name":
       return (
@@ -36,7 +34,7 @@ export function ScrapContent({ content: c, open }: { content: Content; open(lett
     case "links":
       return (
         <div className="tag" style={paper("tag")}>
-          {c.which === "resume" ? <ResumeLink profile={profile} open={open} /> : <a href="#projects">Projects</a>}
+          {c.which === "resume" ? <a href={profile.resumeUrl}>Resume</a> : <a href="#projects">Projects</a>}
         </div>
       );
     case "window":
@@ -50,28 +48,10 @@ export function ScrapContent({ content: c, open }: { content: Content; open(lett
       );
     case "image":
       return <img src={c.src} alt={c.alt} width={c.width} height={c.height} draggable={false} />;
-    case "print":
-      return (
-        <figure>
-          <img src={c.src ?? "/photos/undeveloped.webp"} alt={c.alt} width={900} height={680} draggable={false} />
-          <figcaption className={c.side}>
-            <Text>{c.caption}</Text>
-          </figcaption>
-        </figure>
-      );
-    case "cutout":
-      return (
-        <figure>
-          <img src={c.src} alt={c.alt} width={620} height={760} draggable={false} />
-          <figcaption>
-            <Text>{c.caption}</Text>
-          </figcaption>
-        </figure>
-      );
     case "handwriting":
       return (
         <p className={`hand ${c.arrow ?? ""}`}>
-          <Text>{c.text}</Text>
+          {c.text}
           {c.arrow && <Arrow to={c.arrow} />}
         </p>
       );
@@ -93,9 +73,9 @@ export function ScrapContent({ content: c, open }: { content: Content; open(lett
       return (
         <div className="paper" style={paper("torn-note")}>
           <h2>Undergraduate research</h2>
-          <p>
-            <Text>{profile.research}</Text>
-          </p>
+          <p className="research-title">{profile.research.title}</p>
+          <p>{profile.research.where}</p>
+          <p className="dates">{profile.research.dates}</p>
         </div>
       );
     case "ticket":
@@ -117,10 +97,7 @@ export function ScrapContent({ content: c, open }: { content: Content; open(lett
         <div className="postage" style={{ ...paper("postage"), "--tint": `var(--stamp-${c.tint})` } as CSSProperties}>
           <div>
             <PostageDrawing art={c.art} />
-            <p className="hello" lang={c.lang}>
-              {c.hello}
-            </p>
-            <p className="language">{c.language}</p>
+            <p>{c.name}</p>
           </div>
         </div>
       );
@@ -129,29 +106,16 @@ export function ScrapContent({ content: c, open }: { content: Content; open(lett
       return (
         <article className="paper" style={paper(c.paper)}>
           <h2>
-            {p.title}
-            {p.subtitle && <small> {p.subtitle}</small>}
+            {p.title} <small>{p.subtitle}</small>
           </h2>
           <div data-selectable>
-            <p>{p.what}</p>
-            {p.status && <p>{p.status}</p>}
-            <dl>
-              <div>
-                <dt>My role</dt>
-                <dd>
-                  <Text>{p.role}</Text>
-                </dd>
-              </div>
-              <div>
-                <dt>Made with</dt>
-                <dd>
-                  <Text>{p.stack}</Text>
-                </dd>
-              </div>
-            </dl>
+            {p.text.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+            <p className="stack">Made with {p.stack}</p>
           </div>
           <p className="project-link">
-            {p.link ? <a href={p.link.url}>{p.link.label}</a> : <Text>{p.linkPlaceholder ?? ""}</Text>}
+            <a href={p.link.url}>{p.link.label}</a>
           </p>
         </article>
       );
