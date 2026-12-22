@@ -272,6 +272,23 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 .room-switch button:hover > span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .room-switch p { padding: 9px 20px 6px; font: 14.5px/1 var(--font-type); background: url("/textures/tape-cream.webp") 0 0 / 100% 100%; transform: rotate(-1.2deg); }
 
+.room-switch .room-leave { height: 44px; padding: 0 10px; font: 16px/1 var(--font-type); text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---------- the room itself ---------- */
+.in-room { overflow: hidden; }
+.room { position: fixed; inset: 0; z-index: 10; background: #17191c; transition: opacity 0.35s; touch-action: none; }
+.room[data-away] { opacity: 0; pointer-events: none; }
+.room canvas { display: block; }
+.room .room-switch { top: 10px; left: 28px; z-index: 2; padding-right: 12px; background: url("/textures/torn-label.webp") 0 0 / 100% 100%; height: 56px; padding-left: 16px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); }
+.room-hint {
+  position: absolute; left: 28px; bottom: 22px; max-width: 520px; padding: 16px 28px 13px;
+  font: 27px/0.95 var(--font-hand); background: url("/textures/torn-note.webp") 0 0 / 100% 100%;
+  transform: rotate(-1deg); filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); pointer-events: none;
+}
+/* Real buttons that lie over the things on the desk, for the keyboard. The mouse goes through them. */
+.room-handle { position: absolute; top: 0; left: 0; border-radius: 10px; pointer-events: none; }
+.room-handle:focus-visible { outline-color: #fff; box-shadow: 0 0 0 6px var(--focus); }
+
 /* ---------- movement ---------- */
 ::view-transition-group(sheet) { overflow: clip; animation-duration: 0.26s; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }

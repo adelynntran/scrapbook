@@ -1,25 +1,25 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { profile } from "../content/profile";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { layoutSize, spreads } from "../content/scraps";
-import { ContactLetter } from "./ContactLetter";
-import { Ribbon } from "./Ribbon";
-import { RoomSwitch } from "./RoomSwitch";
 import { Spread } from "./Spread";
 import { useMedia } from "./useMedia";
 import { usePage } from "./usePage";
 
 /** Matches the media query in scrapbook.css. */
-const WIDE = "(min-width: 1100px)";
-/** The room is for large screens with a mouse or trackpad. */
-const ROOM = `${WIDE} and (hover: hover) and (pointer: fine)`;
+export const WIDE = "(min-width: 1100px)";
 
-export function Notebook() {
+type Props = {
+  /** False while the notebook lies behind the room. */
+  active: boolean;
+  /** What stands on the desk above the notebook. */
+  corner: ReactNode;
+};
+
+export function Notebook({ active, corner }: Props) {
   const layout = useMedia(WIDE) ? "wide" : "phone";
-  const roomy = useMedia(ROOM);
   const { page, step } = usePage();
-  const [contact, setContact] = useState(false);
 
   useEffect(() => {
+    if (!active) return;
     const turn = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.querySelector("dialog[open]")) return;
       if (e.key === "ArrowRight") step(1);
@@ -27,14 +27,13 @@ export function Notebook() {
     };
     window.addEventListener("keydown", turn);
     return () => window.removeEventListener("keydown", turn);
-  }, [step]);
+  }, [step, active]);
 
   const here = spreads.findIndex((s) => s.id === page);
   const next = spreads[here + 1];
 
   return (
-    <div className="desk" style={{ "--page-height": layoutSize(layout, page).height } as CSSProperties}>
-      <Ribbon profile={profile} openContact={() => setContact(true)} />
+    <div className="desk" inert={!active} style={{ "--page-height": layoutSize(layout, page).height } as CSSProperties}>
       <div className="notebook">
         <nav className="tabs" aria-label="Pages">
           {spreads.map((s) => (
@@ -43,7 +42,7 @@ export function Notebook() {
             </a>
           ))}
         </nav>
-        {roomy && <RoomSwitch />}
+        {corner}
         <main className="sheet">
           <Spread spread={page} layout={layout} />
         </main>
@@ -53,7 +52,6 @@ export function Notebook() {
           </nav>
         )}
       </div>
-      <ContactLetter open={contact} close={() => setContact(false)} />
     </div>
   );
 }

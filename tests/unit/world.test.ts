@@ -103,7 +103,7 @@ describe("taking the mug back", () => {
     grabMug(w);
     moveMug(w, -2, 2);
     const { t, did } = run(w, 3, around(), (now) => now.mug.heldBy === "visitor");
-    expect(did).toEqual(["resisting"]);
+    expect(did).toEqual(["resisting", "letting go"]);
     expect(t).toBeGreaterThan(RESIST - 0.05);
     expect(t).toBeLessThan(RESIST + 0.2);
     run(w, 1);

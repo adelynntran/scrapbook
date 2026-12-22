@@ -1,38 +1,27 @@
-import { useEffect, useState } from "react";
+type Props = { on?: boolean; label: string; note: string; onFlip(): void; leave?(): void };
 
-/** A light switch for a room that is not ready. It flips on, nothing happens, and it falls back. */
-export function RoomSwitch() {
-  const [on, setOn] = useState(false);
-  const [tried, setTried] = useState(false);
-
-  useEffect(() => {
-    if (!on) return;
-    const timer = setTimeout(() => setOn(false), 700);
-    return () => clearTimeout(timer);
-  }, [on]);
-
+/** The light switch above the notebook. It stands in the same place inside the room. */
+export function RoomSwitch({ on = false, label, note, onFlip, leave }: Props) {
   return (
     <div className="room-switch">
-      <button
-        type="button"
-        aria-describedby="room-note"
-        data-on={on ? "" : undefined}
-        onClick={() => {
-          setOn(true);
-          setTried(true);
-        }}
-      >
+      <button type="button" aria-describedby={leave ? undefined : "room-note"} data-on={on ? "" : undefined} onClick={onFlip}>
         <SwitchPlate />
-        <span>the room</span>
+        <span>{label}</span>
       </button>
-      <p id="room-note" role="status">
-        {tried ? "no power yet, still under construction" : "under construction"}
-      </p>
+      {leave ? (
+        <button type="button" className="room-leave" onClick={() => leave()}>
+          leave the room
+        </button>
+      ) : (
+        <p id="room-note" role="status">
+          {note}
+        </p>
+      )}
     </div>
   );
 }
 
-export function SwitchPlate() {
+function SwitchPlate() {
   return (
     <svg viewBox="0 0 36 50" aria-hidden="true">
       <rect x="1" y="1" width="34" height="48" rx="4" fill="var(--cream-bright)" stroke="var(--page-edge)" />

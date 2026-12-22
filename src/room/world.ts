@@ -32,6 +32,8 @@ export type World = {
     /** 0 is open, 1 is closed on the mug. */
     grip: number;
     pose: Pose;
+    /** The point its eye looks at. */
+    gaze: Vector3;
     doing: Doing;
     lit: boolean;
     plan: Step[];
@@ -67,7 +69,7 @@ export function createWorld(random: () => number): World {
     mug: { at: MUG.home.clone(), spin: MUG.homeSpin, heldBy: "nobody" },
     visitor: { holding: false, at: MUG.home.clone(), from: MUG.home.clone() },
     percy: {
-      q, grip: 0, pose: copy(REST), doing: "idle", lit: false, plan: [], t: 0, time: 0,
+      q, grip: 0, pose: copy(REST), gaze: VISITOR.clone(), doing: "idle", lit: false, plan: [], t: 0, time: 0,
       start: copy(REST), startSpin: 0, waited: 0, untilWave: nextWave(random),
     },
   };
@@ -128,6 +130,10 @@ export function step(w: World, dt: number, around: Surroundings) {
   if (!percy.plan.length) idle(w, dt, around);
   if (percy.plan.length) follow(w, dt, around);
   moveArm(w, dt);
+  // It minds the mug while that is out of place, and otherwise watches the visitor. Halfway through
+  // carrying the mug home it glances up.
+  const glance = percy.doing === "idle" || percy.doing === "waving" || percy.doing === "carrying" || percy.doing === "going home";
+  percy.gaze.lerp(glance && !visitor.holding ? VISITOR : mug.at, 1 - Math.exp(-7 * dt));
 
   if (mug.heldBy === "percy") {
     const { tip } = forward(percy.q);
@@ -176,7 +182,6 @@ function idle(w: World, dt: number, around: Surroundings) {
 function follow(w: World, dt: number, around: Surroundings) {
   const { percy, mug } = w;
   const now = percy.plan[0];
-  percy.doing = now.doing;
   percy.t += dt;
   const goal = now.goal(w, percy.t);
   const s = smooth(Math.min(percy.t / percy.time, 1));
@@ -205,7 +210,8 @@ function begin(w: World, plan: Step[]) {
     percy.waited = 0;
     return;
   }
-  const { time, goal } = plan[0];
+  const { doing, time, goal } = plan[0];
+  percy.doing = doing;
   percy.time = time ?? Math.max(0.45, (goal(w, 0).tip.distanceTo(percy.pose.tip) / SPEED) * 1.6);
 }
 
