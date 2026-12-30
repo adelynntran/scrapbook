@@ -1,33 +1,57 @@
+@font-face { font-family: Londrina; src: url("./fonts/londrina-solid.ttf"); font-display: swap; }
+@font-face { font-family: Pen; src: url("./fonts/nanum-pen-script.woff2"); font-display: swap; }
 @font-face { font-family: "Atkinson Hyperlegible Next"; src: url("./fonts/atkinson-hyperlegible-next.woff2"); font-weight: 200 800; font-display: swap; }
-@font-face { font-family: Pen; src: url("./fonts/nanum-pen-script.woff2"); }
-/* Everything in words looks like a caption on a film: white on near black, readable whatever the lamp does. */
-:root { --ink: #fff; --plate: rgb(8 8 9 / 0.84); font: 400 18.5px/1.68 "Atkinson Hyperlegible Next", sans-serif; color: var(--ink); background: #060607; }
+/* Words are on the same torn paper and tape as in the scrapbook. */
+:root { font: 21px/1.3 Londrina, sans-serif; color: #f4efe4; background: #0b0a0c; }
 * { box-sizing: border-box; }
 body { margin: 0; height: 100vh; overflow: hidden; }
-a, button { color: inherit; font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-a:hover, button:hover { text-decoration-thickness: 3px; }
+a, button { color: inherit; font: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-#room { position: fixed; inset: 0; opacity: 0; transition: opacity 1.2s; }
+#room { position: fixed; inset: 0; opacity: 0; transition: opacity 0.9s; }
 #room.ready { opacity: 1; }
-#room canvas { display: block; }
-main { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: min(1270px, 94vw); text-align: center; pointer-events: none; }
-main a, main button { pointer-events: auto; }
-.caption > span, .hint:not(:empty) { background: var(--plate); padding: 4px 10px 5px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.hint { display: inline-block; margin: 0 0 8px; }
-h1 { display: inline; font: inherit; font-weight: 600; margin: 0; }
-.switches { position: fixed; top: 16px; right: 20px; display: flex; gap: 10px; font-size: 16px; }
-.switches button { background: var(--plate); padding: 4px 12px 5px; font-weight: 400; }
-#steady[aria-pressed="true"]::before { content: "✓ "; }
-#card { position: fixed; top: 0; right: 0; bottom: 0; width: min(470px, 92vw); padding: 74px 34px 120px; overflow: auto; background: rgb(8 8 9 / 0.93); }
-#card[hidden] { display: none; }
-#close { position: absolute; top: 24px; right: 34px; }
-#card h2 { font-size: 27px; line-height: 1.25; font-weight: 600; margin: 0 0 6px; }
-#card section + section { margin-top: 44px; }
-#card p { margin: 0 0 14px; line-height: 1.55; }
-#card .quiet { color: #c9c8c4; }
-#card li { margin: 0 0 12px; } #card ul { list-style: none; margin: 18px 0 0; padding: 0; }
-.card-open .switches { display: none; }
-/* the caption moves over, out from under the card */
-.card-open main { left: calc((100% - min(470px, 92vw)) / 2); max-width: calc(97% - min(470px, 92vw)); }
-@media (prefers-reduced-motion: reduce) { #room { transition: none; } }
+#room canvas { display: block; touch-action: none; }
+
+main { position: fixed; inset: auto 0 0 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; padding: 0 26px 18px 14px; pointer-events: none; }
+.note { width: 410px; padding: 20px 26px 22px 32px; text-wrap: balance; background: url("/textures/torn-black.webp") center / 100% 100% no-repeat; rotate: -1.1deg; pointer-events: auto; }
+h1 { display: inline; font: inherit; font-size: 25px; margin: 0; }
+.note p { display: inline; margin: 0; }
+nav { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; pointer-events: none; }
+nav > * { pointer-events: auto; color: #221f25; text-decoration: none; font-size: 25px; line-height: 1; white-space: nowrap; transition: translate 0.12s; }
+nav > *:hover { translate: 0 -4px; }
+.tape { padding: 12px 24px 13px; background-size: 100% 100%; }
+.cream { background-image: url("/textures/tape-cream.webp"); }
+.sea { background-image: url("/textures/tape-sea.webp"); }
+.sand { background-image: url("/textures/torn-label.webp"); }
+nav > :nth-child(1) { rotate: -2.2deg; }
+nav > :nth-child(2) { rotate: 1.4deg; margin-top: -9px; }
+nav > :nth-child(3) { rotate: -0.8deg; }
+nav > :nth-child(4) { rotate: 2.4deg; margin-top: 7px; }
+.ticket { margin-left: 12px; padding: 17px 30px 18px 34px; rotate: -1.6deg; background: url("/textures/ticket-cream.webp") center / 100% 100%; }
+
+.switches { position: fixed; top: 14px; right: 20px; display: flex; gap: 8px; }
 .switches[hidden] { display: none; }
+.switches button { padding: 9px 20px 10px; font-size: 18px; background: url("/textures/torn-black-label.webp") center / 100% 100%; }
+.switches button:first-child { rotate: 0.8deg; }
+.switches button:hover { text-decoration: underline; text-underline-offset: 4px; }
+#steady[aria-pressed="true"]::before { content: "✓ "; }
+
+#hint { position: fixed; left: 0; top: 0; z-index: 1; padding: 4px 16px 6px; color: #221f25; font: 27px/1 Pen, cursive; -webkit-text-stroke: 0.4px; background: url("/textures/torn-label.webp") center / 100% 100%; pointer-events: none; white-space: nowrap; }
+#hint:empty { display: none; }
+#hint.said { inset: 22px auto auto 24px; transform: none !important; }
+
+#card { position: fixed; z-index: 2; top: 3vh; right: 2vw; bottom: 3vh; width: min(500px, 94vw); padding: 56px 52px 46px 50px; overflow: auto; color: #26232a; background: url("/textures/torn-grid-tall.webp") center / 100% 100%; rotate: 0.7deg; animation: arrive 0.28s ease-out; font: 17.5px/1.55 "Atkinson Hyperlegible Next", sans-serif; }
+@keyframes arrive { from { translate: 60px 12px; rotate: 3deg; opacity: 0; } }
+#card[hidden] { display: none; }
+#close { position: absolute; top: 34px; right: 46px; font: 21px/1 Londrina, sans-serif; text-decoration: underline; text-underline-offset: 4px; }
+#card h2 { font: 40px/1.05 Londrina, sans-serif; margin: 0; }
+#card section { position: relative; }
+#card section + section { margin-top: 34px; padding-top: 26px; border-top: 2px dashed #8d887e; }
+#card img { float: right; width: 118px; margin: 26px -8px 6px 14px; }
+#card p { margin: 0 0 11px; }
+#card .quiet { font: 25px/1.1 Pen, cursive; color: #54505a; -webkit-text-stroke: 0.3px; }
+#card a { color: #7c1a1e; font-weight: 600; text-underline-offset: 3px; }
+#card ul { list-style: none; margin: 20px 0 0; padding: 0; } #card li { margin: 0 0 14px; }
+.card-open .switches { display: none; }
+.card-open nav { visibility: hidden; }
+@media (max-width: 1180px) { .note { width: 350px; padding: 16px 20px 18px 26px; font-size: 18px; } nav { gap: 6px; } nav > * { font-size: 21px; } .tape { padding: 10px 15px 11px; } .ticket { padding: 14px 20px 15px 24px; margin-left: 4px; } }
+@media (prefers-reduced-motion: reduce) { #room, nav > * { transition: none; } #card { animation: none; } }

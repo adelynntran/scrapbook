@@ -9,9 +9,9 @@ const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=m
 try {
   const page = await browser.newPage();
   page.on("console", (m) => m.type() === "error" && console.log(m.text().slice(0, 1500)));
-  page.on("pageerror", (e) => console.log(e.message, e.stack));
+  const broken = new Promise((_, no) => page.on("pageerror", no));
   await page.goto(`http://localhost:5191/demo/bake.html?n=${process.argv[2] ?? 260}`);
-  await page.waitForFunction("window.done", null, { timeout: 540_000 });
+  await Promise.race([broken, page.waitForFunction("window.done", null, { timeout: 90_000 })]);
   const { files, lights, seconds } = await page.evaluate("window.result");
   for (const [name, url] of Object.entries(files)) {
     const data = Buffer.from(url.split(",")[1], "base64");

@@ -5,20 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Adelynn Tran</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="./demo.css">
 </head>
 <body>
 <div id="room" aria-hidden="true"></div>
-<div class="switches">
-  <button type="button" id="power">Turn the lamp off</button>
-  <button type="button" id="steady" aria-pressed="false">Keep the lamp steady</button>
-</div>
+<div id="hint" aria-hidden="true"></div>
 <main>
-  <p class="hint" id="hint" aria-hidden="true"></p>
-  <div class="caption"><span><h1>Adelynn Tran</h1> <span id="intro"></span> See her <button type="button" data-goes="projects">projects</button>, read <a href="/#about" data-goes="about">about her</a>, open her <a href="/resume.pdf" data-goes="resume">resume</a>, or <button type="button" data-goes="contact">contact her</button>. In a hurry? <a href="/">Recruiter mode</a>.</span></div>
+  <div class="note">
+    <h1>Hi, I'm Adelynn Tran.</h1>
+    <p>I'm a computer science student in Toronto, interested in machine learning research and space robotics. I interned at Shopify and RBC.</p>
+  </div>
+  <nav aria-label="Main">
+    <button type="button" class="tape cream" data-goes="projects">projects</button>
+    <a class="tape sea" href="/#about" data-goes="about">about me</a>
+    <a class="tape sand" href="/resume.pdf" data-goes="resume">resume</a>
+    <button type="button" class="tape cream" data-goes="contact">contact</button>
+    <a class="ticket" href="/">recruiter mode</a>
+  </nav>
 </main>
+<div class="switches">
+  <button type="button" id="power">turn the lamp off</button>
+  <button type="button" id="steady" aria-pressed="false">keep the lamp steady</button>
+</div>
 <aside id="card" aria-labelledby="card-title" hidden>
-  <button type="button" id="close">Close</button>
+  <button type="button" id="close">close</button>
   <div id="card-body"></div>
 </aside>
 <script type="module" src="./main.js"></script>

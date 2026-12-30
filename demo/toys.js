@@ -1,0 +1,166 @@
+// Picking things up, throwing them, and putting them back. Everything here is measured in the set's units of 8.5 cm.
+import { Body, Box, Cylinder, Plane, Quaternion, Sphere, Vec3, World } from "cannon-es";
+
+const STEP = 1 / 120, G = 62; // a little slower than real, so that things feel like they have some weight
+const HOLD = 1.35; // how high things are carried over the table
+const BACK = -5.6; // as far back as you can reach
+
+export function createToys(room) {
+  const world = new World({ gravity: new Vec3(0, -G, 0), allowSleep: true });
+  world.defaultContactMaterial.friction = 0.45;
+  world.defaultContactMaterial.restitution = 0.22;
+  world.solver.iterations = 14;
+  const fixed = (shape, x, y, z, turn) => { const b = new Body({ type: Body.STATIC, shape }); b.position.set(x, y, z); if (turn) b.quaternion.setFromEuler(...turn); world.addBody(b); return b; };
+  const block = (w, h, d, x, y, z) => fixed(new Box(new Vec3(w / 2, h / 2, d / 2)), x, y, z);
+  const ledge = (room.RAIL + 0.018 - 0.73) / 0.085;
+  block(14.8, 1, 6.8, 0, -0.5, 0); // the table
+  fixed(new Plane(), 0, -8.59, 0, [-Math.PI / 2, 0, 0]); // the floor
+  fixed(new Plane(), 0, 0, -8.5, [0, 0, 0]); // the wall
+  // the other three sides, out of view, so that nothing rolls away for ever
+  fixed(new Plane(), 0, 0, 14, [0, Math.PI, 0]);
+  fixed(new Plane(), -20, 0, 0, [0, Math.PI / 2, 0]);
+  fixed(new Plane(), 18, 0, 0, [0, -Math.PI / 2, 0]);
+  block(11.4, 0.3, 1.35, -10.4, room.shelfY - 0.15, -7.82);
+  block(18, 0.4, 0.95, -13, ledge - 0.2, -8.05);
+  block(26, 9.4, 0.7, 4.2, -3.6, -6.6); // the waves
+  block(10, 9, 0.6, 5.6, 5.5, -7.4); // the moon
+  block(2.8, 0.49, 3.3, -1.55, 0.245, 1.0).quaternion.setFromEuler(0, 0.13, 0); // the journal
+  fixed(new Cylinder(1.3, 1.3, 0.6, 20), 3.1, 0.3, -1.5); // Percy's foot
+  fixed(new Cylinder(0.95, 1, 0.2, 20), -3.9, 0.1, -1.5); // the lamp's foot
+  fixed(new Cylinder(0.12, 0.12, 4.2, 8), -4.05, 2.1, -1.5);
+  const skull = new Body({ type: Body.KINEMATIC, shape: new Sphere(0.62) });
+  world.addBody(skull);
+
+  const shapeOf = {
+    ball: (b) => b.addShape(new Sphere(0.3)),
+    mug: (b) => { b.addShape(new Cylinder(0.46, 0.46, 1.04, 14)); b.addShape(new Box(new Vec3(0.14, 0.3, 0.07)), new Vec3(0.62, 0.02, 0)); },
+    cone: (b) => { b.addShape(new Box(new Vec3(0.8, 0.065, 0.8)), new Vec3(0, -0.795, 0)); b.addShape(new Cylinder(0.14, 0.6, 1.56, 12), new Vec3(0, 0.05, 0)); },
+  };
+  const toys = room.loose.map(({ name, mesh, shape, mass }) => {
+    const body = new Body({ mass, linearDamping: 0.05, angularDamping: name === "marble" ? 0.25 : 0.18, sleepSpeedLimit: 0.35, sleepTimeLimit: 0.4 });
+    if (typeof shape === "string") shapeOf[shape](body);
+    else body.addShape(new Box(new Vec3(...shape)));
+    body.position.copy(mesh.position);
+    body.quaternion.copy(mesh.quaternion);
+    world.addBody(body);
+    body.sleep();
+    return { name, mesh, body, tall: typeof shape === "string" ? { ball: 0.3, mug: 0.52, cone: 0.86 }[shape] : shape[1], home: { p: body.position.clone(), q: body.quaternion.clone() }, odd: false };
+  });
+
+  let held = null, hat = null, hatFor = 0, left = 0, over = false;
+  const target = new Vec3(), spin = new Quaternion();
+  const wakeAll = () => { for (const t of toys) if (t !== hat) t.body.wakeUp(); };
+  const back = (toy) => { const { p, q } = toy.home; toy.body.position.copy(p); toy.body.quaternion.copy(q); toy.body.velocity.setZero(); toy.body.angularVelocity.setZero(); toy.odd = false; toy.body.sleep(); };
+  const away = (toy) => toy.body.position.distanceTo(toy.home.p) > 0.5;
+
+  return {
+    toys,
+    get held() { return held; },
+    get hat() { return hat; },
+    /** Whether the thing in the hand is over Percy's head. */
+    get over() { return Boolean(held) && over; },
+    find: (loose) => toys.find((t) => t.mesh === loose.mesh),
+    grab(toy) {
+      if (hat === toy) hat = null;
+      held = toy;
+      toy.odd = false;
+      toy.body.type = Body.DYNAMIC;
+      toy.body.wakeUp();
+      wakeAll();
+    },
+    /** Where the visitor points: a ray in the set's units. Over the table things follow the table, beyond it the wall. */
+    drag(origin, dir, head, asleep) {
+      const y = HOLD + (held?.tall ?? 0) * 0.4;
+      let t = dir.y < -1e-3 ? (y - origin.y) / dir.y : Infinity;
+      if (origin.z + dir.z * t < BACK || t === Infinity) t = (BACK - origin.z) / dir.z;
+      target.set(origin.x + dir.x * t, origin.y + dir.y * t, origin.z + dir.z * t);
+      target.x = Math.max(-17, Math.min(15, target.x));
+      target.y = Math.max(0.4, Math.min(12, target.y));
+      target.z = Math.min(4.6, target.z);
+      // a sleeping head is hard to resist
+      over = false;
+      if (asleep && !hat) {
+        const x = head.x, y = head.y + 1 + (held?.tall ?? 0), z = head.z, k = (x - origin.x) * dir.x + (y - origin.y) * dir.y + (z - origin.z) * dir.z;
+        if (Math.hypot(origin.x + dir.x * k - x, origin.y + dir.y * k - y, origin.z + dir.z * k - z) < 1.5) { over = true; target.set(x, y, z); }
+      }
+    },
+    /** Lets go. On a sleeping head it stays there as a hat. */
+    drop() {
+      if (!held) return null;
+      const toy = held;
+      held = null;
+      if (over) { over = false; hat = toy; hatFor = 0; return "hat"; }
+      const v = toy.body.velocity, fast = v.length();
+      if (fast > 34) v.scale(34 / fast, v);
+      return "dropped";
+    },
+    /** Percy is up and shakes it off. */
+    shake() {
+      if (!hat) return;
+      const toy = hat;
+      hat = null;
+      toy.body.wakeUp();
+      toy.body.velocity.set(4 + Math.random() * 4, 11, 7);
+      toy.body.angularVelocity.set(5, 3, -8);
+    },
+    /**
+     * The lamp is out for a moment. Whatever fell on the floor is back, and now and then a letter has moved.
+     * Never the thing in your hand.
+     */
+    dark(random) {
+      const fallen = toys.filter((t) => t !== held && t !== hat && t.body.position.y < -0.6 && away(t));
+      fallen.forEach(back);
+      const letters = toys.filter((t) => t.name.startsWith("letter") && t !== held && t !== hat);
+      const odd = letters.find((t) => t.odd);
+      if (odd) back(odd);
+      else if (!fallen.length && random() < 0.6) {
+        const free = letters.filter((t) => !away(t)), toy = free[Math.floor(random() * free.length)];
+        if (toy) { spin.setFromEuler(0, Math.PI + 0.12, 0); toy.body.quaternion.copy(toy.home.q.mult(spin)); toy.odd = true; }
+      }
+      return fallen.length;
+    },
+    /** Everything back where it belongs. */
+    tidy: () => toys.forEach((t) => t !== held && t !== hat && away(t) && back(t)),
+    /** Moves everything and says whether anything did move. head: the middle of Percy's head. */
+    step(dt, head, lean) {
+      skull.velocity.set((head.x - skull.position.x) / Math.max(dt, STEP), (head.y - skull.position.y) / Math.max(dt, STEP), (head.z - skull.position.z) / Math.max(dt, STEP));
+      if (skull.velocity.length() > 60) { skull.position.set(head.x, head.y, head.z); skull.velocity.setZero(); }
+      skull.collisionResponse = !held; // it is asleep: you can put things on its head without a fight
+      left += Math.min(dt, 0.1);
+      while (left >= STEP) {
+        left -= STEP;
+        if (held) {
+          const b = held.body, k = 16;
+          b.velocity.set((target.x - b.position.x) * k, (target.y - b.position.y) * k, (target.z - b.position.z) * k);
+          const v = b.velocity.length();
+          if (v > 70) b.velocity.scale(70 / v, b.velocity);
+          b.force.set(0, G * b.mass, 0);
+          // it hangs from your hand: turns upright, and tilts a little when you hurry
+          const q = b.quaternion, up = q.vmult(new Vec3(0, 1, 0)), want = new Vec3(b.velocity.x * 0.012, 1, b.velocity.z * 0.012);
+          want.normalize();
+          const turn = up.cross(want);
+          b.angularVelocity.set(turn.x * 14, b.angularVelocity.y * 0.94, turn.z * 14);
+        }
+        if (hat) {
+          hatFor += STEP;
+          const b = hat.body, ease = Math.min(1, hatFor / 0.18), y = head.y + 0.52 + hat.tall - (hat.name === "cone" ? 0.32 : 0.02);
+          b.position.set(b.position.x + (head.x - b.position.x) * ease, b.position.y + (y - b.position.y) * ease, b.position.z + (head.z - 0.05 - b.position.z) * ease);
+          spin.setFromEuler(0.1, 0.35, 0.13 + lean);
+          b.quaternion.slerp(spin, ease * 0.3, b.quaternion);
+          b.velocity.setZero();
+          b.angularVelocity.setZero();
+        }
+        world.step(STEP);
+      }
+      let moved = Boolean(held || hat);
+      for (const { body, mesh } of toys) {
+        if (body.position.y < -12 || body.position.length() > 60) { body.position.set(0, 4, 1); body.velocity.setZero(); }
+        if (mesh.position.distanceToSquared(body.position) > 1e-9 || Math.abs(mesh.quaternion.dot(body.quaternion)) < 0.999999) moved = true;
+        mesh.position.copy(body.position);
+        mesh.quaternion.copy(body.quaternion);
+        mesh.updateMatrixWorld(true);
+      }
+      return moved;
+    },
+  };
+}

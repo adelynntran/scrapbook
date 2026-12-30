@@ -1,171 +1,354 @@
-// The room, modelled by the designer. Metres, candela, lumens and nits throughout.
-// bake.js photographs it with all its light. live.js only needs its shapes, plus Percy and the cube in full.
-import * as T from 'three';
-import {Reflector} from 'three/addons/objects/Reflector.js';
-import {RoundedBoxGeometry as RB} from 'three/addons/geometries/RoundedBoxGeometry.js';
-const V=(...a)=>new T.Vector3(...a),d=x=>x*Math.PI/180;
+// The set: a table in front of a painted moon and sea, built by hand, a bit crooked. Lamp in real units.
+// bake.js photographs it with all its light. live.js only needs its shapes, plus everything that moves in full.
+import * as T from "three";
+import { RoundedBoxGeometry as RB } from "three/addons/geometries/RoundedBoxGeometry.js";
+import letters from "./letters.json";
+
+const V = (...a) => new T.Vector3(...a), rad = (x) => (x * Math.PI) / 180;
+/** How wide the street light has to open to fill the window. */
+export const BEAM = rad(8.6);
 /** Where your eyes are. They turn, but never move, which is what makes the photographs work. */
-export const EYES=V(.12,1.2,.92),EXPOSURE=.025;
-// ---------- light bookkeeping
-export const vplN=Array.from({length:16},()=>V(0,1,0));
-T.ShaderChunk.lights_pars_begin=T.ShaderChunk.lights_pars_begin.replace('uniform vec3 ambientLightColor;','uniform vec3 ambientLightColor;\nuniform vec3 vplN[16];')
- .replace('light.color *= getDistanceAttenuation( lightDistance, pointLight.distance, pointLight.decay );',
- `if(pointLight.distance<0.){vec3 n=vplN[int(-pointLight.distance-.5)];light.color*=max(0.,dot(-light.direction,(viewMatrix*vec4(n,0.)).xyz))/max(lightDistance*lightDistance,pointLight.distance<-2.5?.22:.05);}
-  else light.color*=1./max(lightDistance*lightDistance,.0004);`);
-// the environment is only used for mirror-like reflections, never as light
-T.ShaderChunk.envmap_physical_pars_fragment=T.ShaderChunk.envmap_physical_pars_fragment.replace('return PI * envMapColor.rgb * envMapIntensity;','return vec3(0.);');
-T.Material.prototype.onBeforeCompile=function(s){s.uniforms.vplN={value:vplN}};
-/** Colour of a black body, as linear sRGB with luminance 1, white balanced for 3000 K like a camera indoors. */
-export const bb=k=>{const t=k/100,r=t<=66?255:329.7*Math.pow(t-60,-.1332),g=t<=66?99.47*Math.log(t)-161.12:288.12*Math.pow(t-60,-.0755),b=t>=66?255:t<=19?0:138.52*Math.log(t-10)-305.04;return [r,g,b].map(v=>{v=Math.min(255,Math.max(0,v))/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4})};
-const WB=bb(3000);
-export const tint=k=>{const c=bb(k).map((v,i)=>v/WB[i]*[1,.95,1][i]),l=.2126*c[0]+.7152*c[1]+.0722*c[2];return new T.Color(...c.map(v=>v/l))};
-export const FULL=800,LAMP={level:1,lumens:0,kelvin:0,bulbR:.009};
-/** a filament's light goes roughly with the eighth power of its temperature, so a dim lamp is a red lamp */
-export const heat=l=>{LAMP.level=l;LAMP.lumens=FULL*l;LAMP.kelvin=Math.max(1000,2700*Math.pow(Math.max(l,1e-4),1/8))};heat(LAMP.level);
-export const STREET={cd:1500,kelvin:4000,at:V(1.75,3.4,-12)};
-export const lampC=tint(LAMP.kelvin),streetC=tint(STREET.kelvin);
+export const EYES = V(-0.02, 1.27, 1.36), EXPOSURE = 0.033;
+/** The set is measured in units of 8.5 cm, from the middle of the table top. */
+export const K = 0.085, TABLE = 0.73;
+export const toWorld = (x, y, z) => V(x * K, TABLE + y * K, z * K);
 
-/** What shiny things see: a dark room and a bright desk (lamp), and a dim window (street). */
-export function surroundings(r,lamp,street){const e=new T.Scene();e.background=new T.Color(.5,.42,.33).multiplyScalar(lamp);const pn=(c,w,hh,p)=>{const m=new T.Mesh(new T.PlaneGeometry(w,hh),new T.MeshBasicMaterial({color:c,side:2}));m.position.set(...p);m.lookAt(0,0,0);e.add(m)};pn(lampC.clone().multiplyScalar(22*lamp),1.3,.7,[0,-.6,.2]);pn(new T.Color(.7,.8,1).multiplyScalar(street),1.4,.9,[.3,.1,-.9]);return new T.PMREMGenerator(r).fromScene(e,.02).texture}
+// ---------- light bookkeeping. Point lights with a negative distance are soft patches that shine one way
+export const vplN = Array.from({ length: 16 }, () => V(0, 1, 0));
+T.ShaderChunk.lights_pars_begin = T.ShaderChunk.lights_pars_begin
+  .replace("uniform vec3 ambientLightColor;", "uniform vec3 ambientLightColor;\nuniform vec3 vplN[16];")
+  .replace("light.color *= getDistanceAttenuation( lightDistance, pointLight.distance, pointLight.decay );",
+    `if(pointLight.distance<0.){vec3 n=vplN[int(-pointLight.distance-.5)];light.color*=max(0.,dot(-light.direction,(viewMatrix*vec4(n,0.)).xyz))/max(lightDistance*lightDistance,pointLight.distance<-2.5?.22:.05);}
+     else light.color*=1./max(lightDistance*lightDistance,.0004);`);
+// the surroundings are only for mirror-like reflections, never for light
+T.ShaderChunk.envmap_physical_pars_fragment = T.ShaderChunk.envmap_physical_pars_fragment.replace("return PI * envMapColor.rgb * envMapIntensity;", "return vec3(0.);");
+T.Material.prototype.onBeforeCompile = function (s) { s.uniforms.vplN = { value: vplN }; };
 
-/** live: shapes only, because the photographs already hold every colour. */
-export async function build(live){
-await Promise.all(['40px Pen'].map(f=>document.fonts.load(f)));
-let full=!live;const whole=f=>{const was=full;full=true;const x=f();full=was;return x};
-const outside=[],s=new T.Scene();
-// ---------- surfaces
-let seed=5;const R=()=>(seed=seed*16807%2147483647)/2147483647;const N=256,grid=Float32Array.from({length:N*N},R);
-const vn=(x,y,px,py)=>{const X=Math.floor(x),Y=Math.floor(y);let a=x-X,b=y-Y;a=a*a*(3-2*a);b=b*b*(3-2*b);const g=(i,j)=>grid[(((j%py)+py)%py%N)*N+(((i%px)+px)%px%N)];return (g(X,Y)*(1-a)+g(X+1,Y)*a)*(1-b)+(g(X,Y+1)*(1-a)+g(X+1,Y+1)*a)*b};
-const fbm=(u,v,fx,fy,o=5)=>{let t=0,a=.5,p=fx,q=fy,m=0;for(let i=0;i<o;i++){t+=a*vn(u*p,v*q,p,q);m+=a;a*=.5;p*=2;q*=2}return t/m};
-const lin=h=>{const c=new T.Color(h);return c};
-/** f(u,v) returns [r,g,b 0..255 sRGB, roughness, height] */
-function surf(w,h,f,o={}){if(!full)return new T.MeshBasicMaterial();const mk=()=>new Uint8ClampedArray(w*h*4),A=mk(),B=mk(),C=mk();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,q=f(x/w,1-y/h);A[i]=q[0];A[i+1]=q[1];A[i+2]=q[2];B[i+1]=q[3]*255;B[i+2]=(q[5]||0)*255;C[i]=C[i+1]=C[i+2]=q[4]*255;A[i+3]=B[i+3]=C[i+3]=255}
- const t=(a,z)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(new ImageData(a,w,h),0,0);const t=new T.CanvasTexture(c);if(z)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(o.rep)t.repeat.set(...o.rep);return t};
- const rm=t(B);return new T.MeshPhysicalMaterial({map:t(A,1),roughnessMap:rm,metalnessMap:rm,roughness:1,metalness:1,bumpMap:t(C),bumpScale:o.bump??1,...(o.m||{})})}
-const paint=(hex,o={})=>{const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),{rough=.45,grime=.12,f=5,bump=.4}=o;return surf(256,256,(u,v)=>{const n=fbm(u,v,f,f),m=fbm(u+.3,v+.6,40,40,2),k=1-grime*Math.max(0,n-.45)*3+(m-.5)*.03;return [c[0]*k,c[1]*k,c[2]*k,rough+(n-.5)*.35,.5+(m-.5)*.25]},{bump,rep:o.rep,m:o.m})};
-const M=(color,o={})=>new T.MeshPhysicalMaterial({color,roughness:.5,...o});
-const add=(g,m,p=[0,0,0],par=s,rot)=>{const x=new T.Mesh(g,m);x.position.set(...p);if(rot)x.rotation.set(...rot);x.castShadow=x.receiveShadow=true;par.add(x);return x};
-const tex=(w,h,f)=>{if(!full)return null;const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
-const lathe=(p,m,at,par,rot,n=44)=>add(new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),n),m,at,par,rot);
-const tube=(pts,q,m,par=s,n=60)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),n,q,10),m,[0,0,0],par);
-const wallM=surf(512,512,(u,v)=>{const n=fbm(u,v,3,3),m=fbm(u,v,90,90,3),g=fbm(u+.2,v+.7,9,9);const k=1-.09*n-.05*g;return [212*k,210*k,207*k,.82,.4+.5*m]},{bump:.25,rep:[2,2]});
-const trim=paint('#dbdad7',{rough:.4,grime:.08,f:2,bump:.12});
-const steel=M('#9b9a96',{metalness:1,roughness:.32}),dark=whole(()=>paint('#232426',{rough:.5,grime:.1})),rubber=M('#151516',{roughness:.75});
-const wood=surf(2048,512,(u,v)=>{const wv=fbm(u,v,2,3,3),y=v*1.0+wv*.16;const ring=fbm(u*1,y,2,46,4),fine=fbm(u,v,14,220,2),p=Math.floor(v*4),pl=[0,.05,-.045,.03][p];const seam=Math.min((v*4)%1,1-(v*4)%1)<.006?.55:1;const k=(.84+pl+.5*(ring-.5)+.16*(fine-.5))*seam;return [166*k,136*k*(.97+.05*ring),102*k*(.93+.1*ring),.42+.22*(ring-.5)+.12*fine,.5+.3*(fine-.5)-(seam<1?.4:0)]},{bump:.6});
-const floorM=surf(1024,1024,(u,v)=>{const b=Math.floor(u*9),off=(b*.37)%1,g=fbm(u,v+off,60,3,4),e=Math.min((u*9)%1,1-(u*9)%1)<.012?.35:1,k=(.7+.09*((b*7)%4)/3+.45*(g-.5))*e;return [122*k,82*k,53*k,.5+.25*(g-.5),e<1?.1:.55]},{bump:1,rep:[2,2]});
-// ---------- room shell: x -1.9..1.95, z -.5..2.9, y 0..2.55
-const X0=-1.9,X1=1.95,Z0=-.5,Z1=2.9,TOP=2.55,WIN={x0:-.55,x1:.95,y0:.93,y1:2.1};
-const box=(x0,x1,y0,y1,z0,z1,m,rr)=>add(rr?new RB(x1-x0,y1-y0,z1-z0,3,rr):new T.BoxGeometry(x1-x0,y1-y0,z1-z0),m,[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2]);
-box(X0-.1,X1+.1,-.05,0,Z0-.2,Z1+.1,floorM);box(X0-.1,X1+.1,TOP,TOP+.05,Z0-.2,Z1+.1,wallM);
-box(X0-.1,WIN.x0,0,TOP,Z0-.12,Z0,wallM);box(WIN.x1,X1+.1,0,TOP,Z0-.12,Z0,wallM);box(WIN.x0,WIN.x1,0,WIN.y0,Z0-.12,Z0,wallM);box(WIN.x0,WIN.x1,WIN.y1,TOP,Z0-.12,Z0,wallM);
-box(X0-.1,X0,0,TOP,Z0,Z1,wallM);box(X0,X1,0,TOP,Z1,Z1+.1,wallM);
-const DR={z0:-.17,z1:.66,y:2.02};box(X1,X1+.1,0,TOP,Z0,DR.z0,wallM);box(X1,X1+.1,0,TOP,DR.z1,Z1,wallM);box(X1,X1+.1,DR.y,TOP,DR.z0,DR.z1,wallM);
-{const hall=M('#6b665c',{roughness:.9});box(X1+1.1,X1+1.2,0,TOP,Z0-.4,Z1,hall);box(X1+.1,X1+1.2,-.05,0,Z0-.4,Z1,floorM);box(X1+.1,X1+1.2,TOP,TOP+.05,Z0-.4,Z1,hall);box(X1+.1,X1+1.2,0,TOP,Z0-.5,Z0-.4,hall);box(X1+.1,X1+1.2,0,TOP,Z1,Z1+.1,hall)}
-// skirting, casing, sill
-for(const [a,b,c,e] of [[X0,X1,Z0,Z0+.016]])box(a,b,0,.14,c,e,trim,.004);box(X0,X0+.016,0,.14,Z0,Z1,trim,.004);box(X1-.016,X1,0,.14,DR.z1+.09,Z1,trim,.004);box(X1-.016,X1,0,.14,Z0,DR.z0-.09,trim,.004);
-for(const [a,b] of [[WIN.x0-.09,WIN.x0+.005],[WIN.x1-.005,WIN.x1+.09]])box(a,b,WIN.y0-.02,WIN.y1+.09,Z0-.005,Z0+.02,trim,.005);box(WIN.x0-.09,WIN.x1+.09,WIN.y1-.005,WIN.y1+.1,Z0-.005,Z0+.024,trim,.005);
-box(WIN.x0-.11,WIN.x1+.11,WIN.y0-.035,WIN.y0,Z0-.1,Z0+.07,trim,.008);box(WIN.x0-.09,WIN.x1+.09,WIN.y0-.11,WIN.y0-.035,Z0-.004,Z0+.016,trim,.004);
-const GZ=Z0-.05,mid=1.53;{const fr=(y0,y1,z)=>{const w=.045;box(WIN.x0,WIN.x0+w,y0,y1,z-.018,z+.018,trim,.004);box(WIN.x1-w,WIN.x1,y0,y1,z-.018,z+.018,trim,.004);box(WIN.x0,WIN.x1,y0,y0+w*1.25,z-.018,z+.018,trim,.004);box(WIN.x0,WIN.x1,y1-w*.8,y1,z-.018,z+.018,trim,.004)};fr(WIN.y0,mid,GZ+.012);fr(mid-.03,WIN.y1,GZ-.03);add(new RB(.07,.014,.03,2,.004),M('#8d7a55',{metalness:1,roughness:.4}),[.2,mid+.006,GZ+.02])}
-// door ajar, casing, knob
-{box(X1-.02,X1+.004,0,DR.y+.09,DR.z0-.09,DR.z0,trim,.004);box(X1-.02,X1+.004,0,DR.y+.09,DR.z1,DR.z1+.09,trim,.004);box(X1-.02,X1+.004,DR.y,DR.y+.09,DR.z0,DR.z1,trim,.004);
- const g=new T.Group();g.position.set(X1+.02,0,DR.z1-.01);g.rotation.y=Math.PI-d(33);s.add(g);add(new RB(.036,2,.81,3,.004),trim,[0,1.01,.405],g);for(const [y,h] of [[.45,.62],[1.42,.92]])add(new RB(.044,h,.56,3,.008),trim,[0,y,.405],g);add(new RB(.05,h2(.52),.5,3,.006),trim,[0,.45,.405],g);const kn=M('#8d7a55',{metalness:1,roughness:.35});for(const k of [-1,1])lathe([[0,0],[.024,0],[.012,.012],[.012,.03],[.027,.045],[.026,.06],[0,.068]],kn,[k*.02,1.0,.75],g,[0,0,-k*Math.PI/2])}
-function h2(x){return x}
-add(new RB(.008,.115,.07,3,.003),trim,[X1-.004,1.2,DR.z1+.2]);add(new T.BoxGeometry(.012,.02,.009),trim,[X1-.012,1.205,DR.z1+.2],s,[0,0,.3]);
-// cast iron radiator under the right end of the window
-{const m=paint('#d3cfc2',{rough:.35,grime:.1,f:3});const g=new T.Group();g.position.set(.98,0,Z0+.14);s.add(g);const n=9;for(let i=0;i<n;i++){const x=(i-(n-1)/2)*.062;for(const z of [-.05,0,.05])add(new T.CapsuleGeometry(.0165,.5,6,12),m,[x,.38,z],g);for(const y of [.115,.65])add(new RB(.052,.07,.15,4,.024),m,[x,y,0],g)}for(const x of [-.25,.25])add(new RB(.03,.09,.12,3,.01),m,[x,.045,0],g);tube([[.27,.12,0],[.36,.12,0],[.37,.06,0],[.37,-.02,0]],.012,steel,g,20);lathe([[0,0],[.022,0],[.024,.03],[.012,.045],[0,.045]],dark,[.37,.12,0],g)}
-// ---------- outside: lit by the street light only, worked out per vertex
-const ext=(g,hex,p,rot,map)=>{if(live)return;const m=new T.Mesh(g,null);m.position.set(...p);if(rot)m.rotation.set(...rot);m.updateMatrixWorld(true);const P=g.attributes.position,Nn=g.attributes.normal,c=new Float32Array(P.count*3),al=lin(hex),nm=new T.Matrix3().getNormalMatrix(m.matrixWorld);for(let i=0;i<P.count;i++){const w=V().fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld),n=V().fromBufferAttribute(Nn,i).applyMatrix3(nm).normalize(),l=STREET.at.clone().sub(w),dd=l.lengthSq();const E=STREET.cd*Math.max(0,n.dot(l.normalize()))/Math.max(dd,.3)+.35;['r','g','b'].forEach((k,j)=>c[i*3+j]=E*al[k]*streetC[k]/Math.PI)}g.setAttribute('color',new T.BufferAttribute(c,3));m.material=new T.MeshBasicMaterial({vertexColors:true,map});outside.push(m);s.add(m);return m};
-const brick=tex(512,512,(c,w,h)=>{c.fillStyle='#8f857c';c.fillRect(0,0,w,h);const rows=32,bh=h/rows;for(let j=0;j<rows;j++)for(let i=-1;i<8;i++){const q=.72+R()*.28;c.fillStyle=`rgb(${205*q},${150*q},${128*q})`;c.fillRect((i+(j%2)*.5)*w/8+1.5,j*bh+1.5,w/8-3,bh-3)}});if(brick){brick.wrapS=brick.wrapT=T.RepeatWrapping;brick.repeat.set(4.5,2.6)}
-s.background=new T.Color(.05,.043,.043);
-ext(new T.PlaneGeometry(44,30,160,120),'#e4e6e8',[0,-.55,-16],[-Math.PI/2,0,0]);
-{const hx=-4.6,hz=-17;ext(new T.PlaneGeometry(10,4.6,60,40),'#8a4a38',[hx,1.6,hz],null,brick);const sh=new T.Shape([[-5.3,0],[5.3,0],[0,3.1]].map(p=>new T.Vector2(...p)));ext(new T.ShapeGeometry(sh),'#6f6a62',[hx,3.9,hz-.02]);for(const k of [-1,1]){const g=new T.BoxGeometry(6.3,.2,.8,40,1,2);ext(g,'#e6e8ea',[hx+k*2.7,5.45,hz+.18],[0,0,-k*Math.atan(3.1/5.3)])}
- for(const [x,y,w,h] of [[-7.6,1.7,1.2,1.7],[-5.4,1.7,1.2,1.7]]){ext(new T.PlaneGeometry(w+.22,h+.22,4,4),'#b9b4a8',[x,y,hz+.02]);ext(new T.PlaneGeometry(w,h),'#0c0d0e',[x,y,hz+.03]);ext(new T.PlaneGeometry(w,.05),'#b9b4a8',[x,y,hz+.04]);ext(new T.BoxGeometry(w+.3,.09,.16,6,1,1),'#e6e8ea',[x,y-h/2-.12,hz+.08])}}
-{const po=STREET.at;ext(new T.CylinderGeometry(.11,.15,9,12,30),'#5a5048',[po.x+1.3,1.0,po.z-.2]);ext(new T.CylinderGeometry(.03,.03,1.3,8),'#777777',[po.x+.65,po.y+.12,po.z-.1],[0,.1,Math.PI/2]);const l=new T.Mesh(new T.BoxGeometry(.5,.03,.2),new T.MeshBasicMaterial({color:streetC.clone().multiplyScalar(4500)}));l.position.copy(po);if(!live){outside.push(l);s.add(l)}{const h0=-15.6;for(let i=0;i<34;i++){const x=.9+i*.3;ext(new T.BoxGeometry(.25,1.25,.03),'#6a6258',[x,.05,h0]);ext(new T.BoxGeometry(.27,.09,.09,2,1,1),'#e6e8ea',[x,.71,h0])}ext(new T.BoxGeometry(10,.08,.05),'#6a6258',[5.9,.4,h0-.04])}ext(new T.BoxGeometry(.6,.08,.26),'#777777',[po.x,po.y+.06,po.z]);
- for(const [y,z] of [[4.2,0],[4.6,-.3],[3.75,.1]]){const c=new T.CatmullRomCurve3([V(-16,y+.5,po.z-2),V(-6,y-.35,po.z-1),V(po.x+1.3,y+.1,po.z-.2+z)]);ext(new T.TubeGeometry(c,50,.016,5),'#1a1a1a',[0,0,0])}}
-{const g=new T.PlaneGeometry(1.5,.2,90,10),a=g.attributes.position;for(let i=0;i<a.count;i++){const u=a.getX(i),v=(a.getY(i)+.1)/.2;a.setZ(i,(.03+.045*fbm(u*.5+.5,.3,5,1,3))*Math.sin(Math.PI*Math.min(1,v*.86+.02))**.6)}g.computeVertexNormals();add(g,M('#eceff2',{roughness:.95}),[(WIN.x0+WIN.x1)/2,WIN.y0+.012,Z0-.21],s,[-Math.PI/2,0,0]);box(WIN.x0-.05,WIN.x1+.05,WIN.y0-.05,WIN.y0+.01,Z0-.33,Z0-.1,trim,.004)}
-// ---------- desk: 1.6 x .8, top at .73
-const DY=.73;box(-.86,.74,DY-.036,DY,-.44,.36,wood,.006);{const lg=paint('#3a3d3f',{rough:.4});for(const x of [-.8,.68])for(const z of [-.4,.3])box(x-.02,x+.02,0,DY-.036,z-.02,z+.02,lg,.004);box(-.8,.68,DY-.1,DY-.05,-.405,-.385,lg)}
-const on=new T.Group();on.position.y=DY;s.add(on);
-// used surface: pen marks, a mug ring and scuffs, as a thin layer
-{const m=tex(2048,1024,(c,w,h)=>{c.lineCap='round';for(let i=0;i<90;i++){c.strokeStyle=R()<.5?'rgba(40,24,12,.16)':'rgba(255,240,215,.14)';c.lineWidth=.8+R();const x=R()*w,y=R()*h,a=R()*3.1,l=10+R()*110;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);c.stroke()}c.strokeStyle='rgba(60,32,14,.3)';c.lineWidth=5;c.beginPath();c.arc(1690,640,50,.3,5.2);c.stroke();c.strokeStyle='rgba(60,32,14,.16)';c.beginPath();c.arc(1735,560,50,2,6.6);c.stroke()});add(new T.PlaneGeometry(1.58,.78),new T.MeshPhysicalMaterial({map:m,transparent:true,roughness:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}),[-.06,.0006,-.04],on,[-Math.PI/2,0,0]).castShadow=false}
-// masking tape with handwriting: this is how things in the room are named
-const tapeT=(txt,w=512,h=132,font='92px Pen')=>tex(w,h,(c)=>{c.fillStyle='#d9c79c';c.beginPath();c.moveTo(6,3);c.lineTo(w-5,2);for(let y=2;y<h;y+=7)c.lineTo(w-3-R()*6,y);c.lineTo(w-6,h-3);c.lineTo(5,h-2);for(let y=h;y>2;y-=7)c.lineTo(2+R()*6,y);c.fill();for(let i=0;i<260;i++){c.fillStyle=`rgba(${R()<.5?'120,95,55':'255,245,215'},.10)`;c.fillRect(R()*w,4,1+R()*3,h-8)}if(txt){c.fillStyle=c.strokeStyle='#16151c';c.lineWidth=3.2;c.lineJoin='round';c.font=font;c.textAlign='center';c.textBaseline='middle';c.fillText(txt,w/2,h/2+4);c.strokeText(txt,w/2,h/2+4)}});
-const tape=(txt,w,p,rot,par,o={})=>{const m=add(new T.PlaneGeometry(w,w*(o.r||.258)),new T.MeshPhysicalMaterial({map:tapeT(txt,512,512*(o.r||.258),o.font),transparent:true,alphaTest:.3,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2}),p,par,rot);m.castShadow=false;return m};
-const F=[-Math.PI/2,0,0];
-// the square Percy practises on, its cube, a tape roll
-const TX=.10,TZ=-.05;for(const [x,z,q] of [[0,-.062,0],[0,.062,0],[-.062,0,1.571],[.062,0,1.571]])tape('',.15,[TX+x,.0012,TZ+z],[-Math.PI/2,0,q+(R()-.5)*.04],on,{r:.12});
-const cubeM=whole(()=>paint('#a8262a',{rough:.42,grime:.1}));const cube=add(new RB(.045,.045,.045,4,.004),cubeM,[TX+.006,.0226,TZ+.004],on,[0,.32,0]);cube.name='projects';
-tape('projects',.115,[TX+.0,.0014,TZ+.112],[-Math.PI/2,0,.03],on);
-{const q=new T.Shape();q.absarc(0,0,.05,0,Math.PI*2);const o=new T.Path();o.absarc(0,0,.038,0,Math.PI*2,true);q.holes.push(o);add(new T.ExtrudeGeometry(q,{depth:.024,bevelEnabled:true,bevelSize:.0006,bevelThickness:.0006,bevelSegments:1,curveSegments:72}),paint('#cdb988',{rough:.75}),[-.17,.001,-.05],on,F)}
-// ---------- Percy: a white desktop arm with one lens
-const [enam,red,grey]=whole(()=>[paint('#d8d6cf',{rough:.32,grime:.18,f:3,m:{clearcoat:.4,clearcoatRoughness:.3}}),paint('#8f2327',{rough:.38,grime:.1}),paint('#5a6063',{rough:.45})]);
-const KP=.075,P=new T.Group();P.position.set(-.37,0,-.19);P.scale.setScalar(KP);on.add(P);
-const hub=(q,w,m,par)=>{const h=w/2,b=.06;return lathe([[0,-h],[q-b,-h],[q,-h+b],[q,h-b],[q-b,h],[0,h]],m,[0,0,0],par,[0,0,Math.PI/2])};
-const cap=(x,q,par)=>{lathe([[0,0],[q,0],[q,.05],[q-.03,.07],[0,.07]],grey,[x,0,0],par,[0,0,x>0?-1.571:1.571]);for(let i=0;i<4;i++){const a=i*1.571+.4;add(new T.CylinderGeometry(.032,.032,.03,6),steel,[x+(x>0?.08:-.08),Math.cos(a)*q*.66,Math.sin(a)*q*.66],par,[0,0,1.571])}};
-add(new RB(2.5,.16,2.5,4,.05),steel,[0,.08,0],P);for(const x of [-1.05,1.05])for(const z of [-1.05,1.05])add(new T.CylinderGeometry(.09,.09,.1,6),dark,[x,.2,z],P);
-lathe([[0,.16],[.95,.16],[.97,.2],[.95,.52],[.88,.58],[0,.58]],enam,[0,0,0],P);
-const J={};const j=(par,y,ax,n)=>{const g=new T.Group();g.position.y=y;g.name='j'+n;par.add(g);return g};
-const j0=j(P,.6,'y',0);lathe([[0,0],[.74,0],[.74,.12],[.62,.2],[0,.2]],grey,[0,-.02,0],j0);for(const k of [-1,1])add(new RB(.2,1.05,.86,4,.09),enam,[k*.62,.52,0],j0);
-const j1=j(j0,.7,'x',1);hub(.44,1.02,grey,j1);cap(.73,.33,j1);cap(-.73,.33,j1);lathe([[0,.2],[.34,.25],[.33,.6],[.27,.95],[.255,3.1],[.3,3.45],[.3,3.7],[0,3.72]],enam,[0,0,0],j1);lathe([[.285,-.13],[.3,-.12],[.3,.12],[.285,.13]],red,[0,1.2,0],j1);
-whole(()=>tape('Percy',1.2,[0,2.15,.268],[0,0,1.571],j1,{r:.3,font:'112px Pen'}));
-const j2=j(j1,4,'x',2);hub(.42,.9,enam,j2);cap(.45,.3,j2);cap(-.45,.3,j2);lathe([[0,.3],[.3,.35],[.29,.65],[.225,.95],[.21,3.2],[.25,3.5],[.25,3.7],[0,3.72]],enam,[0,0,0],j2);lathe([[.235,-.1],[.25,-.09],[.25,.09],[.235,.1]],red,[0,2.8,0],j2);
-tube([[.3,-.05,-.1],[.62,-.02,-.42],[.62,.5,-.52],[.42,1.4,-.36],[.33,3.0,-.28],[.3,3.85,-.2]],.055,rubber,j2);tube([[.2,-.05,-.2],[.5,.0,-.56],[.5,.55,-.62],[.32,1.5,-.42],[.24,3.0,-.33],[.2,3.85,-.28]],.035,M('#8f2327',{roughness:.6}),j2);
-const j3=j(j2,4,'x',3);hub(.3,.7,grey,j3);cap(.36,.2,j3);cap(-.36,.2,j3);lathe([[0,.2],[.2,.24],[.2,.5],[0,.5]],dark,[0,0,0],j3);
-const h=j(j3,.82,'z',4);lathe([[0,-.36],[.3,-.36],[.36,-.3],[.36,.02],[0,.02]],enam,[0,0,0],h);add(new RB(1.5,.24,.44,4,.05),grey,[0,.13,0],h);for(const x of [-1,1]){add(new RB(.11,.86,.28,3,.03),steel,[x*.5,.62,0],h);add(new RB(.09,.4,.31,3,.03),rubber,[x*.44,.84,0],h)}
-// the head: a short white drum on a gimbal, with one big dark lens. +z is the way it looks
-const neck=new T.Group();neck.position.set(0,-.12,-.36);h.add(neck);add(new T.CylinderGeometry(.13,.13,.42,20),dark,[0,0,-.16],neck,[1.571,0,0]);
-const eye=new T.Group();eye.position.set(0,-.1,-.78);eye.name='eye';h.add(eye);
-lathe([[0,-.52],[.44,-.52],[.56,-.42],[.6,-.3],[.62,.3],[.58,.4],[.5,.43],[.46,.4],[.44,.3],[0,.3]],enam,[0,0,0],eye,[Math.PI/2,0,0],56);
-lathe([[.445,-.05],[.47,-.05],[.47,.05],[.445,.05]],grey,[0,0,.42],eye,[Math.PI/2,0,0],56);
-lathe([[.24,0],[.45,.03]],M('#1c1d20',{roughness:.6}),[0,0,.3],eye,[Math.PI/2,0,0],56).material.side=2;
-{const g=new T.SphereGeometry(.7,48,24,0,Math.PI*2,0,Math.asin(.445/.7));const m=add(g,new T.MeshPhysicalMaterial({color:'#050507',roughness:.06,metalness:0,clearcoat:1,clearcoatRoughness:.03,ior:1.7}),[0,0,-.2],eye,[Math.PI/2,0,0]);lathe([[.165,0],[.2,0]],M('#6c4a2a',{roughness:.3,side:2,metalness:.6}),[0,0,.485],eye,[Math.PI/2,0,0],48)}
-{const q=add(new T.TorusGeometry(.415,.02,10,72),new T.MeshBasicMaterial({color:new T.Color(1,1.02,1.05).multiplyScalar(330)}),[0,0,.40],eye);q.castShadow=false}add(new RB(.16,.05,.34,3,.02),dark,[0,.63,-.05],eye);for(const x of [-.47,.47])add(new T.CylinderGeometry(.035,.035,.03,6),steel,[x,0,.42],eye,[1.571,0,0]);
-// bench supply (older equipment) with its leads and a webcam on top that points at you
-{const g=new T.Group();g.position.set(-.70,0,-.27);g.rotation.y=.42;on.add(g);const b=paint('#8b8c80',{rough:.5,grime:.2});add(new RB(.2,.135,.19,4,.008),b,[0,.075,0],g);add(new RB(.186,.12,.006,3,.003),paint('#d3cfbf',{rough:.5}),[0,.075,.096],g);
- const met=tex(256,190,(c,w,hh)=>{c.fillStyle='#ece6d2';c.fillRect(0,0,w,hh);c.strokeStyle='#222';c.lineWidth=3;c.beginPath();c.arc(128,190,120,3.75,5.67);c.stroke();for(let i=0;i<=10;i++){const a=3.75+i*.192;c.beginPath();c.moveTo(128+Math.cos(a)*120,190+Math.sin(a)*120);c.lineTo(128+Math.cos(a)*(i%5?108:98),190+Math.sin(a)*(i%5?108:98));c.stroke()}c.strokeStyle='#a01818';c.beginPath();c.moveTo(128,190);c.lineTo(128+Math.cos(4.3)*112,190+Math.sin(4.3)*112);c.stroke()});
- for(const x of [-.045,.045]){add(new RB(.074,.056,.006,2,.002),dark,[x,.103,.1],g);add(new T.PlaneGeometry(.064,.047),M('#fff',{map:met,roughness:.25,clearcoat:1}),[x,.103,.1035],g)}
- for(const x of [-.06,-.02])lathe([[0,0],[.011,0],[.01,.014],[0,.014]],dark,[x,.045,.099],g,[1.571,0,0]);for(const [x,c] of [[.03,'#8f1d1d'],[.065,'#1a1a1a']])lathe([[0,0],[.007,0],[.007,.012],[.004,.016],[0,.016]],M(c,{roughness:.4}),[x,.045,.099],g,[1.571,0,0]);
- tube([[.03,.045,.113],[.05,.02,.16],[.12,.006,.17],[.2,.006,.12],[.25,.012,.06]],.0026,M('#8f1d1d',{roughness:.5}),g);tube([[.065,.045,.113],[.08,.015,.15],[.14,.005,.14],[.2,.005,.09],[.25,.012,.05]],.0026,rubber,g);
- const w=new T.Group();w.position.set(-.01,.143,.02);w.rotation.y=-.15;g.add(w);add(new RB(.05,.008,.045,3,.003),dark,[0,.004,0],w);add(new T.CylinderGeometry(.004,.004,.03,10),dark,[0,.02,0],w);add(new RB(.078,.03,.026,5,.012),dark,[0,.048,0],w,[-.05,0,0]);lathe([[0,0],[.0105,0],[.0105,.004],[.008,.0045],[0,.002]],M('#0a0a0c',{roughness:.1,clearcoat:1}),[0,.049,.0125],w,[1.52,0,0]);tube([[0,.045,-.012],[.0,.02,-.05],[.03,-.06,-.12],[.05,-.14,-.14]],.0022,rubber,w)}
-// papers: resume, on two other sheets
-{const pg=(p,m,y,rz)=>{const g=new T.PlaneGeometry(.216,.279,12,12),a=g.attributes.position;for(let i=0;i<a.count;i++){const u=a.getX(i)/.108,v=a.getY(i)/.14;a.setZ(i,.010*Math.pow(Math.max(0,u*.6-v*.8),3)+.0008)}g.computeVertexNormals();m.side=2;const q=add(g,m,[p[0],y,p[1]],on,[-Math.PI/2,0,rz]);q.name='resume';return q};
- const rs=tex(640,828,(c,w,hh)=>{c.fillStyle='#f3f1ea';c.fillRect(0,0,w,hh);c.fillStyle='#222';c.font='500 46px Bev';c.fillText('Adelynn Tran',56,96);c.fillStyle='rgba(30,30,30,.55)';let y=130;for(const n of [2,5,5,4,3]){c.fillRect(56,y,150+R()*60,9);y+=24;for(let i=0;i<n;i++){c.fillRect(56,y,300+R()*225,5);y+=17}y+=16}});
- pg([-.42,.07],M('#e9e6dc',{roughness:.9}),.0006,.30);pg([-.40,.055],M('#eceae2',{roughness:.9}),.0016,.10);pg([-.385,.06],M('#ffffff',{map:rs,roughness:.9}),.0026,.2);tape('resume',.105,[-.36,.0062,.115],[-Math.PI/2,0,.17],on)}
-// notebook
-{const g=new T.Group();g.position.set(.39,0,.02);g.name='about';g.rotation.y=-.22;on.add(g);const cv=surf(256,256,(u,v)=>{const m=fbm(u,v,60,60,3),n=fbm(u,v,4,4);const k=.9+.25*m;return [36*k,35*k,37*k,.52+.2*(n-.5),.3+.6*m]},{bump:.6});add(new RB(.146,.017,.208,2,.002),M('#ddd6c4',{roughness:.95}),[.002,.0115,0],g);for(const y of [.0018,.0212])add(new RB(.152,.0032,.214,3,.0014),cv,[0,y,0],g);add(new RB(.005,.022,.214,3,.0022),cv,[-.0755,.0115,0],g);add(new T.BoxGeometry(.0055,.0238,.2145),M('#7c1a1e',{roughness:.8}),[.058,.0116,0],g);tape('about',.09,[-.018,.0232,.03],[-Math.PI/2,0,.05],g)}
-// envelope
-{const g=new T.Group();g.position.set(.60,0,.065);g.name='contact';g.rotation.y=.33;on.add(g);const e=tex(512,300,(c,w,hh)=>{c.fillStyle='#e6e1d4';c.fillRect(0,0,w,hh);c.strokeStyle='rgba(90,80,65,.5)';c.lineWidth=2.5;c.beginPath();c.moveTo(0,0);c.lineTo(256,170);c.lineTo(512,0);c.stroke();c.fillStyle='rgba(90,80,65,.05)';c.beginPath();c.moveTo(0,0);c.lineTo(256,170);c.lineTo(512,0);c.fill()});add(new RB(.19,.0022,.112,2,.0008),M('#fff',{map:e,roughness:.9}),[0,.0014,0],g);tape('contact',.1,[0,.0030,.02],[-Math.PI/2,0,-.05],g)}
-// mug and pencil
-{const g=new T.Group();g.position.set(.52,0,-.17);g.rotation.y=-.7;on.add(g);const m=paint('#56666b',{rough:.25,grime:.06});lathe([[0,0],[.034,0],[.038,.004],[.0405,.09],[.0395,.0925],[.0375,.09],[.0355,.008],[0,.008]],m,[0,0,0],g);add(new T.TorusGeometry(.023,.0052,12,28,4.4),m,[.0405,.048,0],g,[0,0,-2.2]);add(new T.CircleGeometry(.0368,32),M('#140a06',{roughness:.06}),[0,.07,0],g,F)}
-{const g=new T.Group();g.position.set(.24,.0042,.04);g.rotation.y=1.25;on.add(g);add(new T.CylinderGeometry(.0037,.0037,.15,6),M('#c79a2e',{roughness:.35}),[0,0,0],g,[0,0,1.571]);add(new T.CylinderGeometry(.0037,.0006,.016,10),M('#d8b98c'),[-.083,0,0],g,[0,0,-1.571]);add(new T.CylinderGeometry(.0037,.0037,.014,10),M('#b98a86'),[.082,0,0],g,[0,0,1.571])}
-// ---------- the lamp. The shade is a steel cone: opaque, white inside
-const AX={tilt:22,yaw:0},BULB=V(.27,1.335,-.10),RIM=.084,DROP=.083,HALF=Math.atan(RIM/DROP)*180/Math.PI;
-const head=new T.Group();head.name='lamp';head.position.copy(BULB);head.rotation.z=d(-AX.tilt);s.add(head); // opening points down and to the left, at Percy
-{const out=paint('#cfccc0',{rough:.35,grime:.12,f:3}),inn=M('#bdb8aa',{roughness:.5});const pr=[[.022,.085],[.03,.082],[.050,.02],[RIM+.001,-DROP]];const a=lathe([[0,.128],[.019,.126],[.0215,.12],[.0225,.085],...pr.slice(1),[RIM+.0022,-DROP-.0015],[RIM+.0004,-DROP-.002]].reverse(),out,[0,0,0],head,null,72);a.material=out;a.material.side=0;
- const b=lathe([[.0,.08],[.028,.079],[.0482,.019],[RIM-.0006,-DROP]],inn,[0,0,0],head,null,72);inn.side=0;b.geometry.computeVertexNormals();a.material.shadowSide=2;inn.shadowSide=2;
- for(let i=0;i<8;i++){const q=i*.785;add(new RB(.003,.018,.0015,1,.0005),rubber,[Math.cos(q)*.0222,.104,Math.sin(q)*.0222],head,[0,-q+1.571,0]).castShadow=false}
- add(new T.CylinderGeometry(.013,.016,.045,20),M('#cfc8b8',{roughness:.5}),[0,.05,0],head);
- const bl=add(new T.SphereGeometry(LAMP.bulbR,32,24),new T.MeshBasicMaterial({color:lampC.clone().multiplyScalar(LAMP.lumens/(Math.PI*4*Math.PI*LAMP.bulbR**2))}),[0,0,0],head);bl.castShadow=false;bl.name='bulb'}
-{const B=V(.60,DY,-.30);lathe([[0,0],[.078,0],[.08,.004],[.078,.016],[.03,.024],[.011,.03],[.009,.05],[0,.05]],paint('#cfccc0',{rough:.35,f:3}),[B.x,B.y,B.z]);const top=V(0,.128,0).applyMatrix4((head.updateMatrixWorld(),head.matrixWorld));const c=new T.CatmullRomCurve3([V(B.x,B.y+.04,B.z),V(B.x+.012,B.y+.25,B.z+.0),V(B.x+.02,B.y+.52,B.z+.03),V(B.x-.03,B.y+.74,B.z+.1),V(top.x+.075,top.y+.085,top.z-.02),V(top.x+.02,top.y+.04,top.z),top]);add(new T.TubeGeometry(c,160,.0055,12),steel);tube([[B.x+.07,DY+.006,B.z-.02],[B.x+.11,DY+.004,B.z-.06],[B.x+.06,DY+.004,B.z-.11],[B.x+.03,DY-.02,B.z-.15],[B.x+.03,.3,B.z-.16]],.003,rubber)}
-tube([[-.5,DY+.004,-.29],[-.42,DY+.004,-.36],[-.2,DY+.004,-.35],[-.02,DY+.004,-.39],[.05,DY-.01,-.45],[.05,.2,-.46]],.0035,rubber);
-// ---------- the white cane with a small camera (SmartCane), against the wall
-{const a=V(1.12,0,-.12),b=V(1.035,1.30,-.455),g=new T.Group();g.position.copy(a);g.name='smartcane';g.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize());s.add(g);const L=b.distanceTo(a),wm=paint('#e4e2dc',{rough:.35});lathe([[0,0],[.011,0],[.012,.02],[.0065,.035],[0,.035]],wm,[0,0,0],g);add(new T.CylinderGeometry(.0062,.0062,.24,16),paint('#a8262a',{rough:.35}),[0,.15,0],g);add(new T.CylinderGeometry(.0062,.0062,L-.5,16),wm,[0,.27+(L-.5)/2,0],g);add(new T.CylinderGeometry(.0115,.0105,.22,18),rubber,[0,L-.12,0],g);
- const c=new T.Group();c.position.set(0,L-.36,.0);g.add(c);add(new RB(.034,.05,.03,3,.005),dark,[0,0,.02],c);lathe([[0,0],[.0085,0],[.0085,.004],[0,.003]],M('#08080a',{roughness:.08,clearcoat:1}),[0,.008,.035],c,[1.571,0,0]);tube([[0,.025,.02],[.012,.06,.012],[.01,.1,.008],[.011,.16,.006]],.002,rubber,c)}
-// ---------- chairs: yours (empty in the glass) and another, pulled out
-function chair(x,z,ry){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;s.add(g);const m=paint('#6b4a30',{rough:.4,grime:.2,f:3});const seat=add(new RB(.42,.028,.41,4,.012),m,[0,.45,0],g);for(const [a,b] of [[-.17,-.16],[.17,-.16]])add(new T.CylinderGeometry(.017,.013,.44,14),m,[a,.22,b],g,[-.05,0,a*.3]);for(const a of [-.17,.17]){add(new T.CylinderGeometry(.017,.013,.44,14),m,[a,.22,.17],g,[.08,0,a*.3]);add(new T.CylinderGeometry(.013,.017,.46,14),m,[a*1.0,.67,.215],g,[.12,0,0])}add(new RB(.40,.085,.02,4,.009),m,[0,.86,.24],g,[.12,0,0]);for(const a of [-.1,-.035,.035,.1])add(new T.CylinderGeometry(.007,.007,.38,10),m,[a,.64,.214],g,[.12,0,0]);for(const y of [.18,.26])add(new T.CylinderGeometry(.009,.009,.33,10),m,[0,y,y<.2?-.155:.175],g,[0,0,1.571])}
-chair(.10,1.02,0);chair(1.30,.22,-2.35);
-// a shelf with boxes on the right wall is behind the door side; a photo from her scrapbook is taped by the window
-{const sh=paint('#6b4a30',{rough:.45});box(X0,X0+.24,1.35,1.375,-.35,.75,sh,.003);const cb=paint('#a07c50',{rough:.9,grime:.2});for(const [z,w,hh,q] of [[-.15,.26,.2,.1],[.17,.24,.27,-.06],[.5,.28,.17,.05]])add(new RB(.2,hh,w,2,.003),cb,[X0+.115,1.376+hh/2,z],s,[0,q,0])}
-const sea=live?null:await new T.TextureLoader().loadAsync('/photos/sea.webp').then(t=>(t.colorSpace=T.SRGBColorSpace,t.repeat.set(.72,.72),t.offset.set(.14,.2),t));
-{const g=new T.Group();g.position.set(-.79,1.36,Z0+.002);g.rotation.z=-.035;s.add(g);add(new T.PlaneGeometry(.15,.105),M('#f4f2ec',{roughness:.5}),[0,0,.0005],g);add(new T.PlaneGeometry(.138,.093),M('#fff',{map:sea,roughness:.35}),[0,0,.001],g);const t=tape('',.05,[0,.055,.0018],[0,0,.08],g,{r:.32})}
-// ---------- glass. Two panes: four surfaces of about 4 % each. It only adds what it reflects
-const gs={name:'glass',uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null}},vertexShader:'uniform mat4 textureMatrix;varying vec4 u;varying vec3 n,e;void main(){u=textureMatrix*vec4(position,1.);vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-p.xyz;gl_Position=projectionMatrix*p;}',
- fragmentShader:'uniform sampler2D tDiffuse;varying vec4 u;varying vec3 n,e;void main(){float c=max(0.,dot(normalize(n),normalize(e)));float f=.15+.85*pow(1.-c,5.);gl_FragColor=vec4(texture2DProj(tDiffuse,u).rgb*f,1.);}'};
-const glass=new Reflector(new T.PlaneGeometry(WIN.x1-WIN.x0,WIN.y1-WIN.y0),{textureWidth:16,textureHeight:16,multisample:0,shader:gs});glass.position.set((WIN.x0+WIN.x1)/2,(WIN.y0+WIN.y1)/2,GZ);glass.material.transparent=true;glass.material.blending=T.CustomBlending;glass.material.blendSrc=T.OneFactor;glass.material.blendDst=T.OneFactor;glass.material.blendSrcAlpha=T.ZeroFactor;glass.material.blendDstAlpha=T.OneFactor;glass.material.depthWrite=false;s.add(glass);
+/** Colour of a black body, as linear sRGB. */
+const body = (k) => {
+  const t = k / 100;
+  const c = [t <= 66 ? 255 : 329.7 * (t - 60) ** -0.1332, t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * (t - 60) ** -0.0755, t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04];
+  return c.map((v) => { v = Math.min(255, Math.max(0, v)) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+};
+const white = body(3050);
+/** The same with luminance 1, seen by a camera set for a warm room. */
+export const tint = (k) => {
+  const c = body(k).map((v, i) => (v / white[i]) * [1, 0.95, 1][i]), l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return new T.Color(...c.map((v) => v / l));
+};
+export const FULL = 620, LAMP = { level: 1, lumens: FULL, kelvin: 2700, bulbR: 0.017 };
+/** A filament's light goes roughly with the eighth power of its temperature, so a dim lamp is a red lamp. */
+export const heat = (l) => { LAMP.level = l; LAMP.lumens = FULL * l; LAMP.kelvin = Math.max(1000, 2700 * Math.max(l, 1e-4) ** (1 / 8)); };
+heat(1);
+/** The light in the street behind you. It comes in through the window at your back. */
+export const STREET = { cd: 8500, kelvin: 3900, at: V(2.75, 3.15, 10.9), aim: V(-0.08, 1.13, -0.72) };
+export const lampC = tint(2700), streetC = tint(STREET.kelvin);
 
-s.updateMatrixWorld(true);
-// Percy's arm and the cube move, so they are never in the photographs. Percy's foot is.
-const moving=[P.getObjectByName('j0'),cube];
-for(const m of moving)m.traverse(o=>{if(o.isMesh)o.userData.moves=true});
-return {scene:s,on,percy:P,cube,glass,outside,lampHead:head,moving,BULB,AXIS:V(-Math.sin(d(AX.tilt)),-Math.cos(d(AX.tilt)),0),HALF:d(HALF),DROP,WIN,GZ,Z0,DY};
+/** Percy's joints in degrees. Asleep, with its head hanging by the lamp, and up, leaning over the table to look at you. */
+export const SLEEP = [-32, -36, 146, 48, 6], AWAKE = [-10, -13, 84, 32, 0];
+
+/** What shiny things see: a dim room and a bright table (lamp), and a window (street). */
+export function surroundings(r, lamp, street) {
+  const e = new T.Scene();
+  e.background = new T.Color(0.42, 0.34, 0.3).multiplyScalar(lamp);
+  const pane = (c, w, h, p) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: c, side: 2 })); m.position.set(...p); m.lookAt(0, 0, 0); e.add(m); };
+  pane(lampC.clone().multiplyScalar(20 * lamp), 1.3, 0.7, [0, -0.6, 0.2]);
+  for (const x of [-0.2, 0.2]) for (const y of [0.35, 0.8]) pane(streetC.clone().multiplyScalar(2.6 * street), 0.36, 0.4, [0.4 + x, y, 1.6]);
+  return new T.PMREMGenerator(r).fromScene(e, 0.015).texture;
+}
+
+/** live: shapes only for what stands still, because the photographs already hold its colours. */
+export async function build(live) {
+  let full = !live;
+  /** Things that move need their real surfaces in both cases. */
+  const whole = (f) => { const was = full; full = true; const x = f(); full = was; return x; };
+  const image = (url) => new T.TextureLoader().loadAsync(url).then((t) => Object.assign(t, { colorSpace: T.SRGBColorSpace, anisotropy: 8 }));
+  const need = (url) => (live ? null : image(url));
+  await Promise.all([document.fonts.load("40px Londrina"), document.fonts.load("40px Pen")]);
+  const [moth, seal, sea, film, me, tagT, stripe, tapeT, note] = await Promise.all([
+    image("/textures/moth.webp"), ...["textures/seal", "photos/sea", "photos/filmstrip", "photos/portrait", "textures/tag", "textures/tape-stripe", "textures/tape-cream", "textures/torn-label"].map((n) => need(`/${n}.webp`))]);
+
+  const s = new T.Scene(), set = new T.Group();
+  set.position.y = TABLE;
+  set.scale.setScalar(K);
+  s.add(set);
+
+  // ---------- surfaces: colour, roughness and bumps from one shared noise
+  let seed = 11;
+  const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const N = 256, grid = Float32Array.from({ length: N * N }, R);
+  const vn = (x, y, p) => { const X = Math.floor(x), Y = Math.floor(y); let a = x - X, b = y - Y; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); const g = (i, j) => grid[(((j % p) + p) % p) % N * N + (((i % p) + p) % p) % N]; return (g(X, Y) * (1 - a) + g(X + 1, Y) * a) * (1 - b) + (g(X, Y + 1) * (1 - a) + g(X + 1, Y + 1) * a) * b; };
+  const fbm = (u, v, f, o = 5) => { let t = 0, a = 0.5, p = f; for (let i = 0; i < o; i++) { t += a * vn(u * p, v * p, p); a *= 0.5; p *= 2; } return t; };
+  const fields = {};
+  const field = (S, f, k) => (fields[`${S}_${f}_${k}`] ??= (() => { const a = new Float32Array(S * S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) a[y * S + x] = k === 0 ? fbm(x / S, y / S, f) : k === 1 ? fbm(x / S + 0.37, y / S + 0.11, f, 3) : fbm(x / S + 0.7, y / S + 0.2, 3, 4); return a; })());
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const map = (S, data, srgb) => { const c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d"), im = x.createImageData(S, S); im.data.set(data); x.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
+  const ends = (w, k = 1) => (u, v) => k * Math.max(0, 1 - Math.min(v, 1 - v) / w), edges = (w, k = 1) => (u, v) => k * Math.max(0, 1 - Math.min(v, 1 - v, u, 1 - u) / w);
+  /** Paint over an undercoat. wear(u, v) says where hands and knocks have been. Brush strokes run along u. */
+  function painted(o) {
+    if (!full) return new T.MeshBasicMaterial();
+    const { paint, under = "#3a2f35", wear = () => 0, rough = 0.42, dirt = 0.35, size = 512, f = 6, bump = 1, art, metal = 0, height, mott = 0.1, brush = 0, m: extra = {} } = o;
+    const S = size, P = hex(paint), U = hex(under);
+    let A;
+    if (art) { const c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d"); x.fillStyle = paint; x.fillRect(0, 0, S, S); art(x, S, S); A = x.getImageData(0, 0, S, S).data; }
+    const F0 = field(S, f, 0), F1 = field(S, 24, 1), F2 = field(S, 3, 2), col = new Uint8ClampedArray(S * S * 4), rg = col.slice(), bp = col.slice();
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const u = x / S, v = 1 - y / S, i = (y * S + x) * 4, k = y * S + x, n = F0[k], m = F1[k], g = F2[k];
+      const w = Math.min(1, wear(u, v)), q = n * 0.55 + m * 0.45, lim = 0.2 + 0.3 * w, c = w > 0 && q < lim, near = w > 0 && q < lim + 0.02;
+      const st = brush ? vn(u * 5 + n * 1.5, v * 150, 256) - 0.5 : 0;
+      const dz = 1 - dirt * Math.max(0, (g - 0.38) * 2.4), mo = 1 - mott * 0.6 + mott * m * 1.3 + st * brush;
+      for (let a = 0; a < 3; a++) { const b = A ? A[i + a] : P[a]; col[i + a] = (c ? U[a] * (0.75 + 0.5 * m) : (near ? b * 1.1 : b * (1 + 0.16 * w)) * mo) * dz; }
+      col[i + 3] = rg[i + 3] = bp[i + 3] = 255;
+      rg[i + 1] = (c ? 0.74 : rough - 0.1 * w + 0.5 * Math.max(0, g - 0.36) + (m - 0.45) * 0.12 + st * 0.25) * 255;
+      rg[i + 2] = (c ? metal : 0) * 255;
+      bp[i] = bp[i + 1] = bp[i + 2] = (height ? height(u, v) : 0.6) * 200 + (c ? -46 : 0) + m * 22 + st * 60;
+    }
+    const rm = map(S, rg);
+    return new T.MeshPhysicalMaterial({ map: map(S, col, 1), roughnessMap: rm, metalnessMap: rm, roughness: 1, metalness: 1, bumpMap: map(S, bp), bumpScale: bump * K * 1.6, ...extra });
+  }
+  const rep = (m, x, y, ox = 0, oy = 0) => { m = m.clone(); for (const k of ["map", "roughnessMap", "metalnessMap", "bumpMap"]) if (m[k]) { m[k] = m[k].clone(); m[k].repeat.set(x, y); m[k].offset.set(ox, oy); m[k].needsUpdate = true; } return m; };
+  /** For plywood shapes, whose texture is measured in units from their middle. */
+  const flat = (m, w, h) => rep(m, 1 / w, 1 / h, 0.5, 0.5);
+  const M = (color, o = {}) => new T.MeshPhysicalMaterial({ color, roughness: 0.6, ...o });
+  const add = (g, m, p = [0, 0, 0], par = set, rot) => { const x = new T.Mesh(g, m); x.position.set(...p); if (rot) x.rotation.set(...rot); x.castShadow = x.receiveShadow = true; par.add(x); return x; };
+  const tex = (w, h, f) => { if (!full) return null; const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d"), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const lathe = (p, m, at, par, rot, n = 44) => add(new T.LatheGeometry(p.map((q) => new T.Vector2(...q)), n), m, at, par, rot);
+  const tube = (pts, q, m, par = set, n = 60) => add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => V(...p))), n, q, 10), m, [0, 0, 0], par);
+  const group = (p, par = set, ry = 0, name = "") => { const g = new T.Group(); g.position.set(...p); g.rotation.y = ry; g.name = name; par.add(g); return g; };
+  /** Paper and stickers, a hair above whatever they lie on. */
+  const sheet = (w, h, t, p, par, rot, o = {}) => { const m = add(new T.PlaneGeometry(w, h), new T.MeshPhysicalMaterial({ map: t, transparent: true, alphaTest: 0.4, side: 2, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, ...o }), p, par, rot); m.castShadow = false; return m; };
+
+  const steel = M("#8f8a8c", { metalness: 1, roughness: 0.36 }), brass = M("#b98a45", { metalness: 1, roughness: 0.34 }), rubber = M("#19161c", { roughness: 0.78 }), pin = M("#96252a", { roughness: 0.3, clearcoat: 1 });
+  const [iron, enam, red, blue] = whole(() => [
+    painted({ paint: "#2b262e", under: "#6a5a52", wear: ends(0.07, 0.8), rough: 0.46, dirt: 0.2, metal: 0.6, size: 256 }),
+    painted({ paint: "#e2d7bf", under: "#5b4238", wear: ends(0.12, 0.85), f: 9, rough: 0.28, dirt: 0.42, metal: 0.5, bump: 1.4, m: { clearcoat: 0.5, clearcoatRoughness: 0.3 } }),
+    painted({ paint: "#96252a", under: "#4a3a38", wear: ends(0.05, 0.9), f: 12, rough: 0.28, dirt: 0.3, metal: 0.5, size: 256, m: { clearcoat: 0.6, clearcoatRoughness: 0.25 } }),
+    painted({ paint: "#5d757d", under: "#d9cfbd", wear: (u, v) => (v > 0.55 && v < 0.68 ? 0.62 * (1 - Math.abs(v - 0.615) / 0.065) : ends(0.03, 0.5)(u, v)), f: 14, rough: 0.24, dirt: 0.4, metal: 0.5, size: 256 }),
+  ]);
+  const raw = M("#9a7650", { roughness: 0.8 });
+
+  // ---------- the room, in metres
+  const X0 = -1.95, X1 = 1.85, Z0 = -8.5 * K, Z1 = 2.7, TOP = 2.6, RAIL = TABLE + 3.55 * K;
+  const WIN = { x0: -0.2, x1: 1.36, y0: 1.02, y1: 2.12 };
+  const box = (x0, x1, y0, y1, z0, z1, m, q) => add(q ? new RB(x1 - x0, y1 - y0, z1 - z0, 3, q) : new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], s);
+  const plaster = painted({ paint: "#a9b0ae", under: "#8b9290", mott: 0.14, rough: 0.86, dirt: 0.34, size: 1024, f: 5, bump: 1.6, brush: 0.05 });
+  const groove = (u) => { const t = (u * 8) % 1; return t < 0.05 || t > 0.95 ? 0 : 0.62; };
+  const boards = painted({ paint: "#6b3844", under: "#a58f86", wear: (u, v) => 0.3 * Math.exp(-(((v - 0.42) / 0.05) ** 2)), rough: 0.5, dirt: 0.4, size: 1024, f: 8, bump: 4, height: groove });
+  const cream = painted({ paint: "#d3c8b0", under: "#8b7355", wear: (u, v) => 0.05 + ends(0.04, 0.25)(u, v), f: 10, rough: 0.45, dirt: 0.35, brush: 0.08 });
+  const floor = painted({ paint: "#7a5a44", under: "#4b382e", mott: 0.3, rough: 0.42, dirt: 0.5, size: 1024, f: 14, bump: 2, brush: 0.16, wear: () => 0.05, height: (u, v) => ((v * 9) % 1 < 0.035 ? 0 : 0.62) });
+  const wall = (w, p, ry, holes) => {
+    const up = TOP - RAIL;
+    if (!holes) add(new T.PlaneGeometry(w, up), rep(plaster, w / 1.6, up / 1.6), [p[0], RAIL + up / 2, p[1]], s, [0, ry, 0]);
+    add(new T.PlaneGeometry(w, RAIL), rep(boards, w / 0.95, 1), [p[0], RAIL / 2, p[1]], s, [0, ry, 0]);
+  };
+  wall(X1 - X0, [(X0 + X1) / 2, Z0], 0);
+  wall(Z1 - Z0, [X0, (Z0 + Z1) / 2], Math.PI / 2);
+  add(new T.PlaneGeometry(X1 - X0 + 0.4, 3.6), rep(floor, 1.6, 1.6), [0, 0, 1], s, [-Math.PI / 2, 0, 0]);
+  box(X0 - 0.1, X1 + 0.1, TOP, TOP + 0.05, Z0 - 0.1, Z1 + 0.1, M("#8d959a", { roughness: 0.9 }));
+  // closed on the outside, so that no light gets in except through the window
+  const shell = M("#7d8488", { roughness: 0.9 });
+  box(X0 - 0.12, X0 - 0.002, 0, TOP, Z0, Z1, shell); box(X0 - 0.1, X1 + 0.1, 0, TOP, Z0 - 0.12, Z0 - 0.002, shell);
+  box(X0, WIN.x0, 0, TOP, Z1, Z1 + 0.1, shell); box(WIN.x1, X1 + 0.1, 0, TOP, Z1, Z1 + 0.1, shell); box(WIN.x0, WIN.x1, 0, WIN.y0, Z1, Z1 + 0.1, shell); box(WIN.x0, WIN.x1, WIN.y1, TOP, Z1, Z1 + 0.1, shell);
+  { // the window: you never see it, only what its bars and the tree outside do to the light
+    const ym = 1.62;
+    for (const x of [0.32, 0.84]) box(x - 0.017, x + 0.017, WIN.y0, WIN.y1, Z1 + 0.02, Z1 + 0.06, shell); box(WIN.x0, WIN.x1, ym - 0.022, ym + 0.022, Z1 + 0.02, Z1 + 0.06, shell);
+    for (const [pts, q] of [[[[0.2, 1.1, 3.6], [0.55, 1.5, 3.55], [0.75, 1.95, 3.6], [1.2, 2.35, 3.6]], 0.02], [[[0.62, 1.66, 3.57], [0.95, 1.74, 3.6], [1.3, 1.98, 3.6], [1.6, 2.02, 3.6]], 0.011], [[[0.68, 1.8, 3.57], [0.66, 2.05, 3.6], [0.8, 2.4, 3.6]], 0.01], [[[1.02, 1.79, 3.6], [1.2, 1.7, 3.6], [1.5, 1.72, 3.6]], 0.007]]) tube(pts, q, rubber, s, 30);
+  }
+  // right wall with a door that is not quite shut
+  const DR = { z0: 0.12, z1: 0.94, y: 2.02 };
+  box(X1, X1 + 0.1, 0, TOP, Z0 - 0.1, DR.z0, shell); box(X1, X1 + 0.1, 0, TOP, DR.z1, Z1 + 0.1, shell); box(X1, X1 + 0.1, DR.y, TOP, DR.z0, DR.z1, shell);
+  for (const [a, b] of [[Z0, DR.z0], [DR.z1, Z1]]) wall(b - a, [X1 - 0.002, (a + b) / 2], -Math.PI / 2);
+  {
+    const hall = M("#4d4a48", { roughness: 0.9 });
+    box(X1 + 1, X1 + 1.1, 0, TOP, Z0, Z1, hall); box(X1 + 0.1, X1 + 1.1, -0.05, 0, Z0, Z1, hall); box(X1 + 0.1, X1 + 1.1, TOP, TOP + 0.05, Z0, Z1, hall); box(X1 + 0.1, X1 + 1.1, 0, TOP, Z0 - 0.1, Z0, hall); box(X1 + 0.1, X1 + 1.1, 0, TOP, Z1, Z1 + 0.1, hall);
+    for (const [z0, z1, y0, y1] of [[DR.z0 - 0.09, DR.z0, 0, DR.y + 0.09], [DR.z1, DR.z1 + 0.09, 0, DR.y + 0.09], [DR.z0, DR.z1, DR.y, DR.y + 0.09]]) box(X1 - 0.022, X1 + 0.004, y0, y1, z0, z1, cream, 0.004);
+    const g = group([X1 + 0.02, 0, DR.z1 - 0.01], s, Math.PI - rad(28));
+    add(new RB(0.036, 2, 0.8, 3, 0.004), cream, [0, 1.01, 0.4], g);
+    for (const [y, h] of [[0.5, 0.7], [1.45, 0.86]]) add(new RB(0.048, h, 0.54, 3, 0.01), cream, [0, y, 0.4], g);
+    for (const k of [-1, 1]) lathe([[0, 0], [0.024, 0], [0.012, 0.012], [0.012, 0.03], [0.027, 0.045], [0.026, 0.06], [0, 0.068]], brass, [k * 0.02, 1, 0.74], g, [0, 0, (-k * Math.PI) / 2]);
+  }
+  // the rail along the wall is a ledge deep enough to stand things on
+  box(X0, X1, RAIL - 0.03, RAIL + 0.018, Z0, Z0 + 0.075, rep(cream, 6, 0.25), 0.008); box(X0, X0 + 0.03, RAIL - 0.03, RAIL + 0.018, Z0, Z1, rep(cream, 6, 0.25), 0.008); box(X0, X1, 0, 0.13, Z0, Z0 + 0.02, rep(cream, 6, 0.4), 0.005); box(X0, X0 + 0.02, 0, 0.13, Z0, Z1, rep(cream, 6, 0.4), 0.005);
+
+  // ---------- the backdrop: a moon and two rows of waves, cut from plywood and held off the wall
+  const ply = (sh, m, p, rot, depth = 0.2) => add(new T.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2, curveSegments: 48 }), [m, raw], p, set, rot);
+  const moonM = painted({ paint: "#d6cbb2", under: "#8d6d4b", wear: (u, v) => { const q = Math.hypot(u - 0.5, v - 0.5) * 2; return q > 0.88 ? Math.min(0.5, (q - 0.88) * 7) : 0; }, rough: 0.6, dirt: 0.5, size: 1024, f: 18, bump: 2, brush: 0.12, art: (c) => {
+    for (const [x, y, q] of [[330, 300, 120], [640, 240, 60], [700, 640, 150], [360, 700, 85], [210, 500, 46], [560, 470, 40], [850, 420, 48], [520, 890, 60]]) {
+      c.fillStyle = "rgba(112,108,112,.32)"; c.beginPath(); for (let i = 0; i <= 26; i++) { const a = (i / 26) * 6.283, z = q * (0.94 + 0.09 * Math.sin(a * 3 + x)); c.lineTo(x + Math.cos(a) * z, y + Math.sin(a) * z * 0.92); } c.fill();
+      c.strokeStyle = "rgba(70,62,70,.5)"; c.lineCap = "round"; c.lineWidth = 7; c.beginPath(); c.ellipse(x, y, q, q * 0.92, 0.3, 2.3, 5.4); c.stroke();
+    } } });
+  const mo = new T.Shape();
+  for (let i = 0; i <= 90; i++) { const a = (i / 90) * Math.PI * 2, q = 5.7 + 0.05 * Math.sin(a * 5) + 0.035 * Math.sin(a * 11 + 1); mo[i ? "lineTo" : "moveTo"](Math.cos(a) * q, Math.sin(a) * q); } // sawn by hand
+  ply(mo, flat(moonM, 11.6, 11.6), [5.6, 5.5, -7.45], [0, 0, -0.05]);
+  for (const [x, y] of [[10.0, 6.6], [1.3, 7.8]]) add(new T.SphereGeometry(0.12, 12, 8), brass, [x, y, -7.19]);
+  const wave = (paint, y, z, o, tilt) => {
+    const sh = new T.Shape(); sh.moveTo(-13, -4); sh.lineTo(-13, 0);
+    for (let i = 1; i <= 12; i++) { const x = -13 + i * 2.16; sh.quadraticCurveTo(x - 1.2 + (R() - 0.5) * 0.3, 0.95 + (R() - 0.5) * 0.35, x, (R() - 0.5) * 0.16); }
+    sh.lineTo(13, -4);
+    ply(sh, flat(painted({ paint, under: "#a5835c", mott: 0.18, rough: 0.5, dirt: 0.6, size: 1024, f: 22, bump: 2, brush: 0.16 }), 13, 8), [4.2 + o, y, z], [0, 0, tilt]);
+  };
+  wave("#6b8288", 0.75, -7.05, 0, 0.008); wave("#40545b", -0.2, -6.6, 0.95, -0.012);
+
+  // ---------- on the wall
+  const shelfY = 7.25;
+  add(new RB(11.4, 0.2, 1.35, 3, 0.05), rep(floor, 1, 0.2), [-10.4, shelfY - 0.1, -7.82], set, [0, 0, 0.006]);
+  for (const x of [-15, -6.4]) add(new RB(0.16, 0.95, 1.0, 2, 0.04), iron, [x, shelfY - 0.62, -8.0]);
+  {
+    const paper = tex(420, 560, (c, w) => {
+      c.fillStyle = "#ece6d8"; c.fillRect(0, 0, w, 560); c.fillStyle = "#26242a"; c.font = "66px Londrina"; c.fillText("resume", 36, 92); c.fillStyle = "rgba(42,40,41,.45)";
+      let y = 136; for (const n of [3, 5, 5, 3]) { c.fillRect(36, y, 110 + R() * 60, 9); y += 24; for (let i = 0; i < n; i++) { c.fillRect(36, y, 210 + R() * 130, 5); y += 17; } y += 12; } });
+    const g = new T.PlaneGeometry(1.95, 2.55, 8, 8), a = g.attributes.position;
+    for (let i = 0; i < a.count; i++) { const y = a.getY(i) / 1.3; a.setZ(i, 0.26 * Math.max(0, -y) ** 2 * (a.getX(i) > 0 ? 1 : 0.4)); }
+    g.computeVertexNormals();
+    const q = group([-3.35, 8.35, -8.42], set, 0, "resume"); q.rotation.z = -0.045;
+    add(g, M("#fff", { map: paper, side: 2, roughness: 0.9 }), [0, 0, 0], q); add(new T.SphereGeometry(0.11, 12, 10), pin, [0.04, 1.1, 0.09], q);
+  }
+  // photos and a drawing of herself, stuck up by somebody who did not measure
+  sheet(1.75, 1.75, sea, [13.2, 9.2, -8.44], set, [0, 0, 0.05]); sheet(0.9, 0.3, stripe, [13.15, 10.1, -8.42], set, [0, 0, -0.12]);
+  sheet(1.05, 1.98, film, [15.2, 8.7, -8.44], set, [0, 0, -0.07]); sheet(0.8, 0.27, tapeT, [15.25, 9.7, -8.42], set, [0, 0, 0.1]);
+  sheet(1.5, 1.85, me, [13.9, 6.7, -8.44], set, [0, 0, 0.09]);
+  // pencil marks where the set was measured, and a star or two that missed the moon
+  { const t = tex(512, 512, (c) => { c.strokeStyle = "rgba(40,36,44,.55)"; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.moveTo(60, 20); c.lineTo(64, 490); c.stroke(); c.font = "34px Pen"; c.fillStyle = "rgba(40,36,44,.75)"; [["percy", 120], ["percy again", 215], ["the lamp", 330], ["mug", 440]].forEach(([n, y]) => { c.beginPath(); c.moveTo(38, y); c.lineTo(92, y + 3); c.stroke(); c.fillText(n, 108, y + 10); }); }); sheet(3, 3, t, [17.6, 6.6, -8.45], set, [0, 0, 0], { alphaTest: 0.05 }); }
+
+  // ---------- table
+  const W = 14.8, D = 6.8;
+  const top = painted({ paint: "#6f8a83", under: "#5f4a40", wear: (u, v) => (v < 0.05 ? 0.45 * (1 - v / 0.05) : 0), rough: 0.36, dirt: 0.55, size: 1024, f: 7, bump: 1, m: { clearcoat: 0.3, clearcoatRoughness: 0.4 }, art: (c) => {
+    c.lineCap = "round"; c.save(); c.scale(0.5, 1); c.lineWidth = 5; c.globalAlpha = 0.75;
+    c.strokeStyle = "#28343c"; c.beginPath(); for (let i = 0; i < 150; i++) { const a = i * 0.17; c.lineTo(360 + Math.cos(a) * (10 + i * 0.5) + R() * 5, 840 + Math.sin(a) * (8 + i * 0.42)); } c.stroke();
+    c.strokeStyle = "#8a2226"; c.beginPath(); for (let i = 0; i < 18; i++) c.lineTo(1600 + i * 19, i % 2 ? 900 + R() * 20 : 965); c.stroke();
+    c.strokeStyle = "#e8dcc0"; c.lineWidth = 7; c.globalAlpha = 0.6; for (const [x, y, a] of [[1420, 960, 0.3], [600, 930, 2], [1880, 700, 1]]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 46, y + Math.sin(a) * 26); c.stroke(); } // moon paint that dripped
+    c.globalAlpha = 0.3; c.strokeStyle = "#2a1712"; c.lineWidth = 9; c.beginPath(); c.arc(1500, 640, 62, 0.4, 5.7); c.stroke();
+    c.globalAlpha = 0.3; c.lineWidth = 1.6; c.strokeStyle = "#dfe8e2"; for (let i = 0; i < 150; i++) { const x = R() * 2048, y = R() * 1024, a = R() * 3.1, l = 20 + R() * 130; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
+    c.restore(); } });
+  add(new RB(W, 0.36, D, 4, 0.16), steel, [0, -0.2, 0]);
+  add(new T.PlaneGeometry(W - 0.36, D - 0.36), top, [0, -0.016, 0], set, [-Math.PI / 2, 0, 0]);
+  for (const x of [-6.5, 6.5]) for (const z of [-2.7, 2.7]) add(new T.CylinderGeometry(0.17, 0.14, 8.2, 20), steel, [x, -4.3, z]);
+
+  // ---------- lamp: a steel shade, red outside, white inside, and light only through the opening
+  const lamp = group([-3.9, 0, -1.5], set, 0, "lamp"), BULB_Y = 0.16, RIM = 1.34, DROP = 0.62;
+  lathe([[0, 0], [0.98, 0], [1.0, 0.08], [0.94, 0.17], [0.4, 0.26], [0.16, 0.36], [0.1, 0.5], [0, 0.5]], iron, [0, 0, 0], lamp);
+  tube([[0, 0.4, 0], [-0.12, 1.5, 0], [-0.2, 2.9, 0], [-0.04, 4.2, 0.06], [0.42, 4.95, 0.14]], 0.075, brass, lamp);
+  const head = group([0.62, 4.22, 0.2], lamp); head.rotation.set(0.2, 0, 0.26);
+  const prof = [[0, 1.0], [0.16, 1.0], [0.2, 0.86], [0.34, 0.8], [0.5, 0.62], [0.95, 0.12], [1.3, -0.36], [1.36, -0.42], [RIM, -0.46]];
+  lathe([...prof].reverse(), red, [0, 0, 0], head, null, 64).material.shadowSide = 2;
+  { const inn = M("#cfc6b2", { roughness: 0.55, shadowSide: 2 }); lathe([[0.19, 0.84], [0.33, 0.77], [0.49, 0.59], [0.935, 0.1], [1.285, -0.37], [RIM, -0.455]], inn, [0, 0, 0], head, null, 64); }
+  { const b = add(new T.SphereGeometry(LAMP.bulbR / K, 28, 20), new T.MeshBasicMaterial({ color: lampC.clone().multiplyScalar(FULL / (4 * Math.PI * Math.PI * LAMP.bulbR ** 2)) }), [0, BULB_Y, 0], head); b.castShadow = false; b.name = "bulb"; }
+  tube([[-0.9, 0.07, -0.3], [-2, 0.05, -0.9], [-2.8, 0.05, -0.4], [-3.2, 0.05, -1.4], [-3.4, 0.04, -1.8], [-3.7, -1, -2.15], [-3.8, -8, -2.3]], 0.055, rubber, lamp, 80);
+  { const c = group([0.55, 0.3, 0.62], lamp); add(new T.CylinderGeometry(0.1, 0.12, 0.1, 16), brass, [-0.2, 0, 0], c); }
+  s.updateMatrixWorld(true);
+  const BULB = head.localToWorld(V(0, BULB_Y, 0)), AXIS = V(0, -1, 0).transformDirection(head.matrixWorld);
+
+  // ---------- what leads somewhere and stays where it is
+  /** A luggage label with a word written on it. */
+  const tag = (txt, w, p, rot, par = set) => sheet(w, w * 0.34, full && tagT ? tex(620, 210, (c, W2, H2) => { c.drawImage(tagT.image, 0, 0, W2, H2); c.fillStyle = "#26222a"; c.font = "102px Londrina"; c.textAlign = "center"; c.fillText(txt, W2 / 2 + 32, H2 / 2 + 35); }) : null, p, par, rot);
+  const down = -Math.PI / 2;
+  {
+    const J = group([-1.55, 0, 1.0], set, 0.13, "about");
+    const pages = tex(256, 128, (c, w, h) => { c.fillStyle = "#d9ccb0"; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 3) { c.fillStyle = `rgba(70,50,40,${0.1 + R() * 0.35})`; c.fillRect(0, y, w, 1); } });
+    const hide = painted({ paint: "#2c272b", under: "#6d5548", mott: 0.25, rough: 0.46, dirt: 0, f: 30, bump: 1.6, wear: edges(0.03, 0.5) });
+    add(new T.BoxGeometry(2.6, 0.36, 3.1), M("#fff", { map: pages, roughness: 0.95 }), [0.04, 0.24, 0], J);
+    for (const y of [0.04, 0.45]) add(new RB(2.8, 0.08, 3.3, 3, 0.035), hide, [0, y, 0], J);
+    add(new T.CylinderGeometry(0.245, 0.245, 3.3, 24, 1, false), hide, [-1.36, 0.245, 0], J, [Math.PI / 2, 0, 0]);
+    // the name is written on a torn label, as on the scrapbook
+    sheet(2.1, 0.76, full && note ? tex(840, 304, (c, w, h) => { c.drawImage(note.image, 0, 0, w, h); c.fillStyle = "#1d1a20"; c.font = "158px Londrina"; c.textAlign = "center"; c.fillText("about me", w / 2, h / 2 + 54); }) : null, [0.08, 0.496, -0.55], J, [down, 0, 0.03]);
+    add(new RB(0.22, 0.02, 0.9, 2, 0.01), M("#8a2226", { roughness: 0.6 }), [0.7, 0.2, 1.85], J, [0.16, 0, 0]);
+  }
+  {
+    const E = group([-5.5, 0, 1.55], set, 0.42, "contact");
+    const env = tex(512, 340, (c, w, h) => { c.fillStyle = "#c9b791"; c.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${R() < 0.5 ? "255,240,210" : "70,50,30"},.09)`; c.fillRect(R() * w, R() * h, 3 + R() * 18, 1); } c.strokeStyle = "rgba(60,45,40,.6)"; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(256, 205); c.lineTo(512, 0); c.stroke(); });
+    add(new RB(2.4, 0.07, 1.6, 2, 0.03), M("#fff", { map: env, roughness: 0.92 }), [0, 0.035, 0], E);
+    add(new T.CylinderGeometry(0.26, 0.3, 0.06, 28), M("#7c1a1e", { roughness: 0.28, clearcoat: 0.6 }), [0, 0.09, 0.1], E);
+    sheet(0.74, 0.74, seal, [0, 0.128, 0.1], E, [down, 0, 0.2], { roughness: 0.3, clearcoat: 0.6 });
+    tag("contact", 1.5, [0.15, 0.02, 1.2], [down, 0, -0.08], E);
+  }
+  tag("projects", 1.9, [1.55, 0.004, 2.72], [down, 0, 0.06], group([0, 0, 0], set, 0, "projects"));
+  { // SmartCane: a white cane with a camera, leaning against the wall
+    const a = V(12.2, -8.55, -4.8), b = V(11.2, 6.6, -8.15), g = group(a.toArray(), set, 0, "smartcane"), L = b.distanceTo(a);
+    g.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
+    const wm = painted({ paint: "#e4e2dc", rough: 0.35, wear: ends(0.05, 0.6), size: 256 });
+    lathe([[0, 0], [0.13, 0], [0.14, 0.24], [0.08, 0.42], [0, 0.42]], wm, [0, 0, 0], g);
+    add(new T.CylinderGeometry(0.078, 0.078, 2.8, 16), red, [0, 1.8, 0], g); add(new T.CylinderGeometry(0.078, 0.078, L - 5.8, 16), wm, [0, 3.2 + (L - 5.8) / 2, 0], g); add(new T.CylinderGeometry(0.14, 0.125, 2.6, 18), rubber, [0, L - 1.4, 0], g);
+    const c = group([0, L - 4.2, 0], g); add(new RB(0.42, 0.6, 0.36, 3, 0.06), iron, [0, 0, 0.22], c); lathe([[0, 0], [0.11, 0], [0.11, 0.05], [0, 0.04]], M("#08080a", { roughness: 0.08, clearcoat: 1 }), [0, 0.1, 0.4], c, [Math.PI / 2, 0, 0]); tube([[0, 0.3, 0.24], [0.14, 0.7, 0.14], [0.12, 1.2, 0.1], [0.13, 1.9, 0.07]], 0.024, rubber, c);
+    tag("SmartCane", 1.7, [0.75, L - 5.4, 0.2], [0, 0, -1.2], g);
+  }
+
+  // ---------- leftovers of whoever built this: paint tins, a brush, a chair, boxes
+  {
+    const tin = (x, y, z, h, paint, q = 0.075) => { const g = group([x, y, z], s); lathe([[0, 0], [q, 0], [q + 0.002, 0.004], [q, 0.008], [q, h - 0.008], [q + 0.003, h - 0.004], [q + 0.002, h], [q - 0.01, h], [q - 0.012, h - 0.012], [0, h - 0.012]], steel, [0, 0, 0], g); add(new T.CylinderGeometry(q + 0.0012, q + 0.0012, h * 0.7, 40, 1, true), M(paint, { roughness: 0.7 }), [0, h * 0.48, 0], g); add(new T.CircleGeometry(q - 0.013, 32), M(paint, { roughness: 0.25, clearcoat: 1 }), [0, h - 0.0105, 0], g, [down, 0, 0]); for (const a of [2.2, 2.5, 3.0]) add(new T.CapsuleGeometry(0.005, 0.04 + R() * 0.05, 4, 8), M(paint, { roughness: 0.4 }), [Math.sin(a) * (q + 0.002), h - 0.04, -Math.cos(a) * (q + 0.002)], g); };
+    box(X0, X0 + 0.27, 1.36, 1.385, -0.55, 0.62, rep(floor, 0.3, 1), 0.003);
+    tin(X0 + 0.13, 1.385, 0.42, 0.15, "#d6cbb2"); tin(X0 + 0.12, 1.385, 0.2, 0.12, "#40545b", 0.06); tin(X0 + 0.14, 1.385, 0.02, 0.15, "#6b8288");
+    const cb = painted({ paint: "#a07c50", rough: 0.9, dirt: 0.3, mott: 0.15 });
+    add(new RB(0.22, 0.2, 0.3, 2, 0.004), cb, [X0 + 0.13, 1.486, -0.33], s, [0, 0.12, 0]);
+    tin(-1.42, 0, -0.32, 0.17, "#96252a", 0.085); tin(-1.24, 0, -0.42, 0.12, "#c39a45", 0.06);
+    const br = group([-1.33, 0.18, -0.33], s); br.rotation.set(0.1, 0.4, 1.35); add(new T.CylinderGeometry(0.008, 0.012, 0.2, 12), raw, [0, 0.06, 0], br); add(new RB(0.05, 0.05, 0.016, 2, 0.004), steel, [0, -0.06, 0], br); add(new RB(0.046, 0.06, 0.014, 2, 0.004), M("#96252a", { roughness: 0.6 }), [0, -0.11, 0], br);
+    const g = group([1.32, 0, 0.2], s, -2.2), m = painted({ paint: "#6b4a30", rough: 0.4, dirt: 0.5, f: 9, wear: edges(0.04, 0.5) });
+    add(new RB(0.42, 0.028, 0.41, 4, 0.012), m, [0, 0.45, 0], g); for (const a of [-0.17, 0.17]) { add(new T.CylinderGeometry(0.017, 0.013, 0.44, 14), m, [a, 0.22, -0.16], g, [-0.05, 0, a * 0.3]); add(new T.CylinderGeometry(0.017, 0.013, 0.44, 14), m, [a, 0.22, 0.17], g, [0.08, 0, a * 0.3]); add(new T.CylinderGeometry(0.013, 0.017, 0.46, 14), m, [a, 0.67, 0.215], g, [0.12, 0, 0]); }
+    add(new RB(0.4, 0.085, 0.02, 4, 0.009), m, [0, 0.86, 0.24], g, [0.12, 0, 0]); add(new RB(0.36, 0.05, 0.016, 4, 0.007), m, [0, 0.7, 0.22], g, [0.12, 0, 0]);
+  }
+
+  // ---------- Percy
+  const P = group([3.1, 0, -1.5], set, 0, "percy");
+  const barrel = (q, w, m, par) => { const h = w / 2, b = 0.07; return lathe([[0, -h], [q - b, -h], [q, -h + b], [q, h - b], [q - b, h], [0, h]], m, [0, 0, 0], par, [0, 0, Math.PI / 2]); };
+  const bolts = (x, q, par) => { for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3 + 0.3; add(new T.CylinderGeometry(0.05, 0.05, 0.06, 6), steel, [x, Math.cos(a) * q, Math.sin(a) * q], par, [0, 0, Math.PI / 2]); } };
+  const knob = (x, q, par) => lathe([[0, -0.05], [q, -0.05], [q * 1.08, 0.03], [q * 0.58, 0.09], [0, 0.09]], brass, [x, 0, 0], par, [0, 0, x > 0 ? -1.57 : 1.57]);
+  lathe([[0, 0], [1.3, 0], [1.34, 0.06], [1.3, 0.34], [1.2, 0.42], [0, 0.42]], iron, [0, 0, 0], P);
+  for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4 + 0.2; add(new T.CylinderGeometry(0.08, 0.08, 0.08, 6), steel, [Math.cos(a) * 1.08, 0.45, Math.sin(a) * 1.08], P); }
+  { // the sign is an offcut of the moon, lettered with a brush
+    const sign = painted({ paint: "#d6cbb2", under: "#8d6d4b", wear: edges(0.05, 0.6), rough: 0.5, dirt: 0.4, art: (c, w) => { c.save(); c.scale(1, 2.4); c.fillStyle = "#26222a"; c.textAlign = "center"; c.font = "104px Londrina"; c.fillText("percy", w / 2, 116); c.font = "50px Pen"; c.fillText("still learning", w / 2 + 6, 172); c.restore(); } });
+    add(new RB(1.85, 0.78, 0.08, 2, 0.02), sign, [-0.35, 0.38, 1.6], P, [-0.5, -0.12, 0.05]);
+  }
+  const joint = (par, y, n) => { const g = group([0, y, 0], par, 0, "j" + n); return g; };
+  const j0 = joint(P, 0.55, 0);
+  whole(() => {
+    lathe([[0, -0.2], [0.72, -0.2], [0.72, -0.05], [0.6, 0.08], [0.56, 0.5], [0, 0.5]], red, [0, 0, 0], j0);
+    for (const k of [-1, 1]) add(new RB(0.16, 0.95, 0.85, 3, 0.06), iron, [k * 0.6, 0.42, 0], j0);
+    const j1 = joint(j0, 0.75, 1); barrel(0.5, 0.98, enam, j1);
+    lathe([[0, 0.3], [0.36, 0.3], [0.37, 0.5], [0.3, 0.7], [0.265, 1.0], [0.25, 3.2], [0.3, 3.5], [0.3, 3.8], [0, 3.8]], enam, [0, 0, 0], j1); lathe([[0.29, -0.16], [0.32, -0.14], [0.32, 0.14], [0.29, 0.16]], red, [0, 1.35, 0], j1); for (const x of [-0.72, 0.72]) knob(x, 0.24, j1);
+    const j2 = joint(j1, 4, 2); barrel(0.43, 0.94, iron, j2); for (const x of [-0.5, 0.5]) { bolts(x, 0.28, j2); knob(x, 0.15, j2); }
+    lathe([[0, 0.25], [0.31, 0.25], [0.32, 0.5], [0.25, 0.75], [0.21, 1.1], [0.2, 3.3], [0.24, 3.5], [0.24, 3.75], [0, 3.75]], enam, [0, 0, 0], j2); lathe([[0.24, -0.12], [0.265, -0.1], [0.265, 0.1], [0.24, 0.12]], red, [0, 2.75, 0], j2);
+    for (const [o, w] of [[0, 0.06], [0.14, 0.045]]) tube([[0.5, -0.12, -0.22], [0.66, 0.1, -0.5 - o], [0.6, 0.7, -0.56 - o], [0.36, 1.7, -0.3 - o], [0.3, 3.2, -0.3], [0.3, 3.9, -0.3]], w, o ? M("#7c1a1e", { roughness: 0.55 }) : rubber, j2);
+    const j3 = joint(j2, 4, 3); barrel(0.32, 0.72, enam, j3); for (const x of [-0.39, 0.39]) knob(x, 0.14, j3); for (let i = 0; i < 5; i++) add(new T.TorusGeometry(0.2 - (i % 2) * 0.02, 0.05, 8, 24), rubber, [0, 0.28 + i * 0.075, 0], j3, [1.57, 0, 0]);
+    const h = joint(j3, 0.82, 4); lathe([[0, -0.24], [0.3, -0.24], [0.46, 0], [0.46, 0.14], [0, 0.14]], blue, [0, -0.05, 0], h); add(new RB(1.85, 0.26, 0.46, 4, 0.08), blue, [0, 0.16, 0], h);
+    for (const x of [-1, 1]) { add(new RB(0.15, 0.9, 0.32, 3, 0.05), steel, [x * 0.62, 0.62, 0], h); add(new RB(0.12, 0.42, 0.36, 3, 0.05), rubber, [x * 0.54, 0.86, 0], h); }
+    // one eye with a heavy lid. +z is the way it looks
+    const eye = group([0, -0.1, -0.52], h, 0, "eye");
+    lathe([[0.3, -0.5], [0.52, -0.3], [0.62, 0], [0.62, 0.1], [0.56, 0.12], [0.52, 0.02]], iron, [0, 0, 0], eye, [Math.PI / 2, 0, 0]);
+    add(new T.SphereGeometry(0.5, 48, 36), M("#efe6d2", { roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 }), [0, 0, 0.02], eye);
+    const pupil = add(new T.SphereGeometry(0.235, 32, 24), M("#0b090c", { roughness: 0.05, clearcoat: 1 }), [0, 0, 0.33], eye); pupil.name = "pupil"; pupil.castShadow = false;
+    const skin = red.clone(); skin.side = 2;
+    for (const [n, from2, q] of [["lid", 0, 0.545], ["under", Math.PI / 2, 0.533]]) { const lid = group([0, 0, 0.02], eye, 0, n); add(new T.SphereGeometry(q, 48, 24, 0, Math.PI * 2, from2, Math.PI / 2), skin, [0, 0, 0], lid); add(new T.TorusGeometry(q, n === "lid" ? 0.04 : 0.024, 10, 60), iron, [0, 0, 0], lid, [Math.PI / 2, 0, 0]); }
+  });
+
+  // ---------- things to pick up. Each has a middle, a size for the physics and a place where it belongs
+  const loose = [];
+  const thing = (name, p, rot, shape, mass, make) => whole(() => { const g = new T.Group(); g.name = name; g.position.set(...p); g.rotation.set(...rot); set.add(g); make(g); loose.push({ name, mesh: g, shape, mass }); return g; });
+  const wood = () => 0.3;
+  const paints = whole(() => ["#d9ceb6", "#96252a", "#6b8288", "#c39a45"].map((paint) => painted({ paint, under: "#8d6d4b", wear: wood, rough: 0.5, dirt: 0.35, size: 256, f: 10, bump: 1.4, brush: 0.14 })));
+  const SIZE = 3.15, depth = 0.5;
+  const spell = (word, x, y, z, order) => [...word].forEach((c, i) => {
+    const l = letters[c], [x0, y0, x1, y1] = l.box.map((v) => v * SIZE), w = x1 - x0, hh = y1 - y0, path = new T.ShapePath();
+    for (const [k, ...a] of l.path) { const b = a.map((v, j) => v * SIZE - (j % 2 ? (y0 + y1) / 2 : (x0 + x1) / 2)); if (k === "M") path.moveTo(...b); else if (k === "L") path.lineTo(...b); else if (k === "Q") path.quadraticCurveTo(...b); else if (k === "C") path.bezierCurveTo(...b); }
+    thing(`letter ${c}`, [x + w / 2 + 0.05, y + hh / 2 + 0.02, z + (R() - 0.5) * 0.2], [0, (R() - 0.5) * 0.24, 0], [w / 2, hh / 2, depth / 2], 0.12, (g) => add(new T.ExtrudeGeometry(path.toShapes(), { depth: depth - 0.1, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 8 }), [rep(paints[order[i]], 0.4, 0.4, R(), R()), raw], [0, 0, -(depth - 0.1) / 2], g));
+    x += w + 0.16 + R() * 0.08;
+  });
+  spell("Adelynn", -15.4, shelfY, -7.75, [1, 0, 2, 0, 3, 0, 2]);
+  spell("Tran", -13.4, (RAIL + 0.018 - TABLE) / K, -7.95, [0, 2, 1, 0]);
+  thing("cube", [1.5, 0.47, 1.4], [0, 0.5, 0], [0.46, 0.46, 0.46], 0.2, (g) => add(new RB(0.92, 0.92, 0.92, 4, 0.08), painted({ paint: "#b02a2c", under: "#c49b6c", wear: edges(0.1, 0.95), rough: 0.36, dirt: 0.25, f: 7, size: 256 }), [0, 0, 0], g));
+  thing("cone", [6.0, 0.86, -0.3], [0, 0.4, 0], "cone", 0.15, (g) => { const m = painted({ paint: "#b8402a", under: "#5e2f1e", wear: ends(0.05, 0.6), rough: 0.55, dirt: 0.5, size: 256, art: (c, w, h) => { c.fillStyle = "#e4dac6"; c.fillRect(0, h * 0.3, w, h * 0.17); c.fillRect(0, h * 0.62, w, h * 0.14); } }); lathe([[0.62, -0.72], [0.6, -0.7], [0.16, 0.76], [0.12, 0.84], [0, 0.84]], m, [0, 0, 0], g); lathe([[0.1, 0.8], [0.52, -0.7]], M("#5e2f1e", { side: 2 }), [0, 0, 0], g); add(new RB(1.6, 0.13, 1.6, 3, 0.05), m, [0, -0.795, 0], g); });
+  thing("mug", [4.45, 0.53, 1.75], [0, -0.5, 0], "mug", 0.3, (g) => { lathe([[0, -0.52], [0.4, -0.52], [0.46, -0.46], [0.47, 0.48], [0.45, 0.52], [0.41, 0.48], [0.39, -0.4], [0, -0.4]], blue, [0, 0, 0], g); add(new T.TorusGeometry(0.27, 0.065, 12, 28), blue, [0.52, 0.02, 0], g); });
+  thing("tape", [3.1, 0.2, 2.35], [0, 0.4, 0], [0.5, 0.2, 0.5], 0.08, (g) => lathe([[0.36, -0.2], [0.58, -0.2], [0.6, -0.17], [0.6, 0.17], [0.58, 0.2], [0.36, 0.2], [0.34, 0.17], [0.34, -0.17], [0.36, -0.2]], painted({ paint: "#8f2327", rough: 0.35, dirt: 0.1, size: 256 }), [0, 0, 0], g));
+  thing("pencil", [-3.3, 0.085, 2.6], [0, 0.4, 0], [0.95, 0.07, 0.07], 0.03, (g) => { add(new T.CylinderGeometry(0.075, 0.075, 1.6, 6), M("#c39a45", { roughness: 0.4 }), [0.05, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.075, 0.24, 12), M("#d2b483"), [-0.87, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.028, 0.09, 8), rubber, [-0.95, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.CylinderGeometry(0.078, 0.078, 0.16, 12), M("#b9807a"), [0.92, 0, 0], g, [0, 0, Math.PI / 2]); });
+  // a marble that looks like the moon. It rolls, of course
+  thing("marble", [-0.1, 0.31, 2.95], [0.4, 0, 0.3], "ball", 0.12, (g) => add(new T.SphereGeometry(0.3, 40, 28), painted({ paint: "#ded5c2", under: "#8f8a88", wear: () => 0.42, rough: 0.12, dirt: 0.5, f: 5, size: 256, m: { clearcoat: 1, clearcoatRoughness: 0.03 } }), [0, 0, 0], g));
+
+  // ---------- the moth from the scrapbook. Two wings that can flap
+  const bug = whole(() => {
+    const g = group([-3.2, 4.4, 1.5], set, 0, "moth"), wings = [];
+    for (const k of [0, 1]) { const geo = new T.PlaneGeometry(0.6, 0.9); geo.translate(k ? 0.3 : -0.3, 0, 0); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / 2 + (k ? 0.5 : 0)); const w = group([0, 0, 0], g); add(geo, M("#fff", { map: moth, transparent: true, alphaTest: 0.45, side: 2, roughness: 0.95 }), [0, 0, 0], w).receiveShadow = false; wings.push(w); }
+    return { mesh: g, wings };
+  });
+
+  s.updateMatrixWorld(true);
+  const moving = [j0, ...loose.map((l) => l.mesh), bug.mesh];
+  return { scene: s, set, percy: P, loose, bug, lampHead: head, moving, outside: [], shelfY, BULB, AXIS, HALF: Math.atan(RIM / DROP), DROP: DROP * K, WIN, GZ: Z1, RAIL };
 }

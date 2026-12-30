@@ -2,7 +2,7 @@
 // Every photograph is the sum of many passes with a slightly different light and lens, which gives soft shadows and
 // bounced light. Lamp and street are kept apart, so that the page can dim the lamp and leave the street alone.
 import * as T from "three";
-import { build, EXPOSURE, EYES, FULL, LAMP, lampC, STREET, streetC, surroundings, vplN } from "./scene.js";
+import { BEAM, build, EXPOSURE, EYES, FULL, LAMP, lampC, SLEEP, STREET, streetC, surroundings, vplN } from "./scene.js";
 import { CODE, DOWN, HEIGHT, LEFT, RIGHT, UP, WIDTH } from "./panorama.js";
 
 const PASSES = +(new URLSearchParams(location.search).get("n") || 260);
@@ -12,7 +12,7 @@ r.shadowMap.enabled = true;
 r.shadowMap.type = T.PCFShadowMap;
 r.toneMapping = T.NoToneMapping;
 const room = await build(false);
-const { scene: s, BULB, WIN, Z0, AXIS, HALF, DROP } = room;
+const { scene: s, BULB, WIN, AXIS, HALF, DROP } = room;
 
 // ---------- three upright views that together cover the panorama
 const TILES = [-38, 10, 58].map((x) => (x * Math.PI) / 180), HALF_TILE = (25 * Math.PI) / 180, DENSITY = 1331;
@@ -27,7 +27,6 @@ function aim(yaw, jx, jy) {
   cam.projectionMatrix.makePerspective(-side * near + ax, side * near + ax, top * near + ay, bottom * near + ay, near, 60);
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 }
-room.glass.getRenderTarget().setSize(w, h);
 
 // ---------- lights
 const point = (color, id, size) => {
@@ -40,38 +39,36 @@ const point = (color, id, size) => {
   return l;
 };
 const direct = point(lampC, 0, 1024), fromLamp = point(lampC, -1, 512), fromStreet = point(streetC, -2, 512);
-const sun = new T.SpotLight(streetC, STREET.cd * 0.8, 0, (7 * Math.PI) / 180, 0, 2);
+const sun = new T.SpotLight(streetC, STREET.cd * 0.8, 0, BEAM, 0, 2);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { near: 6, far: 20 });
 Object.assign(sun.shadow, { bias: -0.0004, normalBias: 0.002 });
-sun.target.position.set(0.2, 1.3, -0.2);
+sun.target.position.copy(STREET.aim);
 s.add(sun, sun.target);
 
 // ---------- Percy's arm and the cube: not seen, though they still soften the light around them
 const unseen = [], copies = new Map();
 for (const m of room.moving) m.traverse((o) => {
   if (!o.isMesh) return;
-  if (!copies.has(o.material)) copies.set(o.material, Object.assign(o.material.clone(), { colorWrite: false, depthWrite: false }));
-  o.material = copies.get(o.material);
+  const hide = (m) => copies.get(m) ?? copies.set(m, Object.assign(m.clone(), { colorWrite: false, depthWrite: false })).get(m);
+  o.material = Array.isArray(o.material) ? o.material.map(hide) : hide(o.material);
   unseen.push([o, o.castShadow]);
 });
-// the resting pose
-[54, -8, 96, 34, 0].forEach((q, i) => (room.percy.getObjectByName("j" + i).rotation["yxxxz"[i]] = (q * Math.PI) / 180));
-s.updateMatrixWorld(true);
-room.percy.getObjectByName("eye").lookAt(EYES);
+// asleep
+SLEEP.forEach((q, i) => (room.percy.getObjectByName("j" + i).rotation["yxxxz"[i]] = (q * Math.PI) / 180));
 s.updateMatrixWorld(true);
 
 // ---------- following light around the room
 const solid = [];
-s.traverse((o) => o.isMesh && o.castShadow && o.receiveShadow && o.name !== "bulb" && !room.outside.includes(o) && solid.push(o));
+s.traverse((o) => o.isMesh && o.castShadow && o.receiveShadow && o.name !== "bulb" && solid.push(o));
 const ray = new T.Raycaster();
 const albedo = (o) => {
   if (o.userData.al) return o.userData.al;
-  const c = o.material.color.clone();
-  if (o.material.map) {
+  const m = [o.material].flat()[0], c = m.color.clone();
+  if (m.map) {
     const k = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
-    k.drawImage(o.material.map.image, 0, 0, 1, 1);
+    k.drawImage(m.map.image, 0, 0, 1, 1);
     const q = k.getImageData(0, 0, 1, 1).data;
     c.multiply(new T.Color().setRGB(q[0] / 255, q[1] / 255, q[2] / 255, T.SRGBColorSpace));
   }
@@ -117,18 +114,17 @@ const add = new T.ShaderMaterial({
 const bulb = room.lampHead.getObjectByName("bulb").material, bulbColour = bulb.color.clone();
 const black = new T.Color(0);
 const RUNS = {
-  direct: { lights: [direct], env: null, bulb: true },
+  direct: { lights: [direct], env: null, bulb: true, straight: true },
   bounced: { lights: [fromLamp], env: surroundings(r, 1, 0) },
-  street: { lights: [sun, fromStreet], env: surroundings(r, 0, 1), outside: true },
+  moon: { lights: [sun], env: null, straight: true },
+  street: { lights: [fromStreet], env: surroundings(r, 0, 1) },
 };
-const sky = s.background ?? new T.Color(0.05, 0.043, 0.043);
+s.background = black;
 async function photograph(run) {
   for (const l of [direct, fromLamp, fromStreet, sun]) l.visible = run.lights.includes(l);
-  for (const o of room.outside) o.visible = Boolean(run.outside);
-  // live.js throws Percy's lamp shadow itself, so that it can move
-  for (const [o, casts] of unseen) o.castShadow = casts && !run.bulb;
+  // live.js throws the straight shadows of moving things itself
+  for (const [o, casts] of unseen) o.castShadow = casts && !run.straight;
   bulb.color.copy(run.bulb ? bulbColour : black);
-  s.background = run.outside ? sky : black;
   s.environment = run.env;
   const sums = TILES.map(() => new T.WebGLRenderTarget(w, h, { type: T.FloatType, depthBuffer: false }));
   for (const t of sums) { r.setRenderTarget(t); r.setClearColor(0, 0); r.clear(); }
@@ -136,8 +132,8 @@ async function photograph(run) {
     direct.position.copy(BULB).add(sph(hal(i, 2), hal(i, 3)).multiplyScalar(LAMP.bulbR * Math.cbrt(hal(i, 5))));
     direct.intensity = FULL / (4 * Math.PI);
     if (run.lights.includes(fromLamp)) bounce(fromLamp, 0, lampC, BULB.clone(), sph(hal(i, 3), hal(i, 2)), FULL, i);
-    if (run.outside) {
-      sun.position.copy(STREET.at).add(V((hal(i, 2) - 0.5) * 0.5, 0, (hal(i, 3) - 0.5) * 0.2));
+    sun.position.copy(STREET.at).add(V((hal(i, 2) - 0.5) * 0.3, (hal(i, 3) - 0.5) * 0.15, 0));
+    if (run.lights.includes(fromStreet)) {
       const a = throughWindow(i);
       bounce(fromStreet, 1, streetC, a.p, a.dir, a.flux, i + 7);
     }
@@ -154,7 +150,7 @@ async function photograph(run) {
   return sums.map((t) => t.texture);
 }
 function throughWindow(i) {
-  const p = V(WIN.x0 + hal(i, 2) * (WIN.x1 - WIN.x0), WIN.y0 + hal(i, 3) * (WIN.y1 - WIN.y0), Z0 - 0.02), dir = p.clone().sub(STREET.at), D = dir.length();
+  const p = V(WIN.x0 + hal(i, 2) * (WIN.x1 - WIN.x0), WIN.y0 + hal(i, 3) * (WIN.y1 - WIN.y0), room.GZ - 0.02), dir = p.clone().sub(STREET.at), D = dir.length();
   dir.normalize();
   return { p, dir, flux: ((STREET.cd * 0.8) / (D * D)) * Math.abs(dir.z) * (WIN.x1 - WIN.x0) * (WIN.y1 - WIN.y0) };
 }
@@ -189,13 +185,14 @@ function develop(width, height, tiles, body) {
   return (quality) => canvas.toDataURL("image/webp", quality);
 }
 const t0 = performance.now();
-const direct3 = await photograph(RUNS.direct), bounced3 = await photograph(RUNS.bounced);
-const lamp = { direct: direct3, bounced: bounced3 };
+const direct3 = await photograph(RUNS.direct), bounced3 = await photograph(RUNS.bounced), moon3 = await photograph(RUNS.moon), street3 = await photograph(RUNS.street);
+const all = { direct: direct3, bounced: bounced3 }, night = { moon: moon3, street: street3 };
 const files = {
-  "lamp.webp": develop(WIDTH, HEIGHT, lamp, "gl_FragColor = vec4(pack(direct + bounced), 1.);")(0.9),
-  // how much of the lamp's light comes straight from the bulb: that is what Percy's shadow takes away
-  "straight.webp": develop(WIDTH / 2, HEIGHT / 2, lamp, "float d = dot(direct, vec3(1.)); gl_FragColor = vec4(vec3(d / max(1e-5, d + dot(bounced, vec3(1.)))), 1.);")(0.7),
-  "street.webp": develop(WIDTH, HEIGHT, { street: await photograph(RUNS.street) }, "gl_FragColor = vec4(pack(street), 1.);")(0.88),
+  "lamp.webp": develop(WIDTH, HEIGHT, all, "gl_FragColor = vec4(pack(direct + bounced), 1.);")(0.9),
+  "street.webp": develop(WIDTH, HEIGHT, night, "gl_FragColor = vec4(pack(moon + street), 1.);")(0.9),
+  // how much of the light comes straight from the bulb or the street: that is what a shadow takes away
+  "lamp-straight.webp": develop(WIDTH / 2, HEIGHT / 2, all, "float d = dot(direct, vec3(1.)); gl_FragColor = vec4(vec3(d / max(1e-5, d + dot(bounced, vec3(1.)))), 1.);")(0.75),
+  "street-straight.webp": develop(WIDTH / 2, HEIGHT / 2, night, "float d = dot(moon, vec3(1.)); gl_FragColor = vec4(vec3(d / max(1e-5, d + dot(street, vec3(1.)))), 1.);")(0.75),
 };
 
 // ---------- the same bounced light as a few soft lights, for the things that move
