@@ -204,6 +204,50 @@
      "links": []
     },
     {
+     "id": "shopify-sign",
+     "fixed": false,
+     "x": 656,
+     "y": 440,
+     "turn": -5,
+     "z": 9,
+     "w": 140,
+     "h": 167,
+     "links": []
+    },
+    {
+     "id": "bag-sticker",
+     "fixed": false,
+     "x": 966,
+     "y": 326,
+     "turn": 7,
+     "z": 13,
+     "w": 100,
+     "h": 95,
+     "links": []
+    },
+    {
+     "id": "key-sticker",
+     "fixed": false,
+     "x": 1066,
+     "y": 392,
+     "turn": -8,
+     "z": 12,
+     "w": 92,
+     "h": 43,
+     "links": []
+    },
+    {
+     "id": "rbc-sticker",
+     "fixed": false,
+     "x": 1092,
+     "y": 524,
+     "turn": 10,
+     "z": 13,
+     "w": 80,
+     "h": 83,
+     "links": []
+    },
+    {
      "id": "research",
      "fixed": false,
      "x": 638,
@@ -449,12 +493,34 @@
     {
      "id": "cane",
      "fixed": false,
-     "x": 660,
-     "y": 62,
-     "turn": -1.5,
-     "z": 4,
-     "w": 470,
-     "h": 358,
+     "x": 872,
+     "y": 84,
+     "turn": 1,
+     "z": 6,
+     "w": 107,
+     "h": 318,
+     "links": []
+    },
+    {
+     "id": "smartcane-head",
+     "fixed": false,
+     "x": 1030,
+     "y": 222,
+     "turn": 7,
+     "z": 6,
+     "w": 116,
+     "h": 185,
+     "links": []
+    },
+    {
+     "id": "smartcane-board",
+     "fixed": false,
+     "x": 996,
+     "y": 74,
+     "turn": -4,
+     "z": 7,
+     "w": 130,
+     "h": 207,
      "links": []
     },
     {

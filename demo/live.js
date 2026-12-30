@@ -2,7 +2,7 @@
 // On the way from one to the next both sets are laid over the real shapes, and every spot takes the one that could see it. Percy, the moth and everything you can
 // pick up are drawn live, lit by the same lamp and the same street light, and throw their shadows on the photographs.
 import * as T from "three";
-import { AWAKE, BEAM, build, EXPOSURE, EYES, FULL, heat, K, LAMP, lampC, SECOND, SLEEP, STREET, streetC, surroundings, TABLE, tint, vplN } from "./scene.js";
+import { AWAKE, BEAM, build, EXPOSURE, EYES, FULL, heat, K, LAMP, lampC, GLASS, SECOND, SLEEP, STREET, streetC, surroundings, TABLE, tint, vplN } from "./scene.js";
 import { CODE, STOPS } from "./panorama.js";
 import { DRAWINGS } from "./drawings.js";
 
@@ -97,7 +97,7 @@ export async function openRoom(place, desk, lights) {
   const u = {
     ...side(0), ...side(1), mixing: { value: 0 },
     shade: { value: shade.texture }, farShade: { value: farShade.texture }, farM: { value: new T.Matrix4().multiplyMatrices(far.projectionMatrix, far.matrixWorldInverse) },
-    lampNow: { value: V(1, 1, 1) }, secondNow: { value: 0 }, bulb: { value: BULB }, streetAt: { value: STREET.at }, hot: { value: 0 }, glow: { value: 0 }, grain: { value: 0 },
+    lampNow: { value: V(1, 1, 1) }, secondNow: { value: 0 }, bulb: { value: BULB }, streetAt: { value: STREET.at }, hot: { value: 0 }, glow: { value: 0 }, grain: { value: 0 }, dim: { value: 1 },
     // up to two sheets that are off the wall: which, their middle, and half their width and height as arrows
     gone: { value: new T.Vector2(-1, -1) }, goneAt: { value: [V(), V()] }, goneX: { value: [V(), V()] }, goneY: { value: [V(), V()] },
   };
@@ -106,7 +106,7 @@ export async function openRoom(place, desk, lights) {
     vertexShader: "attribute float which;varying vec3 w;varying float id;void main(){id=which;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",
     fragmentShader: `
     uniform sampler2D plates0[5], plates1[5], farShade; uniform samplerCube shade, seen0, seen1; uniform mat4 farM; uniform vec4 span0, span1;
-    uniform vec3 eye0, eye1, lampNow, bulb, streetAt, goneAt[2], goneX[2], goneY[2]; uniform vec2 gone; uniform float mixing, secondNow, hot, glow, grain;
+    uniform vec3 eye0, eye1, lampNow, bulb, streetAt, goneAt[2], goneX[2], goneY[2]; uniform vec2 gone; uniform float mixing, secondNow, hot, glow, grain, dim;
     varying vec3 w; varying float id;
     ${CODE} ${FILM} ${SCREEN}
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -143,7 +143,7 @@ export async function openRoom(place, desk, lights) {
         else { float a=(1.-mixing)*(sees(seen0,eye0,at0)+.002), z=mixing*(sees(seen1,eye1,at1)+.002); c=(lit(plates0,at0)*a+lit(plates1,at1)*z)/(a+z); }
       }
       if(hot>.5&&abs(id-hot)<.5)c*=1.+(id>99.5?.22:.5)*glow;
-      gl_FragColor=vec4(screen(c)+(h(gl_FragCoord.xy+grain)-.5)*.022,1.);
+      gl_FragColor=vec4(screen(c*dim)+(h(gl_FragCoord.xy+grain)-.5)*.022,1.);
     }`,
   }));
   wall.material.shadowSide = T.DoubleSide;
@@ -189,6 +189,10 @@ export async function openRoom(place, desk, lights) {
   const bare = scene.getObjectByName("bulb").material, bareColour = bare.color.clone();
   lights.lamp.forEach((g, j) => soft(g, 2 + j, lampC, false));
   lights.street.forEach((g, j) => soft(g, 11 + j, streetC, true));
+  const screenLight = new T.PointLight(new T.Color(...GLASS.colour), GLASS.cd, -16, 2);
+  room.pc.screen.localToWorld(screenLight.position.set(0, 0, 0.3));
+  vplN[15].set(0, 0, 1).transformDirection(room.pc.screen.matrixWorld);
+  scene.add(screenLight);
   const sun = new T.SpotLight(streetC, STREET.cd * 0.8, 0, BEAM, 0, 2);
   sun.position.copy(STREET.at);
   sun.target.position.copy(STREET.aim);
@@ -250,7 +254,7 @@ export async function openRoom(place, desk, lights) {
   resize();
   const from = tint(2700), ray = new T.Raycaster(), box = V();
   return {
-    cam, renderer: r, boxes, loose, bug, set, resize, percy, eye, joints, hand: part("j4"), shelfY: room.shelfY, RAIL: room.RAIL, journal: room.journal, knob: room.knob, scene, papers, hello: room.hello,
+    cam, renderer: r, boxes, loose, bug, set, resize, percy, eye, joints, hand: part("j4"), shelfY: room.shelfY, RAIL: room.RAIL, journal: room.journal, pc: room.pc, knob: room.knob, scene, papers, hello: room.hello,
     /** The tips of Percy's fingers. */
     tip: () => part("j4").localToWorld(V(0, 0.92, 0)),
     /** The photographs of a place have arrived. */
@@ -280,6 +284,9 @@ export async function openRoom(place, desk, lights) {
       bare.color.copy(bareColour).multiplyScalar(level);
     },
     pose,
+    /** Everything that stands still gets darker when you look at a bright screen. */
+    /** near: how close you are to the computer. What the desk could not see from there comes from the place in front of the drawings. */
+    sit(near) { u.dim.value = 1 - 0.76 * near; if (near && plates[1]) { stand(0, 0); stand(1, 1); u.mixing.value = 0.03; } },
     highlight(name, much) { u.hot.value = typeof name === "number" ? 100 + name : THINGS.indexOf(name) + 1; u.glow.value = much; },
     ray(x, y) { ray.setFromCamera(new T.Vector2(x, y), cam); return ray.ray; },
     /** What is under a point of the window, from -1 to 1. */
@@ -296,7 +303,7 @@ export async function openRoom(place, desk, lights) {
         const away = t * K - p.n * 0.001; // a later sheet lies over an earlier one
         if (away < near) { near = away; best = { name: "drawing", paper: p.n }; }
       }
-      for (const [root, found] of [[room.journal.solid, { name: "about" }], [room.knob, { name: "dial" }], [percy, { name: "percy" }], [bug.mesh, { name: "moth" }], ...loose.map((l) => [l.mesh, { name: l.name, loose: l }])]) {
+      for (const [root, found] of [[room.journal.solid, { name: "about" }], [room.pc.solid, { name: "pc" }], [room.knob, { name: "dial" }], [percy, { name: "percy" }], [bug.mesh, { name: "moth" }], ...loose.map((l) => [l.mesh, { name: l.name, loose: l }])]) {
         const hit = ray.intersectObjects([root].flat(), true)[0];
         // small things win from the big box around something behind or below them
         if (hit && hit.distance < near + (found.loose ? 0.1 : 0)) { near = hit.distance; best = found; }

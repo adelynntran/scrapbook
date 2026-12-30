@@ -86,7 +86,7 @@ for (const [name, id, link] of [
 test("one click on the resume opens it", async ({ page }) => {
   // browsers without a PDF viewer download the file, so only look at the request
   await enter(page);
-  const asked = page.waitForRequest(/resume\.pdf$/);
+  const asked = page.context().waitForEvent("request", (r) => r.url().endsWith("/resume.pdf"));
   await click(page, "resume");
   await asked;
 });
@@ -180,7 +180,7 @@ test("dragging the cube picks it up and opens nothing", async ({ page }) => {
   expect(await get(page, "reader.what")).toBeNull();
 });
 
-for (const [how, name, at] of [["off", "cube", [3, 0.5, 3]], ["steady", "mug", [0.4, 0.6, -1]], ["off", "marble", [1, -5, 6]], ["off", "letter d", [-3.6, 1.2, 3]], ["off", "screwdriver", [1.9, 0.5, 0.6]], ["steady", "hello", [-1.2, 1.2, 2.6]], ["off", "hello", [1, 1.5, 2.6]], ["steady", "screw 2", [0.2, 0.5, 1]], ["off", "Project Hail Mary", [2.2, 0.9, 2.2]]] as const) {
+for (const [how, name, at] of [["off", "cube", [3, 0.5, 3]], ["steady", "mug", [0.4, 0.6, -1]], ["off", "screw 1", [1, -5, 6]], ["off", "tape", [1.4, 0.4, 3]], ["off", "letter d", [-3.6, 1.2, 3]], ["off", "screwdriver", [1.9, 0.5, 0.6]], ["steady", "hello", [-1.2, 1.2, 2.6]], ["off", "hello", [1, 1.5, 2.6]], ["steady", "screw 2", [0.2, 0.5, 1]], ["off", "Project Hail Mary", [2.2, 0.9, 2.2]]] as const) {
   test(`Percy puts back the ${name} with the lamp ${how}`, async ({ page }) => {
     await enter(page);
     await mode(page, how);
@@ -626,4 +626,100 @@ test("the card works by keyboard, and with reduced motion the words stay on the 
   await expect(cardButton(calmPage)).toBeHidden();
   expect((await calmPage.locator(".note").boundingBox())!.width).toBeGreaterThan(300);
   await calmPage.close();
+});
+
+// ---------- the old computer
+const computer = (page: Page) => page.getByRole("region", { name: "The old computer" });
+const folder = (page: Page, name: string) => computer(page).getByRole("listitem").filter({ hasText: name }).locator("a, button");
+
+test("you lean in to the old computer, and its folders open on the screen", async ({ page }) => {
+  await enter(page);
+  await calm(page);
+  const at = await page.evaluate(() => { const { pc, cam } = (window as any).room, v = pc.box(); void cam; return { x: v.x + v.w / 2, y: v.y + v.h / 2 }; });
+  await page.mouse.move(at.x, at.y);
+  await run(page, 0.4);
+  await expect(page.locator("#hint")).toHaveText("use my computer");
+  await page.mouse.click(at.x, at.y);
+  await run(page, 1.5);
+  expect(await get(page, "pc.settled")).toBe(true);
+  for (const name of ["about me", "projects", "resume", "drawings"]) {
+    const box = (await folder(page, name).boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThan(44);
+  }
+  await folder(page, "about me").click();
+  await expect(computer(page).getByRole("heading", { name: "about me" })).toBeVisible();
+  await expect(computer(page)).toContainText("York University");
+  await computer(page).getByRole("button", { name: "close this window" }).click();
+  await expect(folder(page, "about me")).toBeFocused();
+  await folder(page, "projects").click();
+  await expect(computer(page).getByRole("link", { name: "SmartCane on GitHub" })).toHaveAttribute("href", /github\.com/);
+  await page.keyboard.press("Escape"); // the window
+  await expect(folder(page, "projects")).toBeFocused();
+  await page.mouse.click(8, 400); // beside the computer
+  await run(page, 1.5);
+  expect(await get(page, "pc.near")).toBe(0);
+  await expect(computer(page)).toBeHidden();
+});
+
+test("the old computer works by keyboard, and passes the axe checks", async ({ page }) => {
+  await enter(page);
+  await calm(page);
+  const sit = page.getByRole("button", { name: "Use the old computer" });
+  await sit.focus();
+  await page.keyboard.press("Enter");
+  await run(page, 1.5);
+  await expect(folder(page, "about me")).toBeFocused();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(100);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("ArrowUp"); // reads on, does not walk away
+  expect(await get(page, "walk.goal")).toBe(0);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(sit).toBeFocused();
+  await run(page, 1.5);
+  await sit.press("Enter");
+  await run(page, 0.3); // you change your mind on the way
+  await page.keyboard.press("Escape");
+  await run(page, 1.5);
+  expect(await get(page, "pc.near")).toBe(0);
+});
+
+test("the drawings folder walks you to the wall", async ({ page }) => {
+  await enter(page);
+  await page.waitForFunction(() => document.documentElement.dataset.places === "ready");
+  await page.getByRole("button", { name: "Use the old computer" }).press("Enter");
+  await run(page, 1.5);
+  await folder(page, "drawings").click();
+  await expect.poll(() => get(page, "walk.goal")).toBe(1);
+  await run(page, 4);
+  expect(await get(page, "walk.place")).toBe(1);
+  expect(await get(page, "pc.near")).toBe(0);
+  await expect(page.getByRole("button", { name: "back to the desk" })).toBeVisible();
+});
+
+test("the resume opens in a new tab, from the computer, from the wall and from the buttons", async ({ page, context }) => {
+  await context.route("**/resume.pdf", (r) => r.fulfill({ contentType: "text/plain", body: "resume" }));
+  await enter(page);
+  await calm(page);
+  const opens = async (what: () => Promise<void>) => { const [tab] = await Promise.all([context.waitForEvent("page"), what()]); expect(tab.url()).toContain("/resume.pdf"); await tab.close(); };
+  await opens(() => page.getByRole("link", { name: "resume" }).click());
+  const { x, y } = await point(page, "resume");
+  await opens(() => page.mouse.click(x, y));
+  await page.getByRole("button", { name: "Use the old computer" }).press("Enter");
+  await run(page, 1.5);
+  await opens(() => folder(page, "resume").click());
+  expect(page.url()).toContain("/demo/");
+});
+
+test("with reduced motion you are at the computer at once", async ({ browser }) => {
+  const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1440, height: 860 } });
+  await enter(page);
+  await page.getByRole("button", { name: "Use the old computer" }).press("Enter");
+  await run(page, 0.05);
+  expect(await get(page, "pc.near")).toBe(1);
+  await folder(page, "projects").click();
+  await expect(computer(page).getByRole("heading", { name: "Percy" })).toBeVisible();
+  await page.close();
 });

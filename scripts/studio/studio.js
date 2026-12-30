@@ -247,7 +247,6 @@ const STUDIO = {
 
   // ---------- cut paper: Percy, the cane and the cone. They stand a little off the sheet, on foam dots
   puppet: async () => { const p = await from("/textures/puppet.webp", 506, 435, 2.1); return sheet(p, { thick: 4.6, up: [0, 0, 0, 0], wave: 0.6, age: 0.12 }); },
-  cane: async () => sheet(await from("/textures/cane.webp", 470, 358, 2.1), { thick: 4, up: [0, 0, 0, 0], wave: 0.5, age: 0.1 }),
   cone: async () => sheet(await from("/textures/cone.webp", 120, 138, 2.6, 16), { thick: 3.4, up: [0, 0, 0, 0], wave: 0.7, age: 0.1 }),
 
   // ---------- tape: thin, a bit shiny, with creases where a thumb pushed it down
@@ -355,9 +354,13 @@ const STUDIO = {
     });
   },
 
+  // ---------- Adelynn's own photos: instant prints and stickers
+  "shopify-sign": () => instant("shopify-sign", 146, 1008), "smartcane-board": () => instant("smartcane-board", 134, 756), "smartcane-head": () => instant("smartcane-head", 122, 756),
+  "rbc-sticker": () => vinyl("rbc-sticker", 96, 99), "bag-sticker": () => vinyl("bag-sticker", 104, 99), "key-sticker": () => vinyl("key-sticker", 104, 49), "cane-sticker": () => vinyl("cane-sticker", 107, 318),
+
   // ---------- the open book, and one page of it for the phone
   book: () => book(1200, 760, 22, 2),
-  ...Object.fromEntries([930, 1300, 1500].map((h) => [`page-${h}`, () => book(390, h, 9, 2)])),
+  ...Object.fromEntries([930, 1300, 1680].map((h) => [`page-${h}`, () => book(390, h, 9, 2)])),
   desk: () => {
     const p = new Piece(1600, 1040, 1.25, 0), c = p.c;
     c.fillStyle = "#6f8a83"; c.fillRect(0, 0, 1600, 1040);
@@ -372,6 +375,20 @@ const STUDIO = {
     });
   },
 };
+
+/** An instant print: a glossy picture, a little deeper than the frame around it. wide: its width in the file, which is 1204 high. */
+async function instant(name, w, wide) {
+  const h = (w * 1204) / wide, k = 1204 / h, p = await from(`/scripts/studio/photos/${name}.webp`, w, h, 3, 16);
+  return p.each((x, y, i, px) => {
+    const a = px[i * 4 + 3] / 255, d = Math.min(x * k - 55, wide - 55 - x * k, y * k - 97, 965 - y * k), in1 = step(-3, 3, d);
+    p.height[i] = a * (1.5 - 0.35 * in1 + curl(x, y, w, h, [1, 5, 2, 4], w * 0.8) + 2.2 * (2 * (x / w - 0.5)) ** 2 * 0.5 + fbm(x, y, 60, 3) * 0.3); p.shine[i] = mix(0.3, 0.8, in1);
+  });
+}
+/** A sticker cut out around its edge, slightly rounded and not quite flat. */
+async function vinyl(name, w, h) {
+  const p = await from(`/scripts/studio/photos/${name}.webp`, w, h, Math.min(5, 700 / h), 14), edge = p.inside(1.2);
+  return p.each((x, y, i, px) => { const a = px[i * 4 + 3] / 255; p.height[i] = a * (0.5 + 0.9 * step(0.4, 0.95, edge[i]) + curl(x, y, w, h, [1, 2.6, 1, 3], Math.min(w, h) * 0.9) + fbm(x, y, 34, 3) * 0.35); p.shine[i] = 0.5; });
+}
 
 /** Cloth boards, a stack of pages with uneven edges, and paper that rises towards the fold. */
 function book(w, h, board, k) {

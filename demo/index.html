@@ -18,10 +18,11 @@
   </div>
   <!-- The card is in the room. This lies over it, for the keyboard and for screen readers. -->
   <button type="button" id="take-card" hidden></button>
+  <button type="button" id="sit" hidden>Use the old computer</button>
   <nav aria-label="Main">
     <button type="button" class="tape cream" data-goes="projects">projects</button>
     <a class="tape sea" href="/#about" data-goes="about">about me</a>
-    <a class="tape sand" href="/resume.pdf" data-goes="resume">resume</a>
+    <a class="tape sand" href="/resume.pdf" target="_blank" rel="noopener" aria-label="resume (opens in a new tab)" data-goes="resume">resume</a>
     <button type="button" class="tape cream" data-goes="contact">contact</button>
     <button type="button" class="tape sea" data-goes="drawings" id="to-wall" hidden>drawings</button>
     <a class="ticket" href="/">recruiter mode</a>
@@ -37,6 +38,17 @@
     <button type="button" class="label" id="put">put it back</button>
     <button type="button" class="tape sea" id="next">next page</button>
   </nav>
+</section>
+<!-- On the screen of the old computer. The folders themselves are drawn on it by pc.js; these lie over them. -->
+<section id="pc" aria-label="The old computer" hidden>
+  <div id="screen">
+    <ul id="folders"></ul>
+    <section id="window" aria-labelledby="window-title" hidden>
+      <header><h2 id="window-title"></h2><button type="button" id="shut" aria-label="close this window"></button></header>
+      <div id="window-body" tabindex="0" role="group" aria-labelledby="window-title"></div>
+    </section>
+  </div>
+  <nav aria-label="Computer"><button type="button" class="label" id="stand">lean back</button></nav>
 </section>
 <!-- In front of the drawings. The list lies over the sheets on the wall, for the keyboard and for screen readers. -->
 <section id="wall" aria-label="My drawings" hidden>

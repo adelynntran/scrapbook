@@ -2,9 +2,10 @@
 now and then a letter that a hand has smeared. It stays an ordinary font, so the text can be read, searched and selected.
 
     uv run --with numpy --with scipy --with scikit-image --with pillow --with fonttools --with brotli \
-        python scripts/make_handwriting.py source.ttf out.woff2 "Family" [pen=0] [smear=1] [size=1]
+        python scripts/make_handwriting.py source.ttf out.woff2 "Family" [pen=0] [smear=1] [size=1] [grain=0]
 
 pen: how much thicker (units of 1/1000 em). smear: how strong. size: scales the letters.
+grain: pencil on rough paper, 0 is none and 1 is dry: crumbly edges, and thin patches where the hand pressed less.
 """
 import string, sys
 from multiprocessing import get_context
@@ -19,7 +20,7 @@ from scipy import ndimage as nd
 from skimage import measure
 
 src, out, family = sys.argv[1:4]
-opt = {"pen": 0.0, "smear": 1.0, "size": 1.0, **{k: float(v) for k, v in (a.split("=") for a in sys.argv[4:])}}
+opt = {"pen": 0.0, "smear": 1.0, "size": 1.0, "grain": 0.0, **{k: float(v) for k, v in (a.split("=") for a in sys.argv[4:])}}
 CHARS = string.ascii_letters + string.digits + "!\"#$%&'()*+,-./:;=?@[]_~\u2019\u2018\u201c\u201d\u2013\u2026\u00b7\u00e9"
 EM, PX, PAD, VARIANTS = 1000, 500, 170, 5  # drawn at half size, that is fine enough for ink
 rng = np.random.default_rng(7)
@@ -78,6 +79,12 @@ def ink(a, v, small, dotted):
     dry = noise(a.shape, (2.2, 9)) + noise(a.shape, 30) * 0.8  # where the pen ran dry
     if small: return nd.gaussian_filter(d, 0.8) + 1.2  # a full stop must not dry up
     d = np.where((dry > 3.1) & (d < 9 + opt["pen"]), -1, d)
+    if opt["grain"]:  # the paper's tooth shows first at the edges, and further in where the hand pressed less
+        tooth = noise(a.shape, 5.5) * 0.8 + noise(a.shape, (4, 9)) * 0.6
+        soft = np.clip(noise(a.shape, 60), -1, 2)
+        half = max(6.0, np.percentile(d[d > 0], 90)) if (d > 0).any() else 6.0
+        held = 2.9 - 1.5 * opt["grain"] + 1.5 * np.clip(d / half, 0, 1) - 0.55 * soft
+        d = np.minimum(d, (held - tooth) * 5)
     return nd.gaussian_filter(d, 1.0)
 
 

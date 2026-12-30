@@ -22,6 +22,7 @@ test("resume, projects and contact each take one click from the first screen", a
   await expect(letter).toBeHidden();
 
   await expect(quick.getByRole("link", { name: "Resume" })).toHaveAttribute("href", "/resume.pdf");
+  for (const link of await page.locator('a[href="/resume.pdf"]').all()) await expect(link).toHaveAttribute("target", "_blank");
 
   await quick.getByText("Projects").click();
   await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
@@ -35,7 +36,7 @@ test("the resume opens in one click", async ({ page, request }) => {
   await open(page);
   for (const place of [".ribbon", '[data-scrap="resume-tag"]']) {
     // Browsers in tests download a PDF instead of showing it, so catch the request.
-    const asked = page.waitForRequest(/\/resume\.pdf$/);
+    const asked = page.context().waitForEvent("request", (r) => r.url().endsWith("/resume.pdf"));
     await page.locator(place).getByRole("link", { name: "Resume" }).click();
     await asked;
   }

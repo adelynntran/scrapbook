@@ -4,7 +4,7 @@ import { Vector3 } from "three";
 export function createMoth({ mesh, wings }, random, still) {
   const at = mesh.position.clone(), way = new Vector3(), goal = new Vector3();
   // flat against the moon, on the shade, on the shelf
-  const LAMP = { p: [-3.4, 4.08, -0.66], up: 0.8 }, MOON = { p: [6.2, 7.0, -7.1], up: 0 }, WALL = { p: [-8.2, 5.6, -8.3], up: 0 };
+  const LAMP = { p: [-2.43, 4.08, -0.14], up: 0.8 }, MOON = { p: [6.2, 7.0, -7.1], up: 0 }, WALL = { p: [-8.2, 5.6, -8.3], up: 0 };
   let seat = still ? MOON : LAMP, sitting = true, since = 0, stay = 5, t = 0;
   at.set(...seat.p);
   const fly = () => { sitting = false; since = 0; stay = 2.2 + random() * 2.5; };
@@ -22,7 +22,7 @@ export function createMoth({ mesh, wings }, random, still) {
         at.lerp(goal, 1 - Math.exp(-dt * 10));
       } else {
         // around the lamp when it burns, otherwise towards the moon
-        const c = lit ? [-3.0, 3.7, 0.4] : [5.2, 6.4, -5.2], a = t * 3.1;
+        const c = lit ? [-2.1, 3.7, 0.9] : [5.2, 6.4, -5.2], a = t * 3.1;
         goal.set(c[0] + Math.sin(a) * 2.3 + Math.sin(t * 7.3) * 0.6, c[1] + Math.sin(t * 4.7) * 0.9 + Math.sin(t * 9.1) * 0.35, c[2] + Math.cos(a * 0.9) * 1.5);
         if (since > stay) {
           seat = !lit ? MOON : head && random() < 0.5 ? { head: true, p: [0, 0, 0], up: 1.3 } : random() < 0.7 ? LAMP : WALL;

@@ -83,17 +83,18 @@ in the [room](demo/README.md) shows photographs of these pages.
 
 The handwriting is Adelynn's own, from one handwritten page. The clean letters are `scripts/handwriting/AdelynnPen.ttf` and
 `AdelynnPencil.ttf` (`seg.py` and `build.py` beside them took the letters from that page, which is not in this project).
-`scripts/make_handwriting.py` turns them into the fonts in `demo/fonts/`: rough ink, five drawings of each letter that take
+`scripts/make_handwriting.py` turns them into the fonts in `demo/fonts/`: rough ink with a bit of pencil grain, five drawings of each letter that take
 turns, and some smeared ones. It is real text, not a picture.
 
-    ... make_handwriting.py scripts/handwriting/AdelynnPen.ttf demo/fonts/felt-pen.woff2 "Felt Pen" pen=0 smear=1.2 size=1.03
-    ... make_handwriting.py scripts/handwriting/AdelynnPen.ttf demo/fonts/pen.woff2 "Pen" pen=-18 smear=0.35 size=1.12
-    ... make_handwriting.py scripts/handwriting/AdelynnPencil.ttf demo/fonts/pencil.woff2 "Pencil" pen=-14 smear=0.3
+    ... make_handwriting.py scripts/handwriting/AdelynnPen.ttf demo/fonts/felt-pen.woff2 "Felt Pen" pen=0 smear=0.5 size=1.03 grain=0.85
+    ... make_handwriting.py scripts/handwriting/AdelynnPen.ttf demo/fonts/pen.woff2 "Pen" pen=-18 smear=0.15 size=1.12 grain=0.48
+    ... make_handwriting.py scripts/handwriting/AdelynnPencil.ttf demo/fonts/pencil.woff2 "Pencil" pen=-2 smear=0.15 grain=0.7
 
 The capital I has a dot on purpose: that is how Adelynn writes it. Pencil is for scribbles only, because its c looks like an l.
 There is no licence for this handwriting: do not reuse these fonts. After a change to a font, also run `node demo/pages.mjs`,
 `node demo/bake.mjs 300` and `npm run social`.
 
-Her wooden name uses outlines from Londrina Solid (SIL Open Font License), the rubber stamps Special Elite (Apache 2.0).
+Her wooden name uses outlines from Londrina Solid (SIL Open Font License), the rubber stamps Special Elite (Apache 2.0), and the old computer DotGothic16 (SIL Open Font License).
+The photos of Shopify, RBC and SmartCane are Adelynn's own; `scripts/studio/photos/` holds them, cut out, without location data.
 The licences are in `demo/fonts/` and `src/assets/fonts/licences/`. `scripts/monogram.ttf` is IM Fell Double Pica Italic in
 another format.

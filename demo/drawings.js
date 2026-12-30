@@ -10,11 +10,11 @@ export const DRAWINGS = [
   L("striding", 10.95, 9.55, 2.0, 3.1, 0.05, "tape", 0, "A girl with a butterfly hair clip walking in a wide coat, holding a sword", pencil),
   L("cap-braids", 13.3, 9.1, 2.35, 3.1, -0.03, "tape", 1, "A girl with two thick braids in a uniform coat and a peaked cap"),
   L("burning-flowers", 16.45, 9.75, 3.7, 2.8, 0.025, "stripe", 1, "Two hands holding dark flowers over a flame, with a skull in the violet smoke. In colour"),
-  L("vermilion", 19.85, 9.05, 2.45, 3.15, -0.045, "tape", 0, "A girl leaning back and reaching one open hand towards you, titled Vermilion"),
+  L("vermilion", 20.1, 9.25, 2.45, 3.15, -0.045, "tape", 0, "A girl leaning back and reaching one open hand towards you, titled Vermilion. A note on it says: pose ref used", { note: ["pose ref", "used"] }),
   L("chibi", 9.75, 7.0, 1.35, 2.4, -0.1, "stripe", 1, "A tiny cartoon girl with a butterfly hair clip and wide sleeves", { faint: true, z: -7.12 }),
   L("standing", 13.35, 5.8, 1.6, 3.15, 0.04, "sea", 0, "A girl with a butterfly hair clip standing upright with a drawn sword", pencil),
   L("arigatou", 15.35, 6.35, 2.15, 3.15, -0.04, "tape", 1, "A smiling girl with flowers over one eye, saying thank you in Japanese"),
-  L("bored-in-class", 18.0, 6.9, 2.75, 2.15, 0.05, "tape", 1, "Two views of a schoolgirl with a very long braid, one of them laughing"),
+  L("bored-in-class", 17.7, 6.72, 2.75, 2.15, 0.05, "tape", 1, "Two views of a schoolgirl with a very long braid, one of them laughing"),
   L("sword-up", 20.45, 5.75, 1.75, 2.95, -0.03, "stripe", 0, "A girl with a butterfly hair clip holding her sword straight up, red stains on her sleeve", pencil),
   L("eye", 17.15, 5.05, 0.95, 0.95, -0.12, "tape", 3, "A study of one eye", pencil),
   L("construction-head", 18.65, 4.95, 1.3, 1.6, 0.06, "sea", 2, "The first construction lines of a head", pencil),
@@ -47,4 +47,9 @@ export function paperOf(c, W, H, d, picture) {
   c.globalCompositeOperation = "multiply";
   for (let k = 0; k < (d.faint ? 3 : 1); k++) c.drawImage(picture, (W - w) / 2, (H - h) / 2, w, h); // light pencil needs some help
   c.globalCompositeOperation = "source-over";
+  if (d.note) { // a slip of yellow paper, stuck on a corner that is empty
+    c.save(); c.translate(W * 0.135, H * 0.925); c.rotate(-0.07); c.scale(W, W);
+    c.shadowColor = "rgba(40,28,20,.45)"; c.shadowBlur = W * 0.012; c.shadowOffsetY = W * 0.005; c.fillStyle = "#dcc370"; c.fillRect(-0.112, -0.066, 0.224, 0.132); c.shadowColor = "transparent";
+    c.fillStyle = "#26222a"; c.textAlign = "center"; c.scale(0.001, 0.001); c.font = "56px Pen"; d.note.forEach((line, k) => c.fillText(line, 0, -8 + k * 50)); c.restore();
+  }
 }

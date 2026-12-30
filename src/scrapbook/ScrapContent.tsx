@@ -31,7 +31,7 @@ export function ScrapContent({ content: c }: { content: Content }) {
     case "links":
       return (
         <div className="tag" style={paper("tag")}>
-          {c.which === "resume" ? <a href={profile.resumeUrl}>Resume</a> : <a href="#projects">Projects</a>}
+          {c.which === "resume" ? <a href={profile.resumeUrl} target="_blank" rel="noopener" aria-label="Resume (opens in a new tab)">Resume</a> : <a href="#projects">Projects</a>}
         </div>
       );
     case "window":

@@ -3,7 +3,7 @@
 // bounced light. Every lamp and the street are kept apart, so that the page can dim one
 // and leave the others alone.
 import * as T from "three";
-import { BEAM, build, EXPOSURE, FULL, LAMP, lampC, SECOND, SLEEP, STREET, streetC, surroundings, vplN } from "./scene.js";
+import { BEAM, build, EXPOSURE, FULL, LAMP, lampC, GLASS, SECOND, SLEEP, STREET, streetC, surroundings, vplN } from "./scene.js";
 import { CODE, STOPS } from "./panorama.js";
 
 const PASSES = +(new URLSearchParams(location.search).get("n") || 260);
@@ -48,7 +48,7 @@ const point = (color, id, size) => {
   s.add(l);
   return l;
 };
-const direct = point(lampC, 0, 1024), fromLamp = point(lampC, -1, 512), fromStreet = point(streetC, -2, 512), second = point(lampC, 0, 1024), fromSecond = point(lampC, -3, 512);
+const direct = point(lampC, 0, 1024), fromLamp = point(lampC, -1, 512), fromStreet = point(streetC, -2, 512), second = point(lampC, 0, 1024), fromSecond = point(lampC, -3, 512), fromScreen = point(new T.Color(...GLASS.colour), -4, 512);
 const sun = new T.SpotLight(streetC, STREET.cd * 0.8, 0, BEAM, 0, 2);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -56,6 +56,8 @@ Object.assign(sun.shadow.camera, { near: 6, far: 20 });
 Object.assign(sun.shadow, { bias: -0.0004, normalBias: 0.002 });
 sun.target.position.copy(STREET.aim);
 s.add(sun, sun.target);
+
+vplN[3].set(0, 0, 1).transformDirection(room.pc.screen.matrixWorld);
 
 // ---------- Percy's arm and the cube: not seen, though they still soften the light around them
 const unseen = [], copies = new Map();
@@ -126,13 +128,13 @@ const RUNS = {
   direct: { lights: [direct], env: null, bulb: true, straight: true },
   bounced: { lights: [fromLamp], env: surroundings(r, 1, 0) },
   moon: { lights: [sun], env: null, straight: true },
-  street: { lights: [fromStreet], env: surroundings(r, 0, 1) },
+  street: { lights: [fromStreet, fromScreen], env: surroundings(r, 0, 1) }, // the computer is always on, like the street
   second: { lights: [second], env: null, glow: true, straight: true },
   bounced2: { lights: [fromSecond], env: null },
 };
 s.background = black;
 async function photograph(run) {
-  for (const l of [direct, fromLamp, fromStreet, sun, second, fromSecond]) l.visible = run.lights.includes(l);
+  for (const l of [direct, fromLamp, fromStreet, sun, second, fromSecond, fromScreen]) l.visible = run.lights.includes(l);
   // live.js throws the straight shadows of moving things itself
   for (const [o, casts] of unseen) o.castShadow = casts && !run.straight;
   bulb.color.copy(run.bulb ? bulbColour : black);
@@ -147,6 +149,7 @@ async function photograph(run) {
     second.position.copy(SECOND.at).add(sph(hal(i, 2), hal(i, 3)).multiplyScalar(LAMP.bulbR * Math.cbrt(hal(i, 5))));
     second.intensity = SECOND.lumens / (4 * Math.PI);
     if (run.lights.includes(fromSecond)) bounce(fromSecond, 2, lampC, SECOND.at.clone(), sph(hal(i, 2), hal(i, 3)), SECOND.lumens, i + 3);
+    room.pc.screen.localToWorld(fromScreen.position.set((hal(i, 2) - 0.5) * GLASS.w, (hal(i, 3) - 0.5) * GLASS.h, 0.3)); fromScreen.intensity = GLASS.cd;
     sun.position.copy(STREET.at).add(V((hal(i, 2) - 0.5) * 0.3, (hal(i, 3) - 0.5) * 0.15, 0));
     if (run.lights.includes(fromStreet)) {
       const a = throughWindow(i);

@@ -7,7 +7,7 @@ type Props = { profile: Profile; openContact(): void; openProjects(): void };
 export function Ribbon({ profile, openContact, openProjects }: Props) {
   return (
     <nav className="ribbon" aria-label="Quick links">
-      <a href={profile.resumeUrl} style={paper("torn-label")}>
+      <a href={profile.resumeUrl} target="_blank" rel="noopener" aria-label="Resume (opens in a new tab)" style={paper("torn-label")}>
         Resume
       </a>
       <a href="#projects" onClick={openProjects} style={paper("tape-sea")}>

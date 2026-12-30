@@ -64,9 +64,10 @@ const go = {
   smartcane: () => go.projects(),
   contact: (from) => (hands ? hands.take("letter", from) : open("contact", from)),
   about: (from) => (hands ? hands.take("about", from) : location.assign("/#about")),
-  resume: () => location.assign(profile.resumeUrl),
+  resume: () => window.open(profile.resumeUrl, "_blank", "noopener"),
   hello: (from) => hands?.take("hello", from),
-  drawings: () => {}, // set when the room is there
+  drawings: () => {}, // set when the room is there, like the next one
+  pc: () => {},
 };
 for (const b of document.querySelectorAll("[data-goes]")) b.onclick = (e) => {
   // links stay links: with a key held down, or before the room is there
@@ -112,21 +113,21 @@ dial.onclick = () => setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
 label();
 
 // ---------- the room
-const NAMES = { projects: "projects", cube: "projects", smartcane: "SmartCane", about: "about me", resume: "resume", contact: "contact", books: "books I've read", hello: "hello!" };
+const NAMES = { projects: "projects", cube: "projects", smartcane: "SmartCane", about: "about me", resume: "resume", contact: "contact", books: "books I've read", hello: "hello!", pc: "use my computer" };
 
 async function start() {
-  const [{ openRoom, loadPlates, Box3, Vector3, K, TABLE }, { createToys }, { createMoth }, { createReader }, { createTidy }, { createWall }, { createWalk, eyesAt }, { STOPS }] = await Promise.all([import("./live.js"), import("./toys.js"), import("./moth.js"), import("./book.js"), import("./tidy.js"), import("./wall.js"), import("./walk.js"), import("./panorama.js")]);
+  const [{ openRoom, loadPlates, Box3, Vector3, K, TABLE }, { createToys }, { createMoth }, { createReader }, { createTidy }, { createWall }, { createWalk, eyesAt }, { STOPS }, { createPC, FOLDERS, HIGH, WIDE }] = await Promise.all([import("./live.js"), import("./toys.js"), import("./moth.js"), import("./book.js"), import("./tidy.js"), import("./wall.js"), import("./walk.js"), import("./panorama.js"), import("./pc.js")]);
   const room = await openRoom(place, await loadPlates(platesOf("desk")), lights);
   // with reduced motion Percy does not come to you, so the words stay on the page and there is no card
   if (still) { room.set.remove(room.hello); room.loose.splice(room.loose.findIndex((l) => l.mesh === room.hello), 1); }
   const { cam } = room, canvas = room.renderer.domElement, rad = Math.PI / 180;
-  const toys = createToys(room), moth = createMoth(room.bug, Math.random, still), reader = createReader(room, pages, still), tidy = createTidy(toys), wall = createWall(room, still), walk = createWalk(still);
+  const toys = createToys(room), moth = createMoth(room.bug, Math.random, still), reader = createReader(room, pages, still), tidy = createTidy(toys), wall = createWall(room, still), walk = createWalk(still), pc = await createPC(room, still);
   const units = (v) => new Vector3(v.x / K, (v.y - TABLE) / K, v.z / K), world = ([x, y, z]) => [x * K, TABLE + y * K, z * K];
 
   // ---------- in your hands
   const panel = $("reader"), links = $("reader-links"), text = $("reader-text"), back = $("back"), next = $("next");
   let page = null, asked = null;
-  function follow(href) { if (href.startsWith("#")) reader.take(href.slice(1)); else location.assign(href); }
+  function follow(href) { if (href.startsWith("#")) reader.take(href.slice(1)); else if (href.endsWith(".pdf")) go.resume(); else location.assign(href); }
   function putBack() {
     if (!reader.what) return;
     reader.putBack();
@@ -147,6 +148,7 @@ async function start() {
   hands = {
     take(thing, from) {
       if (opened) close();
+      if (pc.on) leanBack(false);
       asked = from ?? null;
       if (thing === "hello") { remember(); tidy.robbed(helloCard); toys.lift(helloCard); }
       reader.take(thing, thing === "hello" ? Object.assign(() => toys.settle(helloCard), { home: helloCard.home }) : undefined);
@@ -170,7 +172,7 @@ async function start() {
     if (page !== reader.id) {
       page = reader.id;
       text.replaceChildren(...words(page));
-      links.replaceChildren(...reader.links().map((l) => el("a", { href: l.href, ariaLabel: l.text, onclick: (e) => { if (l.href.startsWith("#")) { e.preventDefault(); follow(l.href); } } })));
+      links.replaceChildren(...reader.links().map((l) => el("a", { href: l.href, ariaLabel: l.text, ...(l.href.endsWith(".pdf") && { target: "_blank", rel: "noopener" }), onclick: (e) => { if (l.href.startsWith("#")) { e.preventDefault(); follow(l.href); } } })));
       const active = document.activeElement;
       const one = page === "letter" || page === "hello";
       back.hidden = one || !reader.spread;
@@ -179,6 +181,68 @@ async function start() {
     }
     reader.links().forEach(({ box: b }, i) => Object.assign(links.children[i].style, { transform: `translate(${b.x}px, ${b.y}px)`, width: `${b.w}px`, height: `${b.h}px` }));
   }
+
+  // ---------- the old computer: you lean in, and the folders on its screen open
+  const desk = $("pc"), glass = $("screen"), folders = $("folders"), win = $("window"), inside = $("window-body"), sit = $("sit");
+  let openFolder = null, fromSeat = null;
+  /** A picture as this computer would show it. */
+  function pixels(src, alt, closer = 1, wide = 84, high = 84) {
+    const c = el("canvas", { width: wide, height: high, role: "img", ariaLabel: alt }), i = new Image(), g = c.getContext("2d");
+    i.onload = () => { const q = closer * Math.max(wide / i.width, high / i.height); g.drawImage(i, (wide - i.width * q) / 2, (high - i.height * q) / 2, i.width * q, i.height * q); };
+    i.src = src;
+    return c;
+  }
+  const part = (title, ...kids) => el("section", {}, ...(title ? [el("h3", { textContent: title })] : []), ...kids), line = (t) => el("p", { textContent: t });
+  const FILES = {
+    about: () => [
+      part("", pixels("/photos/portrait.webp", "Adelynn, drawn by hand"), ...profile.bio.map(line)),
+      ...scraps.filter((s) => s.content.type === "ticket").map(({ content: c }) => part(c.company, line(`${c.job}, ${c.team}`), line(c.dates))),
+      part("Research", line(profile.research.title), line(`${profile.research.where}, ${profile.research.dates}`)),
+    ],
+    projects: () => Object.values(projects).map((p, i) => part(p.title, i ? pixels("/real/smartcane-board.webp", "A hand holding a breadboard with a small microcontroller", 1.5) : pixels("/textures/puppet.webp", "A paper robot arm"), line(p.subtitle), ...p.text.map(line), line(`Made with ${p.stack}`), el("p", {}, link(p.link.url, p.link.label)))),
+  };
+  folders.append(...FOLDERS.map(({ id, name, x, y, w, h }) => {
+    const b = id === "resume" ? Object.assign(link(profile.resumeUrl, name), { target: "_blank", rel: "noopener", ariaLabel: "resume (opens in a new tab)" }) : el("button", { type: "button", textContent: name });
+    b.dataset.folder = id;
+    b.style.cssText = `left:${(x / WIDE) * 100}%;top:${(y / HIGH) * 100}%;width:${(w / WIDE) * 100}%;height:${(h / HIGH) * 100}%`;
+    if (id === "drawings") b.onclick = () => { leanBack(false); walkTo(1); };
+    else if (id !== "resume") b.onclick = () => openWindow(id, name, b);
+    return el("li", {}, b);
+  }));
+  function openWindow(id, name, from) {
+    openFolder = from;
+    $("window-title").textContent = name;
+    inside.replaceChildren(...FILES[id]());
+    inside.scrollTop = 0;
+    win.hidden = false;
+    folders.inert = true;
+    $("shut").focus({ preventScroll: true });
+  }
+  function shut() { if (win.hidden) return; win.hidden = true; folders.inert = false; openFolder?.focus({ preventScroll: true }); }
+  function leanIn(from) {
+    if (pc.on || walk.goal || walk.moving || reader.what) return;
+    if (opened) close();
+    fromSeat = from ?? sit;
+    remember();
+    pc.lean(true);
+    desk.hidden = false;
+    document.body.classList.add("seated");
+    folders.querySelector("button").focus({ preventScroll: true });
+  }
+  function leanBack(focus = true) {
+    if (!pc.on) return;
+    shut();
+    pc.lean(false);
+    desk.hidden = true;
+    document.body.classList.remove("seated");
+    if (focus) fromSeat.focus({ preventScroll: true });
+  }
+  go.pc = leanIn;
+  sit.hidden = false;
+  sit.onclick = () => leanIn(sit);
+  $("shut").onclick = shut;
+  $("stand").onclick = () => leanBack();
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && pc.on) { e.stopImmediatePropagation(); if (win.hidden) leanBack(); else shut(); } });
 
   // ---------- walking to the drawings, and taking one down
   const area = $("wall"), sheets = $("sheets"), [ways, inHand] = area.querySelectorAll("nav"), cornerButton = $("corner");
@@ -189,7 +253,7 @@ async function start() {
     if (n < 0 || n >= STOPS.length || (n === walk.goal && !walk.moving)) return;
     if (opened) close();
     if (n) await others;
-    if (reader.what) return;
+    if (reader.what || pc.on) return;
     putUp(false);
     const was = walk.goal;
     walk.go(n);
@@ -223,7 +287,7 @@ async function start() {
   $("another").onclick = () => take(order(wall.held, 1));
   $("to-wall").hidden = false;
   addEventListener("keydown", (e) => {
-    if (reader.what || opened || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (reader.what || opened || pc.on || e.metaKey || e.ctrlKey || e.altKey) return;
     if (wall.held !== null) { if (e.key === "Escape") putUp(); if (e.key === "ArrowRight") take(order(wall.held, 1)); if (e.key === "ArrowLeft") take(order(wall.held, -1)); return; }
     if (e.key === "ArrowUp") walkTo(walk.goal + 1);
     if (e.key === "ArrowDown") walkTo(walk.goal - 1);
@@ -233,7 +297,7 @@ async function start() {
   let quiet = 0;
   addEventListener("wheel", (e) => {
     const now = e.timeStamp, calm = now - quiet > 350;
-    if (reader.what || opened || wall.held !== null || press) return;
+    if (reader.what || opened || pc.on || wall.held !== null || press) return;
     if (walk.moving || !calm) { quiet = now; return; }
     if (Math.abs(e.deltaY) > 8) { quiet = now; walkTo(walk.goal + Math.sign(e.deltaY)); }
   }, { passive: true });
@@ -264,6 +328,7 @@ async function start() {
     if (e.button) return;
     track(e);
     if (opened) return close();
+    if (pc.on) { if (pc.settled) leanBack(); return; }
     if (wall.held !== null) { if (wall.settled) putUp(); return; }
     if (reader.what) {
       const ray = room.ray(mouse.x, mouse.y);
@@ -324,6 +389,7 @@ async function start() {
     if (reader.what) { wantYaw = 0; wantPitch = -9; }
     // away from the desk you look around less, and while you walk hardly at all
     if (walk.goal || walk.place) { const some = walk.moving ? 0.25 : wall.held !== null ? 0 : 1; if (!holding || walk.moving || !some) { wantYaw = x * 13 * some; wantPitch = y * 6 * some; } }
+    if (pc.on) { wantYaw = -13; wantPitch = -9; }
     if (opened) { wantYaw = Math.min(right, still ? 0 : 13); wantPitch = -9; }
     const k = still ? 1 : 1 - Math.exp(-dt * 3.2);
     yaw += (wantYaw - yaw) * k;
@@ -332,12 +398,14 @@ async function start() {
     cam.position.set(...eyes.at);
     cam.rotation.set((pitch + eyes.pitch + 9 * (1 - away)) * rad, -(yaw + eyes.yaw) * rad, 0);
     cam.updateMatrixWorld(true);
+    pc.look();
   }
   /** Lays the invisible buttons over the switch and the card. */
   const corner = new Vector3();
-  const paper = new Box3();
+  const paper = new Box3(), seat = new Box3().setFromObject(room.pc.group);
   function overlay() {
     lay(dial, room.boxes.dial);
+    lay(sit, seat);
     if (still) return;
     lay(cardButton, paper.setFromObject(helloCard.mesh));
     const says = tidy.greeting ? "Take the card from Percy" : "Hello card";
@@ -365,13 +433,15 @@ async function start() {
   function frame(dt) {
     t += dt;
     walk.step(dt);
-    look(dt);
     room.walk(walk.place);
+    pc.step(dt, hot === "pc");
+    look(dt);
+    if (pc.on) { const b = pc.box(); glass.style.cssText = `transform:translate(${b.x}px,${b.y}px);width:${b.w}px;height:${b.h}px;--px:${b.w / WIDE}px;visibility:${pc.settled ? "visible" : "hidden"}`; }
     room.setSecond(walk.light);
     const held = toys.held, reading = Boolean(reader.what);
-    const taken = wall.held !== null, under = opened || reading || taken || walk.moving || !mouse.in || press ? null : room.under(mouse.x, mouse.y);
+    const taken = wall.held !== null, under = opened || reading || taken || pc.near || walk.moving || !mouse.in || press ? null : room.under(mouse.x, mouse.y);
     if (under?.name === "drawing" && walk.goal) wall.fetch(under.paper);
-    hot = opened || reading || taken ? null : (focused ?? sheet ?? (under?.name === "drawing" ? under.paper : under?.name) ?? null);
+    hot = opened || reading || taken || pc.on ? null : (focused ?? sheet ?? (under?.name === "drawing" ? under.paper : under?.name) ?? null);
     const loose = under?.loose;
     if (!press?.held) { if (under && under.name !== "percy" && !holding) { wantYaw = yaw; wantPitch = pitch; } holding = Boolean(under) && under.name !== "percy"; } else holding = false;
     if (press?.name === "dial") holding = true;
@@ -393,7 +463,7 @@ async function start() {
     else if (!walk.moving) cover();
 
     // ---------- Percy
-    const eye = room.eyeAt().toArray(), busy = reading || Boolean(opened);
+    const eye = room.eyeAt().toArray(), busy = reading || Boolean(opened) || pc.on;
     const arm = still ? null : tidy.step(dt, { awake: !life.on && state.wake > 0.9, asleep: life.on && state.wake < 0.05, still: busy || Boolean(held), tip: units(room.tip()).toArray(), frozen: life.on && state.open > 0.3 });
     toys.ghost = tidy.busy;
     if (tidy.greeting && (busy || held || walk.goal)) tidy.hurry();
@@ -427,7 +497,7 @@ async function start() {
   }
 
   // tests move time themselves
-  if (query.has("test")) window.room = Object.defineProperties({ ...room, frame, toys, moth, life, reader, tidy, wall, walk }, { state: { get: () => state }, yaw: { get: () => yaw }, hot: { get: () => hot }, head: { get: () => head }, mode: { get: () => mode, set: setMode } });
+  if (query.has("test")) window.room = Object.defineProperties({ ...room, frame, toys, moth, life, reader, tidy, wall, walk, pc }, { state: { get: () => state }, yaw: { get: () => yaw }, hot: { get: () => hot }, head: { get: () => head }, mode: { get: () => mode, set: setMode } });
   frame(1 / 60);
   frame(1 / 60);
   place.classList.add("ready");
@@ -445,8 +515,8 @@ async function start() {
   canvas.addEventListener("webglcontextlost", () => { room.renderer.setAnimationLoop(null); putBack(); hands = null; sorry(); });
 }
 function sorry() {
-  document.body.classList.remove("handed");
-  $("take-card").hidden = true;
+  document.body.classList.remove("handed", "seated");
+  $("take-card").hidden = $("sit").hidden = $("pc").hidden = true;
   place.classList.remove("ready");
   document.documentElement.dataset.room = "failed";
   hint.className = "said";

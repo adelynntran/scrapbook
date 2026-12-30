@@ -1,6 +1,6 @@
 // Picking things up, throwing them, and putting them back. Everything here is measured in the set's units of 8.5 cm.
 import { Body, Box, Cylinder, Plane, Quaternion, Sphere, Vec3, World } from "cannon-es";
-import { DESK, HELLO, K, LAMP_AT, TABLE } from "./scene.js";
+import { DESK, HELLO, K, LAMP_AT, PC_AT, TABLE } from "./scene.js";
 
 const STEP = 1 / 120, G = 62; // a little slower than real, so that things feel like they have some weight
 const HOLD = 1.35; // how high things are carried over the table
@@ -32,6 +32,8 @@ export function createToys(room) {
   fixed(new Cylinder(0.12, 0.12, 3.6, 8), LAMP_AT.x, 1.8, LAMP_AT.z);
   fixed(new Sphere(0.95), LAMP_AT.x + 1.8 * Math.cos(LAMP_AT.turn), 3.6, LAMP_AT.z - 1.8 * Math.sin(LAMP_AT.turn)); // its shade
   block(2.55, 1.58, 1.65, -0.75, 0.79, -2.35); // four of the books
+  block(3.1, PC_AT.top, 2.5, PC_AT.x, PC_AT.top / 2, PC_AT.z).quaternion.setFromEuler(0, PC_AT.turn, 0); // the computer
+  block(0.6, 0.3, 0.95, PC_AT.x + 2.19, 0.15, PC_AT.z + 1.57); // its mouse
   block(1.75, 0.3, 1, 4.75, 0.15, 0.35).quaternion.setFromEuler(0, -0.35, 0); // the breadboard
   fixed(new Cylinder(0.54, 0.54, 0.2, 16), 0.6, 0.1, -0.35); // the lid with screws
   fixed(new Cylinder(0.8, 0.8, 0.38, 16), 5.75, 0.19, -2.15); // cable
@@ -39,21 +41,20 @@ export function createToys(room) {
   world.addBody(skull);
 
   const shapeOf = {
-    ball: (b) => b.addShape(new Sphere(0.3)),
     mug: (b) => { b.addShape(new Cylinder(0.46, 0.46, 1.04, 14)); b.addShape(new Box(new Vec3(0.14, 0.3, 0.07)), new Vec3(0.62, 0.02, 0)); },
     cone: (b) => { b.addShape(new Box(new Vec3(0.8, 0.065, 0.8)), new Vec3(0, -0.795, 0)); b.addShape(new Cylinder(0.14, 0.6, 1.56, 12), new Vec3(0, 0.05, 0)); },
   };
   const toys = room.loose.map(({ name, mesh, shape, mass }) => {
-    const body = new Body({ mass, linearDamping: 0.05, angularDamping: name === "marble" ? 0.25 : 0.18, sleepSpeedLimit: 0.35, sleepTimeLimit: 0.4 });
+    const body = new Body({ mass, linearDamping: 0.05, angularDamping: 0.18, sleepSpeedLimit: 0.35, sleepTimeLimit: 0.4 });
     if (typeof shape === "string") shapeOf[shape](body);
     else body.addShape(new Box(new Vec3(...shape)));
     body.position.copy(mesh.position);
     body.quaternion.copy(mesh.quaternion);
     world.addBody(body);
     body.sleep();
-    return { name, mesh, body, tall: typeof shape === "string" ? { ball: 0.3, mug: 0.52, cone: 0.86 }[shape] : shape[1], hang: name === "Project Hail Mary" ? 0.3 : Math.max(0, (typeof shape === "string" ? { ball: 0.3, mug: 0.52, cone: 0.86 }[shape] : shape[1]) - 0.4), sheet: name === "hello", home: { p: body.position.clone(), q: body.quaternion.clone(), yaw: 0 }, odd: false, idle: 0,
+    return { name, mesh, body, tall: typeof shape === "string" ? { mug: 0.52, cone: 0.86 }[shape] : shape[1], hang: name === "Project Hail Mary" ? 0.3 : Math.max(0, (typeof shape === "string" ? { mug: 0.52, cone: 0.86 }[shape] : shape[1]) - 0.4), sheet: name === "hello", home: { p: body.position.clone(), q: body.quaternion.clone(), yaw: 0 }, odd: false, idle: 0,
       /** Half of what Percy's fingers close on, and whether it matters from which side. */
-      thin: Array.isArray(shape) ? Math.min(0.46, shape[2]) : { ball: 0.3, mug: 0.45, cone: 0.3 }[shape], flat: Array.isArray(shape) && shape[0] !== shape[2],
+      thin: Array.isArray(shape) ? Math.min(0.46, shape[2]) : { mug: 0.45, cone: 0.3 }[shape], flat: Array.isArray(shape) && shape[0] !== shape[2],
       /** The direction of its thin side, seen from above, in degrees. */
       yaw() { const v = body.quaternion.vmult(new Vec3(0, 0, 1)); return Math.hypot(v.x, v.z) < 0.3 ? 0 : (Math.atan2(-v.z, v.x) * 180) / Math.PI; } };
   });

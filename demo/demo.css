@@ -1,5 +1,6 @@
 @font-face { font-family: "Felt Pen"; src: url("./fonts/felt-pen.woff2"); font-display: swap; }
 @font-face { font-family: Pen; src: url("./fonts/pen.woff2"); font-display: swap; }
+@font-face { font-family: DotGothic16; src: url("./fonts/dotgothic16.woff2"); font-display: swap; }
 /* Words are on the same torn paper and tape as in the scrapbook. */
 :root { font: 21px/1.3 "Felt Pen", cursive; color: #f4efe4; background: #0b0a0c; }
 * { box-sizing: border-box; }
@@ -37,9 +38,10 @@ nav > :nth-child(4) { rotate: 2.4deg; margin-top: 7px; }
 .ticket { margin-left: 12px; padding: 17px 30px 18px 34px; rotate: -1.6deg; --sheet: url("/real/ticket-cream.webp"); --out: -11.6% -5.2%; }
 
 /* These lie over things in the room or in your hands. The mouse uses the things themselves. */
-#dial, #take-card, #reader-links a, #sheets button { position: fixed; left: 0; top: 0; pointer-events: none; border-radius: 6px; }
+#dial, #take-card, #sit, #reader-links a, #sheets button { position: fixed; left: 0; top: 0; pointer-events: none; border-radius: 6px; }
 #dial:not(:focus-visible) { outline: none; }
-#reader nav, #wall nav { position: fixed; left: 0; right: 0; bottom: 14px; justify-content: center; padding: 0; gap: 22px; animation: rise 0.35s 0.35s both; }
+#sit { color: transparent; font-size: 1px; overflow: hidden; }
+#reader nav, #wall nav, #pc nav { position: fixed; left: 0; right: 0; bottom: 14px; justify-content: center; padding: 0; gap: 22px; animation: rise 0.35s 0.35s both; }
 #sheets { list-style: none; margin: 0; padding: 0; }
 #sheets button:focus-visible { outline-offset: 0; }
 #wall nav[hidden] { display: none; }
@@ -47,7 +49,29 @@ nav > :nth-child(4) { rotate: 2.4deg; margin-top: 7px; }
 #reader-links a:focus-visible { outline-color: #7c1a1e; }
 @keyframes rise { from { translate: 0 60px; } }
 [hidden] { display: none; }
-.reading main, .away main, .reading #wall { visibility: hidden; }
+.reading main, .away main, .reading #wall, .seated main, .seated #dial { visibility: hidden; }
+
+/* The screen of the old computer. --px is one of its 400 pixels, and everything on it is measured in those. */
+#screen { position: fixed; left: 0; top: 0; font: calc(12 * var(--px))/1.36 DotGothic16, monospace; color: #1b1d28; }
+#folders { list-style: none; margin: 0; padding: 0; }
+#folders > li > * { position: absolute; border-radius: calc(3 * var(--px)); color: transparent; font-size: 1px; overflow: hidden; }
+#folders > li > :hover { background: rgb(236 226 200 / 0.24); }
+#folders > li > :focus-visible, #shut:focus-visible { outline: calc(1.5 * var(--px)) solid #ece2c8; outline-offset: 0; }
+#window { position: absolute; inset: calc(30 * var(--px)) calc(16 * var(--px)) calc(14 * var(--px)) calc(40 * var(--px)); display: flex; flex-direction: column; background: #ece2c8; border: calc(1.5 * var(--px)) solid #1b1d28; box-shadow: calc(4 * var(--px)) calc(4 * var(--px)) 0 rgb(15 18 28 / 0.7); }
+#window[hidden] { display: none; }
+#window header { display: flex; align-items: center; justify-content: space-between; padding: calc(2 * var(--px)) calc(3 * var(--px)) calc(2 * var(--px)) calc(8 * var(--px)); color: #ece2c8; background: #7c1a1e; border-bottom: calc(1.5 * var(--px)) solid #1b1d28; }
+#window h2 { margin: 0; font: inherit; font-size: calc(14 * var(--px)); }
+#shut { position: relative; width: max(26px, calc(16 * var(--px))); aspect-ratio: 1; background: #ece2c8; border: calc(1.5 * var(--px)) solid #1b1d28; }
+#shut::before, #shut::after { content: ""; position: absolute; inset: 44% 14%; background: #1b1d28; rotate: 45deg; }
+#shut::after { rotate: -45deg; }
+#window-body { flex: 1; min-height: 0; overflow: auto; padding: calc(8 * var(--px)) calc(12 * var(--px)) calc(12 * var(--px)); scrollbar-color: #7c1a1e #d4c8aa; }
+#window-body:focus-visible { outline: calc(1.5 * var(--px)) solid #7c1a1e; outline-offset: calc(-2 * var(--px)); }
+#window-body :is(h3, p) { margin: 0 0 calc(6 * var(--px)); font: inherit; }
+#window-body h3 { font-size: calc(16 * var(--px)); line-height: 1.15; color: #7c1a1e; }
+#window-body section { display: flow-root; }
+#window-body section + section { margin-top: calc(10 * var(--px)); padding-top: calc(10 * var(--px)); border-top: calc(1 * var(--px)) dashed #1b1d28; }
+#window-body canvas { float: right; width: calc(96 * var(--px)); margin: 0 0 calc(4 * var(--px)) calc(10 * var(--px)); border: calc(1.5 * var(--px)) solid #1b1d28; image-rendering: pixelated; }
+#window-body a { color: #7c1a1e; text-underline-offset: 3px; }
 
 #hint { position: fixed; left: 0; top: 0; z-index: 1; padding: 4px 16px 6px; color: #221f25; font: 27px/1 Pen, cursive; --sheet: url("/real/torn-label.webp"); --out: -19% -5.3%; pointer-events: none; white-space: nowrap; }
 #hint:empty { display: none; }
@@ -68,4 +92,4 @@ nav > :nth-child(4) { rotate: 2.4deg; margin-top: 7px; }
 .card-open nav { visibility: hidden; }
 @media (max-width: 1480px) { nav { gap: 7px; } nav > * { font-size: 23px; } .tape { padding: 11px 18px 12px; } .ticket { margin-left: 5px; padding: 15px 24px 16px 28px; } }
 @media (max-width: 1180px) { main nav { flex-wrap: wrap; justify-content: flex-end; max-width: 520px; row-gap: 14px; } .note { width: 350px; padding: 15px 16px 17px 26px; } h1 { font-size: 18px; } .note p { font-size: 16.5px; } nav { gap: 6px; } nav > * { font-size: 21px; } .tape { padding: 10px 15px 11px; } .ticket { padding: 14px 20px 15px 24px; margin-left: 4px; } }
-@media (prefers-reduced-motion: reduce) { #room, nav > * { transition: none; } #card, #reader nav, #wall nav { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #room, nav > * { transition: none; } #card, #reader nav, #wall nav, #pc nav { animation: none; } }

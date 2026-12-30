@@ -14,9 +14,11 @@ export const EYES = V(...STOPS[0].at), EXPOSURE = 0.033;
 /** The set is measured in units of 8.5 cm, from the middle of the table top. */
 export const K = 0.085, TABLE = 0.74;
 /** The desk top in those units, and where the lamp stands on it. */
-export const DESK = { w: 1.4 / K, d: 0.6 / K }, LETTER = { x: -5.5, z: 0.1, turn: 0.26 },
+export const DESK = { w: 1.4 / K, d: 0.6 / K }, LETTER = { x: -6.85, z: 0.55, turn: 0.12 },
   /** The card that Percy hands you, and where it lies afterwards. grip: how far above its middle Percy holds it. */
-  HELLO = { w: 3.05, h: 2.1, x: -5.6, z: 2.36, turn: 0.1, grip: 0.94 }, LAMP_AT = { x: -5, z: -2.3, turn: -0.55, tilt: 0.19, button: 0.75 };
+  HELLO = { w: 3.05, h: 2.1, x: -4.85, z: 2.36, turn: 0.05, grip: 0.94 }, LAMP_AT = { x: -3.55, z: -2.3, turn: -0.95, tilt: 0.19, button: 0.75 },
+  /** The old computer, how big its screen is, and how much light comes out of it. */
+  PC_AT = { x: -6.45, z: -1.9, turn: 0.24, top: 3.2 }, GLASS = { w: 2.3, h: 1.725, cd: 2.3, colour: [0.72, 1.02, 1.12] };
 export const toWorld = (x, y, z) => V(x * K, TABLE + y * K, z * K);
 
 // ---------- light bookkeeping. Point lights with a negative distance are soft patches that shine one way
@@ -296,7 +298,7 @@ export async function build(live) {
     add(new RB(2.4, 0.07, 1.6, 2, 0.03), M("#fff", { map: env, roughness: 0.92 }), [0, 0.035, 0], E);
     add(new T.CylinderGeometry(0.26, 0.3, 0.06, 28), M("#7c1a1e", { roughness: 0.28, clearcoat: 0.6 }), [0, 0.09, 0.1], E);
     sheet(0.74, 0.74, seal, [0, 0.128, 0.1], E, [down, 0, 0.2], { roughness: 0.3, clearcoat: 0.6 });
-    tag("contact", 1.5, [0.15, 0.02, 1.2], [down, 0, -0.08], E);
+    tag("contact", 1.5, [-0.3, 0.02, 1.18], [down, 0, -0.08], E);
   }
   /** A screw that lies on its side. */
   const screw = (g, m) => { const q = group([0, 0, 0], g); q.rotation.z = 1.35; add(new T.CylinderGeometry(0.095, 0.07, 0.06, 6), m, [0, 0.13, 0], q); add(new T.CylinderGeometry(0.035, 0.03, 0.26, 8), m, [0, 0, 0], q); };
@@ -325,8 +327,8 @@ export async function build(live) {
     });
   })();
   // one cable from the switch to the lamp, and the lamp's own over the back of the desk
-  tube([[6.7, 0.07, 1.4], [7.6, 0.06, 1.05], [7.85, 0.06, -0.6], [7.8, 0.06, -2.6], [6.9, 0.06, -3.25], [3.5, 0.06, -3.32], [0.5, 0.06, -3.38], [-2.2, 0.06, -3.36], [-3.6, 0.06, -3.3], [-4.3, 0.12, -3.0]], 0.045, rubber, set, 160);
-  tube([[-5.5, 0.12, -3.1], [-5.65, 0.06, -3.35], [-5.72, 0.03, -3.52], [-5.75, -0.35, -3.66], [-5.8, -4, -3.75], [-6, FLOOR + 0.1, -4.4], [-6.9, FLOOR + 0.06, -6.8]], 0.045, rubber, set, 120);
+  tube([[6.7, 0.07, 1.4], [7.6, 0.06, 1.05], [7.85, 0.06, -0.6], [7.8, 0.06, -2.6], [6.9, 0.06, -3.25], [3.5, 0.06, -3.32], [0.5, 0.06, -3.38], [-1.6, 0.06, -3.36], [-2.5, 0.06, -3.3], [-3.0, 0.12, -3.0]], 0.045, rubber, set, 160);
+  tube([[-4.0, 0.12, -3.1], [-4.1, 0.06, -3.35], [-4.15, 0.03, -3.52], [-4.2, -0.35, -3.66], [-4.3, -4, -3.75], [-4.7, FLOOR + 0.1, -4.4], [-6.3, FLOOR + 0.06, -6.8]], 0.045, rubber, set, 120);
   tag("projects", 1.9, [1.55, 0.004, 2.72], [down, 0, 0.06], group([0, 0, 0], set, 0, "projects"));
   { // SmartCane: a white cane with a camera, leaning against the wall
     const a = V(12.2, FLOOR + 0.04, -4.8), b = V(11.2, 6.6, -8.15), g = group(a.toArray(), set, 0, "smartcane"), L = b.distanceTo(a);
@@ -451,8 +453,8 @@ export async function build(live) {
   thing("cube", [1.2, 0.47, 1.45], [0, 0.5, 0], [0.46, 0.46, 0.46], 0.2, (g) => add(new RB(0.92, 0.92, 0.92, 4, 0.08), painted({ paint: "#b02a2c", under: "#c49b6c", wear: edges(0.1, 0.95), rough: 0.36, dirt: 0.25, f: 7, size: 256 }), [0, 0, 0], g));
   thing("cone", [6.6, 0.86, -0.3], [0, 0.4, 0], "cone", 0.15, (g) => { const m = painted({ paint: "#b8402a", under: "#5e2f1e", wear: ends(0.05, 0.6), rough: 0.55, dirt: 0.5, size: 256, art: (c, w, h) => { c.fillStyle = "#e4dac6"; c.fillRect(0, h * 0.3, w, h * 0.17); c.fillRect(0, h * 0.62, w, h * 0.14); } }); lathe([[0.62, -0.72], [0.6, -0.7], [0.16, 0.76], [0.12, 0.84], [0, 0.84]], m, [0, 0, 0], g); lathe([[0.1, 0.8], [0.52, -0.7]], M("#5e2f1e", { side: 2 }), [0, 0, 0], g); add(new RB(1.6, 0.13, 1.6, 3, 0.05), m, [0, -0.795, 0], g); });
   thing("mug", [7.35, 0.53, -1.75], [0, -0.5, 0], "mug", 0.3, (g) => { lathe([[0, -0.52], [0.4, -0.52], [0.46, -0.46], [0.47, 0.48], [0.45, 0.52], [0.41, 0.48], [0.39, -0.4], [0, -0.4]], blue, [0, 0, 0], g); add(new T.TorusGeometry(0.27, 0.065, 12, 28), blue, [0.52, 0.02, 0], g); });
-  thing("tape", [-2.95, 0.21, -1.7], [0, 0.4, 0], [0.5, 0.2, 0.5], 0.08, (g) => lathe([[0.36, -0.2], [0.58, -0.2], [0.6, -0.17], [0.6, 0.17], [0.58, 0.2], [0.36, 0.2], [0.34, 0.17], [0.34, -0.17], [0.36, -0.2]], painted({ paint: "#8f2327", rough: 0.35, dirt: 0.1, size: 256 }), [0, 0, 0], g));
-  thing("pencil", [-2.75, 0.085, 3.25], [0, 0.07, 0], [0.95, 0.07, 0.07], 0.03, (g) => { add(new T.CylinderGeometry(0.075, 0.075, 1.6, 6), M("#c39a45", { roughness: 0.4 }), [0.05, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.075, 0.24, 12), M("#d2b483"), [-0.87, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.028, 0.09, 8), rubber, [-0.95, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.CylinderGeometry(0.078, 0.078, 0.16, 12), M("#b9807a"), [0.92, 0, 0], g, [0, 0, Math.PI / 2]); });
+  thing("tape", [PC_AT.x + 0.5, PC_AT.top + 0.21, PC_AT.z + 0.75], [0, 0.4, 0], [0.5, 0.2, 0.5], 0.08, (g) => lathe([[0.36, -0.2], [0.58, -0.2], [0.6, -0.17], [0.6, 0.17], [0.58, 0.2], [0.36, 0.2], [0.34, 0.17], [0.34, -0.17], [0.36, -0.2]], painted({ paint: "#8f2327", rough: 0.35, dirt: 0.1, size: 256 }), [0, 0, 0], g));
+  thing("pencil", [-1.7, 0.085, 3.25], [0, 0.07, 0], [0.95, 0.07, 0.07], 0.03, (g) => { add(new T.CylinderGeometry(0.075, 0.075, 1.6, 6), M("#c39a45", { roughness: 0.4 }), [0.05, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.075, 0.24, 12), M("#d2b483"), [-0.87, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.028, 0.09, 8), rubber, [-0.95, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.CylinderGeometry(0.078, 0.078, 0.16, 12), M("#b9807a"), [0.92, 0, 0], g, [0, 0, Math.PI / 2]); });
   thing("screwdriver", [4.85, 0.175, 3.1], [0, 0.14, 0], [0.98, 0.17, 0.17], 0.08, (g) => {
     lathe([[0, -0.75], [0.11, -0.75], [0.17, -0.66], [0.17, -0.1], [0.12, 0.02], [0.14, 0.1], [0, 0.12]], M("#c39a45", { roughness: 0.25, clearcoat: 1 }), [0.23, 0, 0], g, [0, 0, Math.PI / 2]);
     add(new T.CylinderGeometry(0.045, 0.045, 1.0, 12), steel, [-0.37, 0, 0], g, [0, 0, Math.PI / 2]); add(new RB(0.2, 0.02, 0.1, 1, 0.006), steel, [-0.88, 0, 0], g); });
@@ -469,8 +471,33 @@ export async function build(live) {
     const geo = new T.PlaneGeometry(HELLO.w, HELLO.h, 14, 6), a = geo.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, 0.05 * (a.getX(i) / 1.5) ** 2 - 0.02); geo.computeVertexNormals();
     add(geo, M("#fff", { map, side: 2, roughness: 0.92, alphaTest: 0.5 }), [0, 0, 0], g);
   });
-  // a marble that looks like the moon. It rolls, of course
-  thing("marble", [-0.1, 0.31, 2.95], [0.4, 0, 0.3], "ball", 0.12, (g) => add(new T.SphereGeometry(0.3, 40, 28), painted({ paint: "#ded5c2", under: "#8f8a88", wear: () => 0.42, rough: 0.12, dirt: 0.5, f: 5, size: 256, m: { clearcoat: 1, clearcoatRoughness: 0.03 } }), [0, 0, 0], g));
+
+  // ---------- an old computer in one piece, gone yellow. You can lean in and use it, so it is drawn live, and what is on the screen comes from pc.js
+  const pc = whole(() => {
+    const C = group([PC_AT.x, 0, PC_AT.z], set, PC_AT.turn, "pc"), { w, h } = GLASS, MID = 2.02;
+    const shell = painted({ paint: "#cfb27a", under: "#8f7a4e", wear: edges(0.02, 0.25), mott: 0.16, rough: 0.52, dirt: 0.4, f: 9, bump: 0.8 }), dark = M("#17151a", { roughness: 0.6 });
+    add(new RB(2.3, 0.24, 1.9, 3, 0.06), painted({ paint: "#a98f60", rough: 0.6, size: 256 }), [0, 0.12, 0], C);
+    add(new RB(3.1, PC_AT.top - 0.2, 1.25, 4, 0.12), shell, [0, PC_AT.top / 2 + 0.1, 0.65], C);
+    const tail = new T.BoxGeometry(2.96, 2.8, 1.35), a = tail.attributes.position; // it gets narrower towards the back, where the tube is
+    for (let i = 0; i < a.count; i++) if (a.getZ(i) < 0) a.setXY(i, a.getX(i) * 0.66, a.getY(i) * 0.7 - 0.12);
+    tail.computeVertexNormals(); add(tail, shell, [0, 1.66, -0.62], C);
+    for (let i = 0; i < 7; i++) add(new RB(1.5, 0.03, 0.05, 1, 0.01), dark, [0, PC_AT.top + 0.002, 0.16 + i * 0.09 - 0.05], C); // the warm air goes out here
+    // the front: a sheet of plastic with a hole that slopes in towards the glass
+    const round = (sh, W2, H2, q, y = 0) => { const x = W2 / 2, t = H2 / 2; sh.moveTo(-x + q, y - t); sh.lineTo(x - q, y - t); sh.quadraticCurveTo(x, y - t, x, y - t + q); sh.lineTo(x, y + t - q); sh.quadraticCurveTo(x, y + t, x - q, y + t); sh.lineTo(-x + q, y + t); sh.quadraticCurveTo(-x, y + t, -x, y + t - q); sh.lineTo(-x, y - t + q); sh.quadraticCurveTo(-x, y - t, -x + q, y - t); return sh; };
+    const face = round(new T.Shape(), 2.98, 2.88, 0.1), top = MID - PC_AT.top / 2 - 0.1; face.holes.push(round(new T.Path(), w + 0.2, h + 0.2, 0.16, top));
+    const front = group([0, PC_AT.top / 2 + 0.1, 1.27], C); add(new T.ExtrudeGeometry(face, { depth: 0.08, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.09, bevelSegments: 14, curveSegments: 10 }), flat(shell, 3.2, 3), [0, 0, 0.02], front);
+    add(new T.PlaneGeometry(w + 0.36, h + 0.36), dark, [0, top, 0.012], front);
+    const glass = new T.PlaneGeometry(w, h, 24, 18), g = glass.attributes.position; for (let i = 0; i < g.count; i++) g.setZ(i, 0.05 * (1 - (g.getX(i) / w * 2) ** 2) * (1 - (g.getY(i) / h * 2) ** 2)); glass.computeVertexNormals();
+    const screen = add(glass, new T.MeshBasicMaterial({ color: "#40545b" }), [0, top, 0.03], front); screen.castShadow = false; screen.name = "screen";
+    // under the glass: a slot with a red disk that nobody took out, two knobs, a green light
+    add(new RB(1.02, 0.1, 0.05, 2, 0.02), dark, [0.78, -1.16, 0.185], front); add(new RB(0.86, 0.045, 0.3, 2, 0.012), M("#96252a", { roughness: 0.45 }), [0.78, -1.155, 0.23], front); add(new RB(0.3, 0.047, 0.1, 1, 0.01), steel, [0.78, -1.155, 0.335], front);
+    for (const x of [-1.2, -0.92]) { lathe([[0, 0], [0.095, 0], [0.09, 0.07], [0.075, 0.085], [0, 0.085]], iron, [x, -1.16, 0.19], front, [Math.PI / 2, 0, 0], 24); }
+    const led = add(new T.SphereGeometry(0.032, 12, 8), new T.MeshBasicMaterial({ color: new T.Color(0.5, 1, 0.45).multiplyScalar(26) }), [-0.62, -1.16, 0.19], front); led.castShadow = false;
+    // its mouse
+    const m = group([1.75, 0, 2.05], C, -0.3); add(new RB(0.62, 0.3, 0.98, 5, 0.13), shell, [0, 0.15, 0], m); add(new RB(0.5, 0.02, 0.012, 1, 0.004), dark, [0, 0.296, -0.12], m); add(new RB(0.012, 0.02, 0.3, 1, 0.004), dark, [0, 0.296, -0.28], m);
+    tube([[1.6, 0.08, 1.58], [1.45, 0.05, 1.1], [1.75, 0.05, 0.4], [1.55, 0.05, -0.5], [0.9, 0.3, -1.1]], 0.03, rubber, C, 50);
+    return { group: C, screen, solid: C };
+  });
 
   // ---------- the moth from the scrapbook. Two wings that can flap
   const bug = whole(() => {
@@ -483,6 +510,6 @@ export async function build(live) {
   });
 
   s.updateMatrixWorld(true);
-  const moving = [j0, ...loose.map((l) => l.mesh), bug.mesh, journal.group, knob3];
-  return { scene: s, set, papers, hello, percy: P, loose, bug, journal, knob: knob3, lampHead: head, moving, outside: [], shelfY, BULB, AXIS, HALF: Math.atan(RIM / DROP), DROP: DROP * K, WIN, GZ: Z1, RAIL };
+  const moving = [j0, ...loose.map((l) => l.mesh), bug.mesh, journal.group, knob3, pc.group];
+  return { scene: s, set, papers, hello, percy: P, loose, bug, journal, pc, knob: knob3, lampHead: head, moving, outside: [], shelfY, BULB, AXIS, HALF: Math.atan(RIM / DROP), DROP: DROP * K, WIN, GZ: Z1, RAIL };
 }

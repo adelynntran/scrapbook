@@ -48,7 +48,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; background: r
   pointer-events: none;
   background: url("/real/page-930.webp") 0 0 / 100% 100%;
 }
-.spread[data-spread="about"]::before { background-image: url("/real/page-1500.webp"); }
+.spread[data-spread="about"]::before { background-image: url("/real/page-1680.webp"); }
 .spread[data-spread="projects"]::before { background-image: url("/real/page-1300.webp"); }
 
 /* ---------- index tabs ---------- */

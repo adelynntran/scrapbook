@@ -85,7 +85,7 @@ test("the switch opens the room, and there is a way out", async ({ page }) => {
 test("resume, projects and contact stay one click away", async ({ page }) => {
   await open(page);
   await enterRoom(page);
-  const asked = page.waitForRequest(/\/resume\.pdf$/);
+  const asked = page.context().waitForEvent("request", (r) => r.url().endsWith("/resume.pdf"));
   await page.locator(".ribbon").getByRole("link", { name: "Resume" }).click();
   await asked;
   await page.locator(".ribbon").getByText("Contact").click();

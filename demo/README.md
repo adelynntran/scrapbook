@@ -16,6 +16,11 @@ Percy hands whoever comes in a card with who Adelynn is, in its sleep if the lam
 puts it on the desk. It does this once for every visit. The words are the ones in `index.html`, which show in the corner until
 the room is there, and stay there with reduced motion or without 3D.
 
+The old computer at the back of the desk is always on. Click it and you lean in until its screen fills the view. "about me" and
+"projects" open as windows on the screen, "resume" opens the PDF in a new tab, and "drawings" walks you to the wall. The folders
+and windows are ordinary HTML that lies exactly over the screen, so they work by keyboard and with a screen reader. Escape, or a
+click beside the screen, leans you back.
+
 The journal is picked up and opens in your hands, and "contact" is a letter that unfolds. Turn pages by dragging or
 clicking their edge, with the arrow keys or with the buttons; loose pieces can be moved, links work. Escape, or a click
 beside it, puts it back.
@@ -26,7 +31,7 @@ take it off the wall, and again to tape it back up. Left and right arrows go thr
 
 The books are ones she has read. Their spines are plain and made up here, not the real covers.
 
-Also: pick up and throw the cube, cone, mug, tape, pencil, marble, screwdriver, spare finger, loose screws, top book and
+Also: pick up and throw the cube, cone, mug, tape, pencil, screwdriver, spare finger, loose screws, top book and
 letters. Percy puts them back: in its sleep when the
 lamp is on, wide awake when it is off. Letters it throws back up to the shelf. You can take things out of its hand. Put
 something on its head while it sleeps. Poke it three times. Chase the moth.
@@ -47,6 +52,7 @@ else is sent to the scrapbook at `/`, which is also what "recruiter mode" opens.
 | `behaviour.ts` | when the lamp dips and what Percy does, without drawing. Tested in `tests/unit/behaviour.test.ts` |
 | `book.js` | the journal and the letter: bending pages, loose pieces, the reading light |
 | `pages.mjs` | photographs the pages and pieces of the real scrapbook into `pages/`: `node demo/pages.mjs` |
+| `pc.js` | the old computer: what is drawn on its screen, and leaning in |
 | `tidy.js` | how Percy reaches for a thing and brings it back |
 | `toys.js` | picking up, throwing and putting back, with cannon-es (MIT) |
 | `moth.js` | where the moth flies and rests |

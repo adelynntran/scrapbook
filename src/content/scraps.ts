@@ -10,7 +10,7 @@ export type Layout = "wide" | "phone";
 
 export const spreads: { id: SpreadId; label: string; phoneHeight: number }[] = [
   { id: "cover", label: "Cover", phoneHeight: 930 },
-  { id: "about", label: "About me", phoneHeight: 1500 },
+  { id: "about", label: "About me", phoneHeight: 1680 },
   { id: "projects", label: "Projects", phoneHeight: 1300 },
 ];
 
@@ -142,11 +142,31 @@ export const scraps: Scrap[] = [
   {
     id: "rbc", spreadId: "about", kind: "card", label: "RBC ticket", locked: false,
     content: { type: "ticket", look: "cream", company: "RBC", job: "Developer Intern", team: "Security Insights & AI Development", dates: "Jan to Apr 2026" },
-    wide: at(852, 450, 310, 2, 11), phone: at(58, 812, 318, 2, 11),
+    wide: at(852, 450, 310, 2, 11), phone: at(58, 990, 318, 2, 11),
+  },
+  {
+    id: "shopify-sign", spreadId: "about", kind: "photo", label: "photo of the Shopify sign", locked: false,
+    content: image("shopify-sign", "An instant photo of the lit Shopify sign on a wall."),
+    wide: at(656, 440, 140, -5, 9), phone: at(34, 814, 146, -4, 9),
+  },
+  {
+    id: "bag-sticker", spreadId: "about", kind: "sticker", label: "Shopify bag sticker", locked: false,
+    content: image("bag-sticker", "A sticker of a smiling pixel shopping bag, from Shopify."),
+    wide: at(966, 326, 100, 7, 13), phone: at(302, 706, 82, 7, 13),
+  },
+  {
+    id: "key-sticker", spreadId: "about", kind: "sticker", label: "ship it key sticker", locked: false,
+    content: image("key-sticker", "A sticker of a green keyboard key that says: ship it."),
+    wide: at(1066, 392, 92, -8, 12), phone: at(208, 846, 112, 6, 12),
+  },
+  {
+    id: "rbc-sticker", spreadId: "about", kind: "sticker", label: "Tech at RBC sticker", locked: false,
+    content: image("rbc-sticker", "A round sticker that says Tech@RBC."),
+    wide: at(1092, 524, 80, 10, 13), phone: at(290, 926, 86, 10, 13),
   },
   {
     id: "research", spreadId: "about", kind: "note", label: "research note", locked: false, content: { type: "research" },
-    wide: at(638, 602, 470, -1.2, 12), phone: at(14, 967, 350, -1.5, 12),
+    wide: at(638, 602, 470, -1.2, 12), phone: at(14, 1147, 350, -1.5, 12),
   },
   {
     id: "about-script", spreadId: "about", kind: "note", label: "torn letter", locked: false,
@@ -161,15 +181,15 @@ export const scraps: Scrap[] = [
   {
     id: "into", spreadId: "about", kind: "note", label: "interests label", locked: true,
     content: { type: "handwriting", text: "things I'm into", arrow: "down-right" },
-    wide: at(34, 516, 200, -4, 3), phone: at(24, 1153, 200, -3, 3),
+    wide: at(34, 516, 200, -4, 3), phone: at(24, 1333, 200, -3, 3),
   },
   ...(
     [
-      ["vision", "computer vision", "eye", "red", at(28, 588, 112, -5, 14), at(12, 1178, 112, -5, 14)],
-      ["robotics", "robotics", "arm", "sea", at(136, 566, 112, 3, 15), at(134, 1186, 112, 3, 15)],
-      ["deep-learning", "deep learning", "layers", "black", at(246, 594, 112, -2, 16), at(258, 1176, 112, -2, 16)],
-      ["machine-learning", "machine learning", "fit", "brass", at(354, 568, 112, 4, 17), at(68, 1326, 112, 4, 17)],
-      ["reinforcement", "reinforcement learning", "loop", "deep", at(464, 592, 112, -4, 18), at(202, 1332, 112, -4, 18)],
+      ["vision", "computer vision", "eye", "red", at(28, 588, 112, -5, 14), at(12, 1358, 112, -5, 14)],
+      ["robotics", "robotics", "arm", "sea", at(136, 566, 112, 3, 15), at(134, 1366, 112, 3, 15)],
+      ["deep-learning", "deep learning", "layers", "black", at(246, 594, 112, -2, 16), at(258, 1356, 112, -2, 16)],
+      ["machine-learning", "machine learning", "fit", "brass", at(354, 568, 112, 4, 17), at(68, 1506, 112, 4, 17)],
+      ["reinforcement", "reinforcement learning", "loop", "deep", at(464, 592, 112, -4, 18), at(202, 1512, 112, -4, 18)],
     ] as const
   ).map(
     ([id, name, art, tint, wide, phone]): Scrap => ({
@@ -223,9 +243,20 @@ export const scraps: Scrap[] = [
     wide: at(702, 234, 120, -1.5, 5), phone: at(46, 880, 94, -1.5, 5),
   },
   {
-    id: "cane", spreadId: "projects", kind: "sticker", label: "paper white cane", locked: false,
-    content: image("cane", "A white cane made of cut paper, with a small camera looking at the cone."),
-    wide: at(660, 62, 470, -1.5, 4), phone: at(12, 746, 366, -1.5, 4),
+    // its camera is where the dashed lines on the grid paper meet
+    id: "cane", spreadId: "projects", kind: "sticker", label: "photo of the SmartCane, cut out", locked: false,
+    content: image("cane-sticker", "The real SmartCane, held upright by its handle, with its electronics in a white case. Drawn lines run from it to the cone."),
+    wide: at(872, 84, 107, 1, 6), phone: at(178, 763, 83, 1, 6),
+  },
+  {
+    id: "smartcane-head", spreadId: "projects", kind: "photo", label: "photo of the top of the SmartCane", locked: false,
+    content: image("smartcane-head", "An instant photo of the top of the cane, with the electronics in their case."),
+    wide: at(1030, 222, 116, 7, 6), phone: at(292, 852, 88, 6, 6),
+  },
+  {
+    id: "smartcane-board", spreadId: "projects", kind: "photo", label: "photo of the SmartCane electronics", locked: false,
+    content: image("smartcane-board", "An instant photo of a hand holding a breadboard with a small microcontroller on it."),
+    wide: at(996, 74, 130, -4, 7), phone: at(270, 744, 96, -4, 7),
   },
   {
     id: "smartcane-stamp", spreadId: "projects", kind: "stamp", label: "team project stamp", locked: false,

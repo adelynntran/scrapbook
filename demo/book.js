@@ -10,7 +10,7 @@ const url = (name) => files[`./pages/${name}.webp`];
 /** Points on a page: a spread is 1200 by 760. */
 const WIDE = 600, TALL = 760, U = 2.6 / WIDE;
 /** These stand off the paper, like the real ones do. In set units. */
-const RAISED = { "percy-puppet": 0.1, cane: 0.09, cone: 0.07, moth: 0.05, portrait: 0.04, film: 0.04 };
+const RAISED = { "percy-puppet": 0.1, cane: 0.03, cone: 0.07, moth: 0.05, portrait: 0.04, film: 0.04 };
 
 export function createReader(room, pages, still) {
   const { cam, journal, renderer, scene } = room, B = journal.group, loader = new T.TextureLoader();
