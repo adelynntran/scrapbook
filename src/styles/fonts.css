@@ -1,5 +1,5 @@
-/* All fonts are open licence, see src/assets/fonts/licences and demo/fonts. */
-/* Both were made by scripts/make_handwriting.py. */
+/* Adelynn's own handwriting, made into fonts by scripts/make_handwriting.py.
+   Special Elite is open licence, see src/assets/fonts/licences. */
 @font-face { font-family: "Felt Pen"; src: url("../../demo/fonts/felt-pen.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Pen"; src: url("../../demo/fonts/pen.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Special Elite"; src: url("../assets/fonts/special-elite-latin-400-normal.woff2") format("woff2"); font-display: swap; }

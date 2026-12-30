@@ -12,6 +12,10 @@ SKURUP; the desk is 140 x 60 x 74 cm), modelled here from their published measur
 
 The box on the table is the lamp's switch: off, flicker, steady. Click it, turn the knob, or use the keyboard.
 
+Percy hands whoever comes in a card with who Adelynn is, in its sleep if the lamp is on. Click it to read it, or wait and Percy
+puts it on the desk. It does this once for every visit. The words are the ones in `index.html`, which show in the corner until
+the room is there, and stay there with reduced motion or without 3D.
+
 The journal is picked up and opens in your hands, and "contact" is a letter that unfolds. Turn pages by dragging or
 clicking their edge, with the arrow keys or with the buttons; loose pieces can be moved, links work. Escape, or a click
 beside it, puts it back.

@@ -14,7 +14,7 @@ const SCREEN = `vec3 screen(vec3 c){c=aces(c);return mix(12.92*c,1.055*pow(max(c
 T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace(
   "vec3 CustomToneMapping( vec3 color ) { return color; }", `${FILM}\nvec3 CustomToneMapping( vec3 color ) { return aces(color*toneMappingExposure); }`);
 
-export { Vector3 } from "three";
+export { Box3, Vector3 } from "three";
 export { EYES, K, TABLE };
 const PARTS = ["lamp", "street", "second", "lamp-straight", "street-straight"];
 /** The five photographs of one place. */
@@ -250,7 +250,9 @@ export async function openRoom(place, desk, lights) {
   resize();
   const from = tint(2700), ray = new T.Raycaster(), box = V();
   return {
-    cam, renderer: r, boxes, loose, bug, set, resize, percy, eye, joints, hand: part("j4"), shelfY: room.shelfY, RAIL: room.RAIL, journal: room.journal, knob: room.knob, scene, papers,
+    cam, renderer: r, boxes, loose, bug, set, resize, percy, eye, joints, hand: part("j4"), shelfY: room.shelfY, RAIL: room.RAIL, journal: room.journal, knob: room.knob, scene, papers, hello: room.hello,
+    /** The tips of Percy's fingers. */
+    tip: () => part("j4").localToWorld(V(0, 0.92, 0)),
     /** The photographs of a place have arrived. */
     arrive(n, five) { plates[n] = five; five.forEach((t) => r.initTexture(t)); },
     here: (n) => Boolean(plates[n]),

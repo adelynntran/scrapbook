@@ -1,6 +1,6 @@
 // Picking things up, throwing them, and putting them back. Everything here is measured in the set's units of 8.5 cm.
 import { Body, Box, Cylinder, Plane, Quaternion, Sphere, Vec3, World } from "cannon-es";
-import { DESK, K, LAMP_AT, TABLE } from "./scene.js";
+import { DESK, HELLO, K, LAMP_AT, TABLE } from "./scene.js";
 
 const STEP = 1 / 120, G = 62; // a little slower than real, so that things feel like they have some weight
 const HOLD = 1.35; // how high things are carried over the table
@@ -51,7 +51,7 @@ export function createToys(room) {
     body.quaternion.copy(mesh.quaternion);
     world.addBody(body);
     body.sleep();
-    return { name, mesh, body, tall: typeof shape === "string" ? { ball: 0.3, mug: 0.52, cone: 0.86 }[shape] : shape[1], hang: name === "Project Hail Mary" ? 0.3 : Math.max(0, (typeof shape === "string" ? { ball: 0.3, mug: 0.52, cone: 0.86 }[shape] : shape[1]) - 0.4), home: { p: body.position.clone(), q: body.quaternion.clone(), yaw: 0 }, odd: false, idle: 0,
+    return { name, mesh, body, tall: typeof shape === "string" ? { ball: 0.3, mug: 0.52, cone: 0.86 }[shape] : shape[1], hang: name === "Project Hail Mary" ? 0.3 : Math.max(0, (typeof shape === "string" ? { ball: 0.3, mug: 0.52, cone: 0.86 }[shape] : shape[1]) - 0.4), sheet: name === "hello", home: { p: body.position.clone(), q: body.quaternion.clone(), yaw: 0 }, odd: false, idle: 0,
       /** Half of what Percy's fingers close on, and whether it matters from which side. */
       thin: Array.isArray(shape) ? Math.min(0.46, shape[2]) : { ball: 0.3, mug: 0.45, cone: 0.3 }[shape], flat: Array.isArray(shape) && shape[0] !== shape[2],
       /** The direction of its thin side, seen from above, in degrees. */
@@ -63,7 +63,7 @@ export function createToys(room) {
   const target = new Vec3(), spin = new Quaternion();
   const wakeAll = () => { for (const t of toys) if (t !== hat) t.body.wakeUp(); };
   const flights = new Map();
-  const back = (toy) => { flights.delete(toy); toy.body.type = Body.DYNAMIC; toy.body.collisionResponse = true; toy.idle = 0; const { p, q } = toy.home; toy.body.position.copy(p); toy.body.quaternion.copy(q); toy.body.velocity.setZero(); toy.body.angularVelocity.setZero(); toy.odd = false; toy.body.sleep(); };
+  const back = (toy) => { flights.delete(toy); toy.body.type = Body.DYNAMIC; toy.body.collisionResponse = true; toy.idle = 0; toy.mine = false; const { p, q } = toy.home; toy.body.position.copy(p); toy.body.quaternion.copy(q); toy.body.velocity.setZero(); toy.body.angularVelocity.setZero(); toy.odd = false; toy.body.sleep(); };
   const away = (toy) => toy.body.position.distanceTo(toy.home.p) > 0.5;
 
   return {
@@ -137,6 +137,17 @@ export function createToys(room) {
     // ---------- for Percy's hand
     lost: (toy) => toy !== held && toy !== hat && !flights.has(toy) && away(toy),
     carry(toy) { toy.body.type = Body.KINEMATIC; toy.body.collisionResponse = false; toy.odd = false; wakeAll(); },
+    /** A sheet hangs from Percy's fingers by its upper edge and faces you. flat: from 0, hanging, to 1, the way it lay or is going to lie. */
+    hang(toy, [x, y, z], turn, lie, flat) {
+      spin.setFromEuler(-0.12, turn, 0, "YXZ");
+      spin.slerp(lie, flat, toy.body.quaternion);
+      const up = toy.body.quaternion.vmult(new Vec3(0, HELLO.grip, 0));
+      toy.body.position.set(x - up.x, y - up.y, z - up.z); toy.body.velocity.setZero(); toy.body.angularVelocity.setZero();
+    },
+    /** Where Percy takes hold of a sheet that lies about, or that is at home. */
+    edge: (toy, home) => { const { p, q } = home ? toy.home : { p: toy.body.position, q: toy.body.quaternion }; return p.vadd(q.vmult(new Vec3(0, HELLO.grip, 0))).toArray(); },
+    /** It is in your hands, so nothing else may move it. */
+    lift(toy) { if (hat === toy) hat = null; if (held === toy) held = null; flights.delete(toy); toy.body.type = Body.KINEMATIC; toy.body.collisionResponse = false; toy.body.velocity.setZero(); toy.body.angularVelocity.setZero(); toy.mine = true; },
     /** turned: from 0, the way it was picked up, to 1, the way it belongs. */
     moveTo(toy, at, from, turned) { from.slerp(toy.home.q, turned, toy.body.quaternion); toy.body.position.set(...at); toy.body.velocity.setZero(); toy.body.angularVelocity.setZero(); },
     settle: back,
@@ -186,7 +197,8 @@ export function createToys(room) {
         world.step(STEP);
       }
       let moved = Boolean(held || hat);
-      for (const { body, mesh } of toys) {
+      for (const { body, mesh, mine } of toys) {
+        if (mine) { moved = true; continue; }
         if (body.position.y < -12 || body.position.length() > 60) { body.position.set(0, 4, 1); body.velocity.setZero(); }
         if (mesh.position.distanceToSquared(body.position) > 1e-9 || Math.abs(mesh.quaternion.dot(body.quaternion)) < 0.999999) moved = true;
         mesh.position.copy(body.position);

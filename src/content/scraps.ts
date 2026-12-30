@@ -194,7 +194,7 @@ export const scraps: Scrap[] = [
   },
   {
     id: "percy", spreadId: "projects", kind: "card", label: "Percy card", locked: false,
-    content: { type: "project", id: "percy", paper: "torn-sea" }, wide: at(106, 480, 470, -1, 9), phone: at(14, 358, 362, -1, 9),
+    content: { type: "project", id: "percy", paper: "torn-sea" }, wide: at(78, 480, 498, -1, 9), phone: at(14, 358, 362, -1, 9),
   },
   {
     id: "percy-board", spreadId: "projects", kind: "photo", label: "black paper", locked: false,

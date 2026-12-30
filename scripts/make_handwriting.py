@@ -154,7 +154,9 @@ fb.setupGlyf(glyphs)
 fb.setupHorizontalMetrics({n: (widths[n], getattr(glyphs[n], "xMin", 0) or 0) for n in order})
 asc, desc = round(font["hhea"].ascent * EM / upm), round(font["hhea"].descent * EM / upm)
 fb.setupHorizontalHeader(ascent=asc, descent=desc)
-fb.setupNameTable({"familyName": family, "styleName": "Regular", "licenseDescription": "SIL Open Font License 1.1", "licenseInfoURL": "https://openfontlicense.org"})
+# whose letters these are, and their licence if they have one, comes from the source font
+told = {key: font["name"].getDebugName(n) for key, n in (("copyright", 0), ("licenseDescription", 13), ("licenseInfoURL", 14))}
+fb.setupNameTable({"familyName": family, "styleName": "Regular", **{key: v for key, v in told.items() if v}})
 fb.setupOS2(sTypoAscender=asc, sTypoDescender=desc, usWinAscent=asc, usWinDescent=-desc)
 fb.setupPost()
 sets = [[names[c] + (f".{v}" if v else "") for c in chars] for v in range(VARIANTS)]

@@ -14,7 +14,9 @@ export const EYES = V(...STOPS[0].at), EXPOSURE = 0.033;
 /** The set is measured in units of 8.5 cm, from the middle of the table top. */
 export const K = 0.085, TABLE = 0.74;
 /** The desk top in those units, and where the lamp stands on it. */
-export const DESK = { w: 1.4 / K, d: 0.6 / K }, LETTER = { x: -5.3, z: 0.5, turn: 0.3 }, LAMP_AT = { x: -5, z: -2.3, turn: -0.55, tilt: 0.19, button: 0.75 };
+export const DESK = { w: 1.4 / K, d: 0.6 / K }, LETTER = { x: -5.5, z: 0.1, turn: 0.26 },
+  /** The card that Percy hands you, and where it lies afterwards. grip: how far above its middle Percy holds it. */
+  HELLO = { w: 3.05, h: 2.1, x: -5.6, z: 2.36, turn: 0.1, grip: 0.94 }, LAMP_AT = { x: -5, z: -2.3, turn: -0.55, tilt: 0.19, button: 0.75 };
 export const toWorld = (x, y, z) => V(x * K, TABLE + y * K, z * K);
 
 // ---------- light bookkeeping. Point lights with a negative distance are soft patches that shine one way
@@ -71,9 +73,9 @@ export async function build(live) {
   const whole = (f) => { const was = full; full = true; const x = f(); full = was; return x; };
   const image = (url) => new T.TextureLoader().loadAsync(url).then((t) => Object.assign(t, { colorSpace: T.SRGBColorSpace, anisotropy: 8 }));
   const need = (url) => (live ? null : image(url));
-  await Promise.all([document.fonts.load('40px "Felt Pen"'), document.fonts.load("40px Pen")]);
-  const [moth, seal, me, tagT, note] = await Promise.all([
-    image("/real/moth.webp"), ...["textures/seal", "photos/portrait", "textures/tag"].map((n) => need(`/${n}.webp`)), image("/textures/torn-label.webp")]);
+  await Promise.all([document.fonts.load('40px "Felt Pen"'), document.fonts.load("40px Pen"), document.fonts.load("40px Pencil")]);
+  const [moth, seal, me, tagT, note, torn] = await Promise.all([
+    image("/real/moth.webp"), ...["textures/seal", "photos/portrait", "textures/tag"].map((n) => need(`/${n}.webp`)), image("/textures/torn-label.webp"), image("/textures/torn-note.webp")]);
 
   const s = new T.Scene(), set = new T.Group();
   set.position.y = TABLE;
@@ -417,7 +419,7 @@ export async function build(live) {
       c.strokeStyle = c.fillStyle = "#263240"; c.lineWidth = 6; c.lineCap = c.lineJoin = "round";
       const j = [[170, 560], [170, 440], [300, 210], [520, 300], [590, 420]]; c.beginPath(); j.forEach((q) => c.lineTo(...q)); c.stroke(); c.beginPath(); c.moveTo(80, 562); c.lineTo(270, 566); c.stroke();
       for (const [x, y] of j.slice(1)) { c.fillStyle = "#c9d3d0"; c.beginPath(); c.arc(x, y, 24, 0, 7); c.fill(); c.stroke(); } c.beginPath(); c.arc(600, 470, 42, 0, 7); c.stroke(); c.beginPath(); c.arc(606, 474, 13, 0, 7); c.fillStyle = "#263240"; c.fill();
-      c.font = "62px Pen"; c.fillText(String(SLEEP[1]), 215, 465); c.fillText(String(SLEEP[2]), 330, 190); c.fillText(String(SLEEP[3]), 565, 300); c.font = "70px Pen"; c.fillText("why", 690, 150); c.fillText("wobble??", 660, 225);
+      c.font = "66px Pencil"; c.fillText(String(SLEEP[1]), 215, 465); c.fillText(String(SLEEP[2]), 330, 190); c.fillText(String(SLEEP[3]), 565, 300); c.font = "78px Pencil"; c.fillText("why", 690, 150); c.fillText("wobble??", 660, 225);
       c.strokeStyle = c.fillStyle = "#a3282c"; c.lineWidth = 7; c.beginPath(); c.moveTo(322, 180); c.lineTo(430, 160); c.moveTo(326, 158); c.lineTo(424, 186); c.stroke(); c.beginPath(); c.ellipse(300, 212, 62, 56, 0, 0, 6.6); c.stroke(); c.fillText("140", 440, 130);
     });
     const pg = new T.PlaneGeometry(2.9, 2.05, 10, 8), a = pg.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, 0.16 * Math.max(0, a.getX(i) / 1.45 - 0.35) ** 2 * Math.max(0, a.getY(i) + 1)); pg.computeVertexNormals();
@@ -450,13 +452,23 @@ export async function build(live) {
   thing("cone", [6.6, 0.86, -0.3], [0, 0.4, 0], "cone", 0.15, (g) => { const m = painted({ paint: "#b8402a", under: "#5e2f1e", wear: ends(0.05, 0.6), rough: 0.55, dirt: 0.5, size: 256, art: (c, w, h) => { c.fillStyle = "#e4dac6"; c.fillRect(0, h * 0.3, w, h * 0.17); c.fillRect(0, h * 0.62, w, h * 0.14); } }); lathe([[0.62, -0.72], [0.6, -0.7], [0.16, 0.76], [0.12, 0.84], [0, 0.84]], m, [0, 0, 0], g); lathe([[0.1, 0.8], [0.52, -0.7]], M("#5e2f1e", { side: 2 }), [0, 0, 0], g); add(new RB(1.6, 0.13, 1.6, 3, 0.05), m, [0, -0.795, 0], g); });
   thing("mug", [7.35, 0.53, -1.75], [0, -0.5, 0], "mug", 0.3, (g) => { lathe([[0, -0.52], [0.4, -0.52], [0.46, -0.46], [0.47, 0.48], [0.45, 0.52], [0.41, 0.48], [0.39, -0.4], [0, -0.4]], blue, [0, 0, 0], g); add(new T.TorusGeometry(0.27, 0.065, 12, 28), blue, [0.52, 0.02, 0], g); });
   thing("tape", [-2.95, 0.21, -1.7], [0, 0.4, 0], [0.5, 0.2, 0.5], 0.08, (g) => lathe([[0.36, -0.2], [0.58, -0.2], [0.6, -0.17], [0.6, 0.17], [0.58, 0.2], [0.36, 0.2], [0.34, 0.17], [0.34, -0.17], [0.36, -0.2]], painted({ paint: "#8f2327", rough: 0.35, dirt: 0.1, size: 256 }), [0, 0, 0], g));
-  thing("pencil", [-3.6, 0.085, 2.75], [0, 0.4, 0], [0.95, 0.07, 0.07], 0.03, (g) => { add(new T.CylinderGeometry(0.075, 0.075, 1.6, 6), M("#c39a45", { roughness: 0.4 }), [0.05, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.075, 0.24, 12), M("#d2b483"), [-0.87, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.028, 0.09, 8), rubber, [-0.95, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.CylinderGeometry(0.078, 0.078, 0.16, 12), M("#b9807a"), [0.92, 0, 0], g, [0, 0, Math.PI / 2]); });
+  thing("pencil", [-2.75, 0.085, 3.25], [0, 0.07, 0], [0.95, 0.07, 0.07], 0.03, (g) => { add(new T.CylinderGeometry(0.075, 0.075, 1.6, 6), M("#c39a45", { roughness: 0.4 }), [0.05, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.075, 0.24, 12), M("#d2b483"), [-0.87, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.028, 0.09, 8), rubber, [-0.95, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.CylinderGeometry(0.078, 0.078, 0.16, 12), M("#b9807a"), [0.92, 0, 0], g, [0, 0, Math.PI / 2]); });
   thing("screwdriver", [4.85, 0.175, 3.1], [0, 0.14, 0], [0.98, 0.17, 0.17], 0.08, (g) => {
     lathe([[0, -0.75], [0.11, -0.75], [0.17, -0.66], [0.17, -0.1], [0.12, 0.02], [0.14, 0.1], [0, 0.12]], M("#c39a45", { roughness: 0.25, clearcoat: 1 }), [0.23, 0, 0], g, [0, 0, Math.PI / 2]);
     add(new T.CylinderGeometry(0.045, 0.045, 1.0, 12), steel, [-0.37, 0, 0], g, [0, 0, Math.PI / 2]); add(new RB(0.2, 0.02, 0.1, 1, 0.006), steel, [-0.88, 0, 0], g); });
   thing("spare finger", [2.45, 0.17, 1.25], [0, 0.7, 0], [0.45, 0.16, 0.12], 0.08, (g) => { add(new RB(0.9, 0.32, 0.15, 3, 0.05), steel, [0, 0, -0.03], g); add(new RB(0.42, 0.34, 0.12, 3, 0.05), rubber, [0.24, 0, 0.06], g); });
   [[1.35, 0.25, 1], [2.3, 2.3, 4], [0.4, 2.35, 2.2], [5.75, 1.0, 5]].forEach(([x, z, turn], i) => thing(`screw ${i + 1}`, [x, 0.09, z], [0, turn, 0], [0.17, 0.085, 0.09], 0.02, (g) => screw(g, i % 2 ? brass : steel)));
   thing("Project Hail Mary", [STACK.x, STACK.y + 0.28, STACK.z], [0, STACK.turn - 0.07, 0], [1.375, 0.28, 0.9], 0.3, (g) => { const b = group([0, -0.28, 0], g); bound(b, SPACE); });
+  // the card with who she is. The words come from the page itself, so they are the same for everybody
+  const hello = thing("hello", [HELLO.x, 0.04, HELLO.z], [down, 0, HELLO.turn], [HELLO.w / 2, HELLO.h / 2, 0.03], 0.05, (g) => {
+    const [title, text] = ["h1", "p"].map((n) => document.querySelector(`.note ${n}`)?.textContent ?? "");
+    const map = tex(1500, 1033, (c, w, h) => {
+      c.drawImage(torn.image, 0, 0, w, h); c.fillStyle = "#1f1c22"; c.font = '118px "Felt Pen"'; c.fillText(title, 120, 365); c.font = "80px Pen";
+      let line = "", y = 488; for (const word of text.split(" ")) { if (c.measureText(`${line} ${word}`).width > w - 250) { c.fillText(line, 124, y); line = word; y += 101; } else line = line ? `${line} ${word}` : word; } c.fillText(line, 124, y);
+    });
+    const geo = new T.PlaneGeometry(HELLO.w, HELLO.h, 14, 6), a = geo.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, 0.05 * (a.getX(i) / 1.5) ** 2 - 0.02); geo.computeVertexNormals();
+    add(geo, M("#fff", { map, side: 2, roughness: 0.92, alphaTest: 0.5 }), [0, 0, 0], g);
+  });
   // a marble that looks like the moon. It rolls, of course
   thing("marble", [-0.1, 0.31, 2.95], [0.4, 0, 0.3], "ball", 0.12, (g) => add(new T.SphereGeometry(0.3, 40, 28), painted({ paint: "#ded5c2", under: "#8f8a88", wear: () => 0.42, rough: 0.12, dirt: 0.5, f: 5, size: 256, m: { clearcoat: 1, clearcoatRoughness: 0.03 } }), [0, 0, 0], g));
 
@@ -472,5 +484,5 @@ export async function build(live) {
 
   s.updateMatrixWorld(true);
   const moving = [j0, ...loose.map((l) => l.mesh), bug.mesh, journal.group, knob3];
-  return { scene: s, set, papers, percy: P, loose, bug, journal, knob: knob3, lampHead: head, moving, outside: [], shelfY, BULB, AXIS, HALF: Math.atan(RIM / DROP), DROP: DROP * K, WIN, GZ: Z1, RAIL };
+  return { scene: s, set, papers, hello, percy: P, loose, bug, journal, knob: knob3, lampHead: head, moving, outside: [], shelfY, BULB, AXIS, HALF: Math.atan(RIM / DROP), DROP: DROP * K, WIN, GZ: Z1, RAIL };
 }

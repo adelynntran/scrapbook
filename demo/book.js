@@ -1,7 +1,7 @@
 // The journal and the letter, held in your hands instead of opened as a page. The pictures on them are photographs of the
 // real scrapbook (pages.mjs), so both always say the same. Loose pieces lie on the paper and can be moved here too.
 import * as T from "three";
-import { K, LETTER, TABLE, vplN } from "./scene.js";
+import { HELLO, K, LETTER, TABLE, vplN } from "./scene.js";
 
 const V = (...a) => new T.Vector3(...a), rad = (x) => (x * Math.PI) / 180;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -16,9 +16,10 @@ export function createReader(room, pages, still) {
   const { cam, journal, renderer, scene } = room, B = journal.group, loader = new T.TextureLoader();
   // ---------- a reading light: what you hold is bright enough to read, whatever the lamp does
   const uRead = { value: 0 }, uTint = { value: new T.Color(1, 1, 1) };
-  function readable(m) {
+  /** read: how much of the reading light there is on it, from 0 to 1. */
+  function readable(m, read = uRead) {
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { vplN: { value: vplN }, read: uRead, readTint: uTint });
+      Object.assign(s.uniforms, { vplN: { value: vplN }, read, readTint: uTint });
       s.fragmentShader = s.fragmentShader
         .replace("void main() {", `uniform float read; uniform vec3 readTint;
           vec3 byReadingLight(vec3 paint, vec3 n) { return paint * readTint * (.36 + .76 * max(dot(normalize(n), normalize(vec3(-.45, .55, .8))), 0.)); }
@@ -129,6 +130,11 @@ export function createReader(room, pages, still) {
     room.set.add(letter);
   }
 
+  // ---------- the card that Percy hands you. It is one of the loose things as well
+  const card = room.hello, uCard = { value: 0 }, cardFrom = { p: V(), q: new T.Quaternion() };
+  let lent = null, offer = 0;
+  readable(card.children[0].material, uCard);
+
   // ---------- a shade between your hands and the room
   const veil = new T.Mesh(new T.PlaneGeometry(6, 4), new T.MeshBasicMaterial({ color: "#050507", transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
   veil.renderOrder = 5; veil.visible = false; veil.frustumCulled = false;
@@ -140,7 +146,7 @@ export function createReader(room, pages, still) {
   const p = V(), q = new T.Quaternion(), off = V(), tilt = new T.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0);
   function place(o, from, k, offset, spin) {
     const half = Math.tan(rad(cam.fov / 2)), d = Math.max((TALL * U * K) / (0.785 * 2 * half), (WIDE * 2.18 * U * K) / (0.93 * 2 * half * cam.aspect));
-    const far = o === letter ? d * 0.86 : d;
+    const far = o === card ? Math.max((HELLO.h * K) / (0.56 * 2 * half), (HELLO.w * K) / (0.62 * 2 * half * cam.aspect)) : o === letter ? d * 0.86 : d;
     off.set(offset, 0.016 * (far / 0.375), -far).applyQuaternion(cam.quaternion).add(cam.position);
     p.set(off.x / K, (off.y - TABLE) / K, off.z / K);
     q.copy(cam.quaternion).multiply(tilt.setFromAxisAngle(Y, sway.x)).multiply(tilt.setFromAxisAngle(X, spin + sway.y));
@@ -178,16 +184,21 @@ export function createReader(room, pages, still) {
   const reader = {
     get what() { return what; },
     get spread() { return spread; },
-    get id() { return what === "letter" ? "letter" : ids[spread]; },
+    get id() { return what === "journal" ? ids[spread] : what; },
     get last() { return last - 1; },
     get hold() { return hold; },
     get settled() { return hold > 0.999 && leaves.every((l) => l.t === l.goal); },
     get dragging() { return Boolean(drag || pulled); },
     pieces,
-    /** thing: a spread of the journal, or "letter". */
-    take(thing) {
-      const next = thing === "letter" ? "letter" : "journal";
-      if (what && what !== next) { (what === "letter" ? letter : B).userData.back = 1; if (what === "letter") letter.visible = false; else { hold = 0; } open = 0; hold = 0; }
+    /** thing: a spread of the journal, "letter" or "hello". give: puts the card back among the loose things. */
+    take(thing, give) {
+      const next = thing === "letter" || thing === "hello" ? thing : "journal";
+      const shown = lent ? "hello" : letter.visible ? "letter" : hold > 0 || open > 0 ? "journal" : null;
+      if (shown && shown !== next) { // what you held before is back in its place at once
+        lent?.(); lent = what = null; letter.visible = false; hold = open = 0;
+        reader.step(0, { x: 0, y: 0 }, true, false, false);
+      }
+      if (next === "hello") { if (!lent) { cardFrom.p.copy(card.position); cardFrom.q.copy(card.quaternion); } lent = give; }
       what = next;
       drag = pulled = null;
       if (what === "journal") show(ids.indexOf(thing));
@@ -214,6 +225,12 @@ export function createReader(room, pages, still) {
     under(ray, px, py) {
       if (hold < 0.9) return { kind: "paper" };
       const link = reader.links().find(({ box: b }) => px >= b.x - 3 && px <= b.x + b.w + 3 && py >= b.y - 3 && py <= b.y + b.h + 3);
+      if (what === "hello") {
+        card.updateMatrixWorld(true);
+        plane.setFromNormalAndCoplanarPoint(V(0, 0, 1).transformDirection(card.matrixWorld), card.getWorldPosition(V()));
+        const l = ray.intersectPlane(plane, hit) && card.worldToLocal(hit.clone());
+        return l && Math.abs(l.x) < HELLO.w / 2 && Math.abs(l.y) < HELLO.h / 2 ? { kind: "paper" } : null;
+      }
       if (what === "letter") {
         letter.updateMatrixWorld(true);
         if (link) return { kind: "link", link };
@@ -252,12 +269,12 @@ export function createReader(room, pages, still) {
     },
     hover(found) { peel = found?.kind === "edge" && !pulled ? found.by : 0; },
     /** Moves the things in your hands. Says whether anything changed. */
-    step(dt, mouse, lit, hot) {
+    step(dt, mouse, lit, hot, offered) {
       const jump = still, go = (a, b, v) => (jump ? b : a < b ? Math.min(b, a + dt * v) : Math.max(b, a - dt * v));
       const held = what ? 1 : 0, was = hold;
       if (!what && open > 0.25 && !letter.visible) hold = go(hold, 0.75, 1.2); // it shuts on the way down
       else hold = go(hold, held, held ? 1.7 : 2);
-      const book = !letter.visible && what !== "letter";
+      const book = !letter.visible && !lent && what !== "letter";
       if (what === "letter" && !letter.visible) { letter.visible = true; hold = 0; }
       open = go(open, what === "journal" ? smooth(Math.min(1, hold * 1.6)) > 0.75 ? 1 : 0 : book && hot && !hold ? 0.07 : 0, what === "journal" ? 1.8 : 2.6);
       const sx = still || !what ? 0 : mouse.x * 0.09, sy = still || !what ? 0 : -mouse.y * 0.05, e = still ? 1 : 1 - Math.exp(-dt * 6);
@@ -266,6 +283,16 @@ export function createReader(room, pages, still) {
       uTint.value.lerp(new T.Color(...(lit ? [1.02, 0.955, 0.85] : [0.66, 0.74, 0.88])), still ? 1 : 1 - Math.exp(-dt * 7));
       veil.visible = hold > 0.01;
       if (hold === 0) { letter.visible = letter.visible && what === "letter"; for (const l of leaves) l.group.visible = false; }
+      // Percy holds it out to be read, and lamplight does not reach that side
+      offer = go(offer, offered ? 1 : 0, 1.3);
+      uCard.value = Math.max(0.72 * smooth(offer), lent ? smooth(hold * 1.5 - 0.3) : 0);
+      if (lent) {
+        if (!what) cardFrom.p.copy(lent.home.p), cardFrom.q.copy(lent.home.q); // you put it where it belongs
+        const far = place(card, cardFrom, hold, 0, rad(-7));
+        veilAt(far);
+        if (!what && hold === 0) { lent(); lent = null; }
+        return true;
+      }
       if (letter.visible) {
         const far = place(letter, env, hold, 0, rad(-7)), shut = 1 - smooth(hold * 1.8 - 0.75);
         letter.scale.setScalar(0.72 + 0.28 * smooth(hold));
@@ -326,7 +353,7 @@ export function createReader(room, pages, still) {
         o.castShadow = hold < 0.05;
         o.renderOrder = hold > 0.05 ? -5 : 0; // first, so that the room behind it need not be drawn
       });
-      return busy || hold > 0 || open > 0;
+      return busy || hold > 0 || open > 0 || (offer > 0 && offer < 1);
     },
   };
   function veilAt(far) {

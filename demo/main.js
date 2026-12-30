@@ -9,6 +9,7 @@ const photos = import.meta.glob("./plates/*.webp", { eager: true, query: "?url",
 /** Where the photographs of a place are. */
 const platesOf = (place) => Object.fromEntries(["lamp", "street", "second", "lamp-straight", "street-straight"].map((part) => [part, photos[`./plates/${place}-${part}.webp`]]));
 const $ = (id) => document.getElementById(id);
+const h1 = document.querySelector(".note h1");
 const place = $("room"), hint = $("hint"), card = $("card"), dial = $("dial");
 const query = new URLSearchParams(location.search);
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -64,6 +65,7 @@ const go = {
   contact: (from) => (hands ? hands.take("letter", from) : open("contact", from)),
   about: (from) => (hands ? hands.take("about", from) : location.assign("/#about")),
   resume: () => location.assign(profile.resumeUrl),
+  hello: (from) => hands?.take("hello", from),
   drawings: () => {}, // set when the room is there
 };
 for (const b of document.querySelectorAll("[data-goes]")) b.onclick = (e) => {
@@ -75,6 +77,7 @@ for (const b of document.querySelectorAll("[data-goes]")) b.onclick = (e) => {
 
 /** What a screen reader finds on a page of the journal. The pages themselves are pictures of the scrapbook. */
 function words(id) {
+  if (id === "hello") return [h1.textContent, h1.nextElementSibling.textContent].map((t, i) => el(i ? "p" : "h2", { textContent: t }));
   if (id === "letter") return [el("h2", { textContent: "Contact" }), el("p", { textContent: `${profile.email}, ${short(profile.github)}, ${short(profile.linkedin)}` })];
   if (id === "cover") return [el("h2", { textContent: `${profile.firstName} ${profile.lastName}` }), el("p", { textContent: profile.intro })];
   const p = (t) => el("p", { textContent: t }), h = (t) => el("h2", { textContent: t }), out = [h(id === "about" ? "About me" : "Projects")];
@@ -109,11 +112,13 @@ dial.onclick = () => setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
 label();
 
 // ---------- the room
-const NAMES = { projects: "projects", cube: "projects", smartcane: "SmartCane", about: "about me", resume: "resume", contact: "contact", books: "books I've read" };
+const NAMES = { projects: "projects", cube: "projects", smartcane: "SmartCane", about: "about me", resume: "resume", contact: "contact", books: "books I've read", hello: "hello!" };
 
 async function start() {
-  const [{ openRoom, loadPlates, Vector3, K, TABLE }, { createToys }, { createMoth }, { createReader }, { createTidy }, { createWall }, { createWalk, eyesAt }, { STOPS }] = await Promise.all([import("./live.js"), import("./toys.js"), import("./moth.js"), import("./book.js"), import("./tidy.js"), import("./wall.js"), import("./walk.js"), import("./panorama.js")]);
+  const [{ openRoom, loadPlates, Box3, Vector3, K, TABLE }, { createToys }, { createMoth }, { createReader }, { createTidy }, { createWall }, { createWalk, eyesAt }, { STOPS }] = await Promise.all([import("./live.js"), import("./toys.js"), import("./moth.js"), import("./book.js"), import("./tidy.js"), import("./wall.js"), import("./walk.js"), import("./panorama.js")]);
   const room = await openRoom(place, await loadPlates(platesOf("desk")), lights);
+  // with reduced motion Percy does not come to you, so the words stay on the page and there is no card
+  if (still) { room.set.remove(room.hello); room.loose.splice(room.loose.findIndex((l) => l.mesh === room.hello), 1); }
   const { cam } = room, canvas = room.renderer.domElement, rad = Math.PI / 180;
   const toys = createToys(room), moth = createMoth(room.bug, Math.random, still), reader = createReader(room, pages, still), tidy = createTidy(toys), wall = createWall(room, still), walk = createWalk(still);
   const units = (v) => new Vector3(v.x / K, (v.y - TABLE) / K, v.z / K), world = ([x, y, z]) => [x * K, TABLE + y * K, z * K];
@@ -130,11 +135,21 @@ async function start() {
     page = null;
     (asked ?? document.querySelector('[data-goes="about"]')).focus({ preventScroll: true });
   }
+  // ---------- the card that Percy hands to whoever comes in, once for every visit
+  const helloCard = toys.toys.find((x) => x.name === "hello"), cardButton = $("take-card");
+  const met = () => { try { return sessionStorage.getItem("met") === "yes"; } catch { return false; } };
+  const remember = () => { try { sessionStorage.setItem("met", "yes"); } catch { /* Percy says hello again, that is all */ } };
+  if (!still && !met()) tidy.greet(helloCard);
+  // from now on the words are on the card
+  document.body.classList.toggle("handed", !still);
+  cardButton.hidden = still;
+  cardButton.onclick = () => hands.take("hello", cardButton);
   hands = {
     take(thing, from) {
       if (opened) close();
       asked = from ?? null;
-      reader.take(thing);
+      if (thing === "hello") { remember(); tidy.robbed(helloCard); toys.lift(helloCard); }
+      reader.take(thing, thing === "hello" ? Object.assign(() => toys.settle(helloCard), { home: helloCard.home }) : undefined);
       panel.hidden = false;
       document.body.classList.add("reading");
       $("put").focus({ preventScroll: true });
@@ -157,8 +172,9 @@ async function start() {
       text.replaceChildren(...words(page));
       links.replaceChildren(...reader.links().map((l) => el("a", { href: l.href, ariaLabel: l.text, onclick: (e) => { if (l.href.startsWith("#")) { e.preventDefault(); follow(l.href); } } })));
       const active = document.activeElement;
-      back.hidden = page === "letter" || !reader.spread;
-      next.hidden = page === "letter" || reader.spread === reader.last;
+      const one = page === "letter" || page === "hello";
+      back.hidden = one || !reader.spread;
+      next.hidden = one || reader.spread === reader.last;
       if (active?.hidden) $("put").focus({ preventScroll: true });
     }
     reader.links().forEach(({ box: b }, i) => Object.assign(links.children[i].style, { transform: `translate(${b.x}px, ${b.y}px)`, width: `${b.w}px`, height: `${b.h}px` }));
@@ -317,13 +333,21 @@ async function start() {
     cam.rotation.set((pitch + eyes.pitch + 9 * (1 - away)) * rad, -(yaw + eyes.yaw) * rad, 0);
     cam.updateMatrixWorld(true);
   }
-  /** Lays the invisible button over the switch. */
+  /** Lays the invisible buttons over the switch and the card. */
   const corner = new Vector3();
+  const paper = new Box3();
   function overlay() {
-    const b = room.boxes.dial, xs = [], ys = [];
+    lay(dial, room.boxes.dial);
+    if (still) return;
+    lay(cardButton, paper.setFromObject(helloCard.mesh));
+    const says = tidy.greeting ? "Take the card from Percy" : "Hello card";
+    if (cardButton.ariaLabel !== says) cardButton.ariaLabel = says;
+  }
+  function lay(button, b) {
+    const xs = [], ys = [];
     for (let i = 0; i < 8; i++) { corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(cam); xs.push(((corner.x + 1) * innerWidth) / 2); ys.push(((1 - corner.y) * innerHeight) / 2); }
     const l = Math.min(...xs), t = Math.min(...ys);
-    Object.assign(dial.style, { transform: `translate(${l}px, ${t}px)`, width: `${Math.max(...xs) - l}px`, height: `${Math.max(...ys) - t}px` });
+    Object.assign(button.style, { transform: `translate(${l}px, ${t}px)`, width: `${Math.max(...xs) - l}px`, height: `${Math.max(...ys) - t}px` });
   }
 
   /** The same for every sheet on the wall. Sheets that are out of view keep their button. */
@@ -353,7 +377,7 @@ async function start() {
     if (press?.name === "dial") holding = true;
     if (reading && !press) { found = mouse.in ? reader.under(room.ray(mouse.x, mouse.y), mouse.px, mouse.py) : null; reader.hover(found); }
     canvas.style.cursor = held || reader.dragging || (press?.name === "dial" && press.moved) ? "grabbing" : taken ? "pointer" : reading ? (found?.link || found?.kind === "edge" || (mouse.in && !found) ? "pointer" : found?.kind === "piece" ? "grab" : "") : loose || under?.name === "dial" ? "grab" : under && under.name !== "moth" && under.name !== "books" ? "pointer" : "";
-    const say = held ? (toys.over ? "shh..." : "") : reading ? (found?.kind === "edge" ? "turn the page" : mouse.in && !found && reader.settled ? "put it back" : "") : taken || focused ? "" : under?.name === "drawing" ? (walk.goal ? "take it down" : "go and look") : under?.name === "dial" ? "turn me" : under?.name === "lamp" ? (life.on ? "turn off" : "turn on") : (NAMES[under?.name] ?? (loose && loose.name === "Project Hail Mary" ? NAMES.books : loose && !tried ? "pick me up" : under?.name === "percy" && state.asleep ? "zzz" : ""));
+    const say = held ? (toys.over ? "shh..." : "") : reading ? (found?.kind === "edge" ? "turn the page" : mouse.in && !found && reader.settled ? "put it back" : "") : taken || focused ? "" : under?.name === "drawing" ? (walk.goal ? "take it down" : "go and look") : under?.name === "dial" ? "turn me" : under?.name === "lamp" ? (life.on ? "turn off" : "turn on") : (under?.name === "hello" && tidy.greeting ? "for you" : NAMES[under?.name] ?? (loose && loose.name === "Project Hail Mary" ? NAMES.books : loose && !tried ? "pick me up" : under?.name === "percy" && state.asleep ? "zzz" : ""));
     if (hint.textContent !== say) hint.textContent = say;
     if (say) hint.style.transform = `translate(${Math.min(innerWidth - 190, mouse.px + 18)}px, ${Math.min(innerHeight - 50, mouse.py + 16)}px) rotate(-3deg)`;
     glow += ((hot ? 1 : 0) - glow) * (1 - Math.exp(-dt * 12));
@@ -370,8 +394,10 @@ async function start() {
 
     // ---------- Percy
     const eye = room.eyeAt().toArray(), busy = reading || Boolean(opened);
-    const arm = still ? null : tidy.step(dt, { awake: !life.on && state.wake > 0.9, asleep: life.on && state.wake < 0.05, still: busy || Boolean(held), frozen: life.on && state.open > 0.3 });
+    const arm = still ? null : tidy.step(dt, { awake: !life.on && state.wake > 0.9, asleep: life.on && state.wake < 0.05, still: busy || Boolean(held), tip: units(room.tip()).toArray(), frozen: life.on && state.open > 0.3 });
     toys.ghost = tidy.busy;
+    if (tidy.greeting && (busy || held || walk.goal)) tidy.hurry();
+    if (tidy.job?.step === "carry") remember();
     const lean = mouse.in || held ? new Vector3(mouse.x, mouse.y, 0.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(still ? 0 : 0.28).add(cam.position).toArray() : cam.position.toArray();
     state = life.step({ dt, busy: busy || Boolean(held), you: gazeFrom(eye, arm?.look && !life.on ? world(arm.look) : lean) });
     if (life.on !== wasOn) { wasOn = life.on; offFor = 0; }
@@ -392,7 +418,7 @@ async function start() {
     const moved = toys.step(dt, head, Math.sin(t * 1.5) * 0.02);
     const m = room.bug.mesh.position, o = units(ray.origin), along = new Vector3().subVectors(m, o).dot(ray.direction);
     moth.step(dt, { lit: life.on, head: state.asleep && rest > 0.95 && !toys.hat ? head : null, near: mouse.in && !reading ? o.addScaledVector(ray.direction, along).distanceTo(m) : 99 });
-    const turned = reader.step(dt, mouse, life.on, hot === "about");
+    const turned = reader.step(dt, mouse, life.on, hot === "about", tidy.greeting && tidy.job.step !== "lower");
     leaf();
     wall.step(dt, mouse);
     const now = still ? `${state.wake}${state.open}${knob}` : "";
@@ -419,6 +445,8 @@ async function start() {
   canvas.addEventListener("webglcontextlost", () => { room.renderer.setAnimationLoop(null); putBack(); hands = null; sorry(); });
 }
 function sorry() {
+  document.body.classList.remove("handed");
+  $("take-card").hidden = true;
   place.classList.remove("ready");
   document.documentElement.dataset.room = "failed";
   hint.className = "said";

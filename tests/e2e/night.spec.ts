@@ -2,9 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 // With ?test=still nothing moves until the test asks for it. Twenty steps a second are enough to see every blink.
-const enter = async (page: Page, query = "?test=still") => {
+const enter = async (page: Page, query = "?test=still", greeted = false) => {
   await page.goto(`/demo/${query}`);
   await expect(page.locator("html")).toHaveAttribute("data-room", "ready", { timeout: 20_000 });
+  if (!greeted) await page.evaluate(() => (window as any).room.tidy.skip()); // most tests start when Percy has put its card down
 };
 const run = (page: Page, seconds: number) =>
   page.evaluate((s) => { for (let i = 0; i < s * 20; i++) (window as any).room.frame(1 / 20); }, seconds);
@@ -179,7 +180,7 @@ test("dragging the cube picks it up and opens nothing", async ({ page }) => {
   expect(await get(page, "reader.what")).toBeNull();
 });
 
-for (const [how, name, at] of [["off", "cube", [3, 0.5, 3]], ["steady", "mug", [0.4, 0.6, -1]], ["off", "marble", [1, -5, 6]], ["off", "letter d", [-3.6, 1.2, 3]], ["off", "screwdriver", [1.9, 0.5, 0.6]], ["steady", "screw 2", [0.2, 0.5, 1]], ["off", "Project Hail Mary", [2.2, 0.9, 2.2]]] as const) {
+for (const [how, name, at] of [["off", "cube", [3, 0.5, 3]], ["steady", "mug", [0.4, 0.6, -1]], ["off", "marble", [1, -5, 6]], ["off", "letter d", [-3.6, 1.2, 3]], ["off", "screwdriver", [1.9, 0.5, 0.6]], ["steady", "hello", [-1.2, 1.2, 2.6]], ["off", "hello", [1, 1.5, 2.6]], ["steady", "screw 2", [0.2, 0.5, 1]], ["off", "Project Hail Mary", [2.2, 0.9, 2.2]]] as const) {
   test(`Percy puts back the ${name} with the lamp ${how}`, async ({ page }) => {
     await enter(page);
     await mode(page, how);
@@ -536,4 +537,93 @@ test("the wall has no accessibility problems", async ({ page }) => {
   await taken(page, 0);
   await page.waitForTimeout(900);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+// ---------- the card that Percy hands you
+const greeting = (page: Page) => enter(page, "?test=still", true);
+const cardButton = (page: Page) => page.locator("#take-card");
+
+test("Percy hands you a card, you take it, read it and put it down", async ({ page }) => {
+  await greeting(page);
+  await calm(page);
+  await run(page, 3);
+  expect(await get(page, "tidy.job.step")).toBe("wait");
+  expect(await get(page, "state.asleep")).toBe(true); // in its sleep
+  await expect(cardButton(page)).toHaveAccessibleName("Take the card from Percy");
+  await expect(page.getByRole("heading", { name: "Hi, I'm Adelynn Tran." })).toBeAttached();
+  const { x, y } = await point(page, "hello");
+  await expect(page.locator("#hint")).toHaveText("for you");
+  await page.mouse.click(x, y);
+  await run(page, 3);
+  expect(await get(page, "reader.id")).toBe("hello");
+  await expect(reader(page).getByRole("heading", { name: "Hi, I'm Adelynn Tran." })).toBeAttached();
+  await expect(page.getByRole("button", { name: "next page" })).toBeHidden();
+  await page.keyboard.press("Escape");
+  await run(page, 2);
+  await atHome(page, "hello");
+  await click(page, "hello"); // and again from the desk
+  await run(page, 2);
+  expect(await get(page, "reader.id")).toBe("hello");
+});
+
+test("a card that nobody takes ends up on the desk, and Percy says hello only once", async ({ page }) => {
+  await greeting(page);
+  await run(page, 10);
+  expect(await get(page, "tidy.greeting")).toBe(true);
+  await run(page, 16);
+  expect(await get(page, "tidy.job")).toBeNull();
+  await atHome(page, "hello");
+  await expect(cardButton(page)).toHaveAccessibleName("Hello card");
+  await greeting(page);
+  await run(page, 1);
+  expect(await get(page, "tidy.job")).toBeNull();
+});
+
+test("the card does not get in the way, and quick changes never leave two things in your hands", async ({ page }) => {
+  await greeting(page);
+  await run(page, 3);
+  await page.getByRole("button", { name: "contact" }).click(); // something else first
+  await run(page, 7);
+  expect(await get(page, "reader.id")).toBe("letter");
+  await atHome(page, "hello");
+  await page.keyboard.press("Escape");
+  await run(page, 0.2); // the letter is still on its way down
+  await page.getByRole("link", { name: "about me" }).click();
+  await run(page, 4);
+  expect(await get(page, "reader.id")).toBe("about");
+  // the journal itself is in front of you, not the letter
+  expect(await page.evaluate(() => { const { journal, cam } = (window as any).room; return journal.group.getWorldPosition(cam.position.clone()).distanceTo(cam.position); })).toBeLessThan(0.7);
+});
+
+test("the card can be pulled out of Percy's hand and thrown, and comes back", async ({ page }) => {
+  await greeting(page);
+  await mode(page, "off");
+  await run(page, 3);
+  const { x, y } = await point(page, "hello");
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 60, { steps: 4 });
+  await run(page, 0.5);
+  expect(await get(page, "toys.held.name")).toBe("hello");
+  await page.mouse.up();
+  await run(page, 25);
+  await atHome(page, "hello");
+});
+
+test("the card works by keyboard, and with reduced motion the words stay on the page", async ({ page, browser }) => {
+  await greeting(page);
+  await run(page, 2);
+  await cardButton(page).focus();
+  await page.keyboard.press("Enter");
+  await run(page, 2);
+  expect(await get(page, "reader.id")).toBe("hello");
+  await page.waitForTimeout(900);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(cardButton(page)).toBeFocused();
+  const calmPage = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1440, height: 860 } });
+  await greeting(calmPage);
+  await run(calmPage, 2);
+  await expect(cardButton(calmPage)).toBeHidden();
+  expect((await calmPage.locator(".note").boundingBox())!.width).toBeGreaterThan(300);
+  await calmPage.close();
 });

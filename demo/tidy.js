@@ -24,6 +24,10 @@ const between = (a, b, t) => {
 };
 const far = ([x, , z]) => Math.hypot(x - BASE[0], z - BASE[2]) > 8.9;
 const OUT = 1.6;
+/** Where Percy holds the card out to you, and how long. Its eye is in the light of the window there. */
+const OFFER = [0.1, 5.8, 5.2], WAIT = 12;
+/** Which way a sheet has to turn to face you. */
+const facing = ([x, , z]) => Math.atan2(-0.24 - x, 16 - z);
 
 export function createTidy(toys) {
   let job = null, t = 0, wait = 0, much = 0, last = { joints: [0, 0, 0, 0, 0], roll: 0 }, grip = 0.48, look = null, proud = 0;
@@ -33,9 +37,10 @@ export function createTidy(toys) {
 
   function start(toy) {
     const p = toy.body.position.toArray(), floor = onFloor(p), home = toy.home.p.toArray();
-    const pick = floor ? [clamp(p[0], 0.2, 6.6), -2.9, 4.6] : [p[0], Math.max(0.3, p[1] + toy.hang), p[2]];
-    const over = [pick[0], floor ? 1.7 : pick[1] + OUT, pick[2]], hang = toy.hang, put = [home[0], home[1] + hang, home[2]], above = [put[0], put[1] + OUT, put[2]];
-    const toss = far(home) || home[1] > 3;
+    const sheet = toy.sheet && !floor, edge = toys.edge(toy);
+    const pick = sheet ? [edge[0], Math.max(0.12, edge[1]), edge[2]] : floor ? [clamp(p[0], 0.2, 6.6), -2.9, 4.6] : [p[0], Math.max(0.3, p[1] + toy.hang), p[2]];
+    const over = [pick[0], floor ? 1.7 : pick[1] + OUT, pick[2]], hang = toy.hang, put = toy.sheet ? toys.edge(toy, true) : [home[0], home[1] + hang, home[2]], above = [put[0], put[1] + OUT, put[2]];
+    const toss = (far(home) && !toy.sheet) || home[1] > 3;
     const steps = [
       { name: "see", for: 0.5, at: over },
       { name: "out", for: 1.05, at: over, much: 1 },
@@ -65,11 +70,31 @@ export function createTidy(toys) {
     get job() { return job && { name: job.toy.name, step: job.steps[job.n].name, has: job.has }; },
     get busy() { return Boolean(job) || much > 0; },
     within,
+    /** Percy holds out a card to whoever comes in. It has it in its fingers already. */
+    greet(toy) {
+      toys.carry(toy);
+      const put = toys.edge(toy, true), above = [put[0], put[1] + OUT, put[2]];
+      job = { toy, n: 0, hang: 0, from: toy.body.quaternion.clone(), has: true, greeting: true, steps: [
+        { name: "offer", for: 1.5, at: OFFER, much: 1, grip: toy.thin },
+        { name: "wait", for: WAIT, at: OFFER, grip: toy.thin },
+        { name: "carry", for: 1.3, from: OFFER, at: above, grip: toy.thin },
+        { name: "lower", for: 0.8, from: above, at: put, grip: toy.thin },
+        { name: "open", for: 0.18, at: put },
+        { name: "off", for: 0.35, from: put, at: above },
+        { name: "home", for: 0.95, at: above, much: 0 },
+      ] };
+      t = 0;
+    },
+    get greeting() { return Boolean(job?.greeting && job.has); },
+    /** You are doing something else: Percy stops waiting. */
+    hurry() { if (job?.greeting && job.steps[job.n].name === "wait") t = WAIT; },
+    /** No card today: it lies where it belongs. */
+    skip() { if (job?.greeting) { toys.settle(job.toy); job = null; much = 0; } },
     /** Somebody took it out of the hand. */
     robbed(toy) { if (job?.toy === toy) { job = null; wait = 2; proud = 1; } },
     stop,
     /** still: nothing new may begin. frozen: the lamp flickered and it plays dead for a moment. */
-    step(dt, { awake, asleep, still: hush, frozen, eye }) {
+    step(dt, { awake, asleep, still: hush, frozen, tip }) {
       proud = Math.max(0, proud - dt);
       if (frozen) return { joints: last.joints, roll: last.roll, much, grip, look };
       if (!job) {
@@ -94,16 +119,21 @@ export function createTidy(toys) {
       const { joints } = reach(at);
       // turn the hand so that the fingers close on the thin side
       let roll = 0;
-      if (toy.flat) { const q = job.has && step.turn ? toy.home.yaw : toy.yaw(); roll = joints[0] - q; roll = ((((roll + 90) % 180) + 180) % 180) - 90; }
+      if (toy.sheet) { roll = joints[0] - (Math.atan2(-Math.cos(facing(at)), Math.sin(facing(at))) * 180) / Math.PI; roll = ((((roll + 90) % 180) + 180) % 180) - 90; }
+      else if (toy.flat) { const q = job.has && step.turn ? toy.home.yaw : toy.yaw(); roll = joints[0] - q; roll = ((((roll + 90) % 180) + 180) % 180) - 90; }
       last = { joints, roll: last.roll + (roll - last.roll) * (1 - Math.exp(-dt * 9)) };
       if (step.name === "close" && k >= 1 && !job.has) { job.has = true; toys.carry(toy); }
-      if (job.has && !toys.flying(toy)) {
+      if (job.has && toy.sheet) {
+        // on its way up its lower edge drags over the table, on its way down it lands on it
+        const off = Math.min(1, Math.max(0, at[1] - 0.1) / (OUT - 0.1)), flat = step.name === "up" || step.name === "lower" || step.name === "open" || step.name === "close" ? 1 - ease(off) : 0;
+        toys.hang(toy, step.name === "offer" ? tip : at, facing(at), step.name === "up" || step.name === "close" ? job.from : toy.home.q, flat);
+      } else if (job.has && !toys.flying(toy)) {
         const done = job.steps.slice(0, job.n).some((s) => s.turn) ? 1 : step.turn ? ease(k) : 0;
         toys.moveTo(toy, [at[0], at[1] - job.hang, at[2]], job.from, done);
       }
       if (step.name === "throw") { toys.fly(toy, 0.85); job.has = false; }
       if (step.name === "open" && job.has) { toys.settle(toy); job.has = false; }
-      look = step.name === "home" ? null : step.name === "watch" || !job.has ? toy.body.position.toArray() : at;
+      look = step.name === "home" || step.name === "offer" || step.name === "wait" ? null : step.name === "watch" || !job.has ? toy.body.position.toArray() : at;
       if (k >= 1) { t = 0; if (++job.n >= job.steps.length) { job = null; wait = awake ? 0.7 : 1.6; much = 0; } }
       return { joints: last.joints, roll: last.roll, much: ease(much), grip, look };
     },
