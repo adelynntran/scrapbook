@@ -289,7 +289,7 @@ function Journal({ cover }: { cover: React.RefObject<Group | null> }) {
   const grid = useTexture("/textures/page.webp", 600 / 320, 760 / 320);
   const label = useTexture("/textures/torn-label.webp", 1, 1);
   const seal = useTexture("/textures/seal.webp", 1, 1);
-  const name = useLettering("Adelynn Tran", '104px "Londrina"', "#2a2829", 620, 180);
+  const name = useLettering("Adelynn Tran", '104px "Felt Pen"', "#2a2829", 620, 180);
   const black = <meshStandardMaterial map={leather} color="#d8d4d2" roughness={0.75} />;
   const edge = <meshStandardMaterial color="#e9dfca" roughness={1} />;
   const flat = (y: number, up: boolean) => (

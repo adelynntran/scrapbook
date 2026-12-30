@@ -1,6 +1,5 @@
 /* All fonts are open licence, see src/assets/fonts/licences and demo/fonts. */
-@font-face { font-family: "Londrina"; src: url("../../demo/fonts/londrina-solid.ttf"); font-display: swap; }
-@font-face { font-family: "Newsreader"; font-weight: 400; src: url("../assets/fonts/newsreader-latin-400-normal.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "Newsreader"; font-weight: 600; src: url("../assets/fonts/newsreader-latin-600-normal.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "Reenie Beanie"; src: url("../assets/fonts/reenie-beanie-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+/* Both were made by scripts/make_handwriting.py. */
+@font-face { font-family: "Felt Pen"; src: url("../../demo/fonts/felt-pen.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Pen"; src: url("../../demo/fonts/pen.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Special Elite"; src: url("../assets/fonts/special-elite-latin-400-normal.woff2") format("woff2"); font-display: swap; }

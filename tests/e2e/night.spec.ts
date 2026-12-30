@@ -121,6 +121,29 @@ test("the pages turn by button, key, click and drag, and Escape puts the journal
   expect(await get(page, "reader.hold")).toBe(0);
 });
 
+test("nothing from the page below shows through a page", async ({ page }) => {
+  await enter(page);
+  await page.getByRole("button", { name: "projects" }).click();
+  await run(page, 4);
+  for (const [spread, by] of [["projects", -1], ["about", 1], ["about", -1], ["cover", 1]] as const) {
+    await page.evaluate((s) => (window as any).room.reader.take(s), spread);
+    await run(page, 4);
+    const seen = await page.evaluate((by) => {
+      const { room } = window as any, canvas = room.renderer.domElement, { reader } = room, small = Object.assign(document.createElement("canvas"), { width: 480, height: 286 }), c = small.getContext("2d", { willReadFrequently: true })!;
+      const look = () => { reader.hover({ kind: "edge", by }); reader.step(1 / 60, { x: 0, y: 0 }, true, false); room.draw(0, false); c.drawImage(canvas, 0, 0, 480, 286); return c.getImageData(0, 0, 480, 286).data; };
+      for (let i = 0; i < 60; i++) look();
+      const others = reader.pieces.filter((p: any) => p.n !== reader.spread), a = look();
+      others.forEach((p: any) => { p.mesh.material.opacity = 0; });
+      const b = look();
+      others.forEach((p: any) => { p.mesh.material.opacity = 1; });
+      let changed = 0;
+      for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) changed++;
+      return changed / (480 * 286);
+    }, by);
+    expect(seen, `${spread}, edge ${by}`).toBeLessThan(0.02); // only what the lifted corner uncovers
+  }
+});
+
 test("a loose piece can be moved, and dragging it never follows its link", async ({ page }) => {
   await page.route(/github\.com/, (route) => route.fulfill({ contentType: "text/html", body: "GitHub stand-in" }));
   await enter(page);

@@ -39,7 +39,8 @@ export function createReader(room, pages, still) {
   const textures = {};
   const picture = (name) => (textures[name] ??= loader.loadAsync(url(name)).then((t) => { Object.assign(t, { colorSpace: T.SRGBColorSpace, anisotropy: 8 }); renderer.initTexture(t); return t; }));
   const paper = (name, side) => {
-    const m = readable(new T.MeshPhysicalMaterial({ color: blank.clone(), roughness: 0.92, side }));
+    // a hair behind where it is, so that what lies on a bent page never sinks into it
+    const m = readable(new T.MeshPhysicalMaterial({ color: blank.clone(), roughness: 0.92, side, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }));
     if (name) picture(name).then((t) => { m.map = t; m.color.set(1, 1, 1); m.needsUpdate = true; });
     return m;
   };
@@ -65,16 +66,19 @@ export function createReader(room, pages, still) {
     for (const m of [front, back]) { m.frustumCulled = false; m.receiveShadow = true; group.add(m); }
     group.visible = false;
     B.add(group);
-    return { group, g, g2, t: 0, goal: 0, wait: 0 };
+    return { group, g, g2, t: 0, goal: 0, wait: 0, curl: 0 };
   });
   const REST = (s) => 0.95 * Math.exp(-s / 0.17);
   function bend(leaf, topR, topL) {
     const { t, g, g2 } = leaf, at = g.attributes.position, lift = Math.sin(Math.PI * t);
     for (let j = 0; j <= M; j++) {
       const z = (j / M - 0.5) * H, tz = clamp(t + 0.05 * lift * (j / M - 0.5));
-      let x = 0.012, y = topR + (topL - topR) * t - 0.128, before = 0;
+      let x = 0.012, y = topR + (topL - topR) * smooth(t) + 0.1 * lift - 0.128, // in the air it is clear of both piles
+         before = 0;
       for (let i = 0; i <= N; i++) {
-        const s = along[i], p = smooth(clamp(tz * 1.4 - 0.4 * (1 - s / W))), a = REST(s), phi = a + (Math.PI - 2 * a) * p, d = s - before;
+        const s = along[i], p = smooth(clamp(tz * 1.4 - 0.4 * (1 - s / W))), a = REST(s), d = s - before;
+        // the corner you point at comes up towards you
+        const corner = leaf.curl && leaf.curl * smooth((s / W - 0.62) / 0.38) * (0.35 + 0.65 * (j / M)), phi = a + (Math.PI - 2 * a) * p + (t < 0.5 ? corner : -corner);
         x += Math.cos(phi) * d; y += Math.sin(phi) * d; before = s;
         at.setXYZ(j * (N + 1) + i, x, y, z);
       }
@@ -97,7 +101,7 @@ export function createReader(room, pages, still) {
 
   // ---------- loose pieces
   const pieces = pages.spreads.flatMap((s, n) => s.pieces.map((p) => {
-    const g = new T.PlaneGeometry(p.w + 2 * pages.pad, p.h + 2 * pages.pad, Math.ceil(p.w / 45) + 1, Math.ceil(p.h / 90) + 1);
+    const g = new T.PlaneGeometry(p.w + 2 * pages.pad, p.h + 2 * pages.pad, Math.ceil(p.w / 18) + 1, Math.ceil(p.h / 90) + 1);
     const m = readable(new T.MeshPhysicalMaterial({ transparent: true, roughness: 0.85, depthWrite: false, opacity: 0, side: T.DoubleSide }));
     picture(p.id).then((t) => { m.map = t; m.opacity = 1; m.needsUpdate = true; });
     const mesh = new T.Mesh(g, m); mesh.castShadow = false;
@@ -284,7 +288,8 @@ export function createReader(room, pages, still) {
         else if (pulled?.leaf !== l) {
           const goal = what ? l.goal : l.t;
           if (l.wait > 0 && open > 0.6) l.wait -= dt;
-          const tip = peel > 0 && n === spread + 1 ? 0.07 : peel < 0 && n === spread ? 0.93 : null, to = l.wait > 0 || open < 0.6 ? l.t : tip !== null && Math.abs(l.t - goal) < 0.09 ? tip : goal;
+          const tip = peel > 0 && n === spread + 1 ? 0.07 : peel < 0 && n === spread ? 0.93 : null, up = tip !== null && l.wait <= 0 ? 1.25 : 0, to = l.wait > 0 || open < 0.6 ? l.t : tip !== null && Math.abs(l.t - goal) < 0.09 ? tip : goal;
+          if (l.curl !== up) { l.curl = go(l.curl, up, 5); busy = true; }
           if (l.t !== to) { l.t = go(l.t, to, tip !== null ? 0.5 : 1.55); busy = true; }
         } else busy = true;
         l.group.visible = open > 0.02;
@@ -302,14 +307,19 @@ export function createReader(room, pages, still) {
         if (!mesh.visible) continue;
         // it lies on the paper and bends with it, also over the fold
         const lies = mine.t === (left ? 1 : 0) && other.group.visible && other.t === (left ? 0 : 1);
+        // while a page lies over it, a piece keeps under that page and is painted before what is on it
+        const under = other.group.visible && (left ? other.t > 0.5 : other.t < 0.5);
         const rise = 0.006 + k.order * 0.0032 + (RAISED[k.id] ?? 0) * smooth(open) + k.up, a = rad(k.turn), c = Math.cos(a), d = Math.sin(a), big = 1 + k.up * 0.25, { position: P, normal: Q } = mesh.geometry.attributes;
         for (let i = 0; i < P.count; i++) {
           const x = k.flat[i * 3] * big, y = -k.flat[i * 3 + 1] * big, px = k.cx + x * c - y * d, py = k.cy + x * d + y * c, here = left ? px <= WIDE : px >= WIDE, l = here || !lies ? mine : other;
-          on(l, here || lies ? Math.abs(px - WIDE) * U : 0, (py - TALL / 2) * U, rise, here ? left : !left);
+          const s = here || lies ? Math.abs(px - WIDE) * U : 0, z = (py - TALL / 2) * U;
+          let high = rise;
+          if (under) { const above = on(other, s, z, 0, left).clone(), below = on(mine, s, z, 0, left); high = Math.min(rise, Math.max(0, above.sub(below).dot(up4) * 0.6)); }
+          on(l, s, z, high, here ? left : !left);
           P.setXYZ(i, at4.x, at4.y, at4.z); Q.setXYZ(i, up4.x, up4.y, up4.z);
         }
         P.needsUpdate = Q.needsUpdate = true;
-        mesh.renderOrder = 10 + k.order + (drag?.piece === k ? 60 : 0);
+        mesh.renderOrder = (under ? 10 : 100) + k.order + (drag?.piece === k ? 60 : 0);
       }
       B.traverse((o) => {
         if (!o.isMesh || o.material.transparent) return;

@@ -1,8 +1,7 @@
-@font-face { font-family: Londrina; src: url("./fonts/londrina-solid.ttf"); font-display: swap; }
-@font-face { font-family: Pen; src: url("./fonts/nanum-pen-script.woff2"); font-display: swap; }
-@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("./fonts/atkinson-hyperlegible-next.woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Felt Pen"; src: url("./fonts/felt-pen.woff2"); font-display: swap; }
+@font-face { font-family: Pen; src: url("./fonts/pen.woff2"); font-display: swap; }
 /* Words are on the same torn paper and tape as in the scrapbook. */
-:root { font: 21px/1.3 Londrina, sans-serif; color: #f4efe4; background: #0b0a0c; }
+:root { font: 21px/1.3 "Felt Pen", cursive; color: #f4efe4; background: #0b0a0c; }
 * { box-sizing: border-box; }
 body { margin: 0; height: 100vh; overflow: hidden; }
 a, button { color: inherit; font: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
@@ -17,8 +16,9 @@ a, button { color: inherit; font: inherit; background: none; border: 0; padding:
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 main { position: fixed; inset: auto 0 0 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; padding: 0 26px 18px 14px; pointer-events: none; }
-.note { width: 410px; padding: 20px 26px 22px 32px; text-wrap: balance; --sheet: url("/real/torn-black.webp"); --out: -16% -5.9%; position: relative; rotate: -1.1deg; pointer-events: auto; }
-h1 { display: inline; font: inherit; font-size: 25px; margin: 0; }
+.note { width: 412px; padding: 18px 20px 20px 30px; --sheet: url("/real/torn-black.webp"); --out: -16% -5.9%; position: relative; rotate: -1.1deg; pointer-events: auto; }
+h1 { display: inline; font: inherit; font-size: 21px; margin: 0; }
+.note p { font: 19.5px/1.2 Pen, cursive; }
 .note p { display: inline; margin: 0; }
 nav { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; pointer-events: none; }
 nav > * { position: relative; pointer-events: auto; color: #221f25; text-decoration: none; font-size: 25px; line-height: 1; white-space: nowrap; transition: translate 0.12s; }
@@ -45,22 +45,22 @@ nav > :nth-child(4) { rotate: 2.4deg; margin-top: 7px; }
 [hidden] { display: none; }
 .reading main { visibility: hidden; }
 
-#hint { position: fixed; left: 0; top: 0; z-index: 1; padding: 4px 16px 6px; color: #221f25; font: 27px/1 Pen, cursive; -webkit-text-stroke: 0.4px; --sheet: url("/real/torn-label.webp"); --out: -19% -5.3%; pointer-events: none; white-space: nowrap; }
+#hint { position: fixed; left: 0; top: 0; z-index: 1; padding: 4px 16px 6px; color: #221f25; font: 27px/1 Pen, cursive; --sheet: url("/real/torn-label.webp"); --out: -19% -5.3%; pointer-events: none; white-space: nowrap; }
 #hint:empty { display: none; }
 #hint.said { inset: 22px auto auto 24px; transform: none !important; }
 
-#card { position: fixed; z-index: 2; top: 3vh; right: 2vw; bottom: 3vh; width: min(500px, 94vw); padding: 56px 52px 46px 50px; color: #26232a; --sheet: url("/real/torn-grid-tall.webp"); --out: -6.8% -4.9%; rotate: 0.7deg; animation: arrive 0.28s ease-out; font: 17.5px/1.55 "Atkinson Hyperlegible Next", sans-serif; }
+#card { position: fixed; z-index: 2; top: 3vh; right: 2vw; bottom: 3vh; width: min(500px, 94vw); padding: 56px 52px 46px 50px; color: #26232a; --sheet: url("/real/torn-grid-tall.webp"); --out: -6.8% -4.9%; rotate: 0.7deg; animation: arrive 0.28s ease-out; font: 17.5px/1.55 Pen, sans-serif; }
 @keyframes arrive { from { translate: 60px 12px; rotate: 3deg; opacity: 0; } }
 #card[hidden] { display: none; }
-#close { position: absolute; top: 34px; right: 46px; font: 21px/1 Londrina, sans-serif; text-decoration: underline; text-underline-offset: 4px; }
-#card h2 { font: 40px/1.05 Londrina, sans-serif; margin: 0; }
+#close { position: absolute; top: 34px; right: 46px; font: 21px/1 "Felt Pen", cursive; text-decoration: underline; text-underline-offset: 4px; }
+#card h2 { font: 40px/1.05 "Felt Pen", cursive; margin: 0; }
 #card section { position: relative; }
 #card section + section { margin-top: 34px; padding-top: 26px; border-top: 2px dashed #8d887e; }
 #card img { float: right; width: 118px; margin: 26px -8px 6px 14px; }
 #card p { margin: 0 0 11px; }
-#card .quiet { font: 25px/1.1 Pen, cursive; color: #54505a; -webkit-text-stroke: 0.3px; }
+#card .quiet { font: 25px/1.1 Pen, cursive; color: #54505a; }
 #card a { color: #7c1a1e; font-weight: 600; text-underline-offset: 3px; }
 #card ul { list-style: none; margin: 20px 0 0; padding: 0; } #card li { margin: 0 0 14px; }
 .card-open nav { visibility: hidden; }
-@media (max-width: 1180px) { .note { width: 350px; padding: 16px 20px 18px 26px; font-size: 18px; } nav { gap: 6px; } nav > * { font-size: 21px; } .tape { padding: 10px 15px 11px; } .ticket { padding: 14px 20px 15px 24px; margin-left: 4px; } }
+@media (max-width: 1180px) { .note { width: 350px; padding: 15px 16px 17px 26px; } h1 { font-size: 18px; } .note p { font-size: 16.5px; } nav { gap: 6px; } nav > * { font-size: 21px; } .tape { padding: 10px 15px 11px; } .ticket { padding: 14px 20px 15px 24px; margin-left: 4px; } }
 @media (prefers-reduced-motion: reduce) { #room, nav > * { transition: none; } #card, #reader nav { animation: none; } }

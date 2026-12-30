@@ -64,7 +64,7 @@ export async function build(live) {
   const whole = (f) => { const was = full; full = true; const x = f(); full = was; return x; };
   const image = (url) => new T.TextureLoader().loadAsync(url).then((t) => Object.assign(t, { colorSpace: T.SRGBColorSpace, anisotropy: 8 }));
   const need = (url) => (live ? null : image(url));
-  await Promise.all([document.fonts.load("40px Londrina"), document.fonts.load("40px Pen")]);
+  await Promise.all([document.fonts.load('40px "Felt Pen"'), document.fonts.load("40px Pen")]);
   const [moth, seal, sea, film, me, tagT, stripe, tapeT, note] = await Promise.all([
     image("/real/moth.webp"), ...["textures/seal", "photos/sea", "photos/filmstrip", "photos/portrait", "textures/tag", "textures/tape-stripe", "textures/tape-cream"].map((n) => need(`/${n}.webp`)), image("/textures/torn-label.webp")]);
 
@@ -195,7 +195,7 @@ export async function build(live) {
   for (const x of [-15, -6.4]) add(new RB(0.16, 0.95, 1.0, 2, 0.04), iron, [x, shelfY - 0.62, -8.0]);
   {
     const paper = tex(420, 560, (c, w) => {
-      c.fillStyle = "#ece6d8"; c.fillRect(0, 0, w, 560); c.fillStyle = "#26242a"; c.font = "66px Londrina"; c.fillText("resume", 36, 92); c.fillStyle = "rgba(42,40,41,.45)";
+      c.fillStyle = "#ece6d8"; c.fillRect(0, 0, w, 560); c.fillStyle = "#26242a"; c.font = '66px "Felt Pen"'; c.fillText("resume", 36, 92); c.fillStyle = "rgba(42,40,41,.45)";
       let y = 136; for (const n of [3, 5, 5, 3]) { c.fillRect(36, y, 110 + R() * 60, 9); y += 24; for (let i = 0; i < n; i++) { c.fillRect(36, y, 210 + R() * 130, 5); y += 17; } y += 12; } });
     const g = new T.PlaneGeometry(1.95, 2.55, 8, 8), a = g.attributes.position;
     for (let i = 0; i < a.count; i++) { const y = a.getY(i) / 1.3; a.setZ(i, 0.26 * Math.max(0, -y) ** 2 * (a.getX(i) > 0 ? 1 : 0.4)); }
@@ -240,7 +240,7 @@ export async function build(live) {
 
   // ---------- what leads somewhere and stays where it is
   /** A luggage label with a word written on it. */
-  const tag = (txt, w, p, rot, par = set) => sheet(w, w * 0.34, full && tagT ? tex(620, 210, (c, W2, H2) => { c.drawImage(tagT.image, 0, 0, W2, H2); c.fillStyle = "#26222a"; c.font = "102px Londrina"; c.textAlign = "center"; c.fillText(txt, W2 / 2 + 32, H2 / 2 + 35); }) : null, p, par, rot);
+  const tag = (txt, w, p, rot, par = set) => sheet(w, w * 0.34, full && tagT ? tex(620, 210, (c, W2, H2) => { c.drawImage(tagT.image, 0, 0, W2, H2); c.fillStyle = "#26222a"; c.font = '102px "Felt Pen"'; c.textAlign = "center"; c.fillText(txt, W2 / 2 + 32, H2 / 2 + 35); }) : null, p, par, rot);
   const down = -Math.PI / 2;
   // The journal can be picked up and opened, so it is drawn live. Its middle is the spine; the pages come from book.js
   const journal = whole(() => {
@@ -256,7 +256,7 @@ export async function build(live) {
     const spine = group([0, 0.245, 0], J);
     add(new T.CylinderGeometry(0.245, 0.245, H + 0.2, 24, 1, true, Math.PI, Math.PI), hide, [0, 0, 0], spine, [Math.PI / 2, 0, 0]).material.side = 2;
     // the name is written on a torn label, as on the scrapbook
-    const label = tex(840, 304, (c, w, h) => { c.drawImage(note.image, 0, 0, w, h); c.fillStyle = "#1d1a20"; c.font = "158px Londrina"; c.textAlign = "center"; c.fillText("about me", w / 2, h / 2 + 54); });
+    const label = tex(840, 304, (c, w, h) => { c.drawImage(note.image, 0, 0, w, h); c.fillStyle = "#1d1a20"; c.font = '158px "Felt Pen"'; c.textAlign = "center"; c.fillText("about me", w / 2, h / 2 + 54); });
     sheet(2.1, 0.76, label, [1.36, 0.251, -0.6], front, [down, 0, 0.03]);
     return { group: J, front, left, right, spine, solid: [front.children[0], J.children[0], right], H, W: 2.6 };
   });
@@ -278,8 +278,8 @@ export async function build(live) {
     add(g, painted({ paint: "#d6cbb2", under: "#8d6d4b", wear: () => 0.04, rough: 0.4, dirt: 0.2, size: 256 }), [0, 0.03, 0], D);
     const top = group([0, 0.8, 0.062], D); top.rotation.x = DIAL.tilt;
     const face = tex(768, 696, (c, w, h) => {
-      c.fillStyle = "#26222a"; c.strokeStyle = "#26222a"; c.lineCap = "round"; c.lineWidth = 9; c.textAlign = "center"; c.font = "88px Londrina";
-      for (const [word, a, x, y] of [["off", -58, 112, 318], ["flicker", 0, w / 2, 150], ["steady", 58, 652, 318]]) { c.fillText(word, x, y); const q = rad(a), X = w / 2, Y = 450; if (a) { c.beginPath(); c.moveTo(X + Math.sin(q) * 160, Y - Math.cos(q) * 160); c.lineTo(X + Math.sin(q) * 184, Y - Math.cos(q) * 184); c.stroke(); } }
+      c.fillStyle = "#26222a"; c.strokeStyle = "#26222a"; c.lineCap = "round"; c.lineWidth = 9; c.textAlign = "center"; c.font = '92px "Felt Pen"';
+      for (const [word, a, x, y] of [["off", -58, 118, 262], ["flicker", 0, w / 2, 112], ["steady", 58, 624, 262]]) { c.fillText(word, x, y); const q = rad(a), X = w / 2, Y = 450; if (a) { c.beginPath(); c.moveTo(X + Math.sin(q) * 160, Y - Math.cos(q) * 160); c.lineTo(X + Math.sin(q) * 184, Y - Math.cos(q) * 184); c.stroke(); } }
     });
     sheet(1.6, 1.45, face, [0, 0.012, 0], top, [down, 0, 0], { alphaTest: 0.05 });
     for (const x of [-0.74, 0.74]) add(new T.SphereGeometry(0.05, 12, 8), brass, [x, 0.02, 0.62], top);
@@ -326,7 +326,7 @@ export async function build(live) {
   lathe([[0, 0], [1.3, 0], [1.34, 0.06], [1.3, 0.34], [1.2, 0.42], [0, 0.42]], iron, [0, 0, 0], P);
   for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4 + 0.2; add(new T.CylinderGeometry(0.08, 0.08, 0.08, 6), steel, [Math.cos(a) * 1.08, 0.45, Math.sin(a) * 1.08], P); }
   { // the sign is an offcut of the moon, lettered with a brush
-    const sign = painted({ paint: "#d6cbb2", under: "#8d6d4b", wear: edges(0.05, 0.6), rough: 0.5, dirt: 0.4, art: (c, w) => { c.save(); c.scale(1, 2.4); c.fillStyle = "#26222a"; c.textAlign = "center"; c.font = "104px Londrina"; c.fillText("percy", w / 2, 116); c.font = "50px Pen"; c.fillText("still learning", w / 2 + 6, 172); c.restore(); } });
+    const sign = painted({ paint: "#d6cbb2", under: "#8d6d4b", wear: edges(0.05, 0.6), rough: 0.5, dirt: 0.4, art: (c, w) => { c.save(); c.scale(1, 2.4); c.fillStyle = "#26222a"; c.textAlign = "center"; c.font = '104px "Felt Pen"'; c.fillText("percy", w / 2, 116); c.font = "50px Pen"; c.fillText("still learning", w / 2 + 6, 172); c.restore(); } });
     add(new RB(1.85, 0.78, 0.08, 2, 0.02), sign, [-0.35, 0.38, 1.6], P, [-0.5, -0.12, 0.05]);
   }
   const joint = (par, y, n) => { const g = group([0, y, 0], par, 0, "j" + n); return g; };

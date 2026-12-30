@@ -44,4 +44,4 @@ In that case the view, Percy and the moth stay still too, and things simply retu
 
 `?test=still` stops the clock, so that tests can move it with `room.frame(seconds)`.
 
-Fonts: Londrina Solid, Atkinson Hyperlegible Next and Nanum Pen Script, all under the SIL Open Font License, see `fonts/`.
+Fonts: see "Pictures and fonts" in the [main README](../README.md). The licences are in `fonts/`.

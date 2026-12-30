@@ -24,9 +24,9 @@
   --red-dark: #5c1216;
   --focus: #0b5cad;
 
-  --font-display: "Londrina", "Arial Narrow", sans-serif;
-  --font-body: "Newsreader", Georgia, serif;
-  --font-hand: "Reenie Beanie", "Bradley Hand", cursive;
+  --font-display: "Felt Pen", "Marker Felt", cursive;
+  --font-body: "Pen", "Bradley Hand", cursive;
+  --font-hand: "Pen", "Bradley Hand", cursive;
   --font-type: "Special Elite", "Courier New", monospace;
 
   --shadow-lifted: drop-shadow(9px 16px 12px rgb(24 18 14 / 0.38));

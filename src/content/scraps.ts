@@ -146,7 +146,7 @@ export const scraps: Scrap[] = [
   },
   {
     id: "research", spreadId: "about", kind: "note", label: "research note", locked: false, content: { type: "research" },
-    wide: at(638, 602, 470, -1.2, 12), phone: at(14, 966, 350, -1.5, 12),
+    wide: at(638, 602, 470, -1.2, 12), phone: at(14, 967, 350, -1.5, 12),
   },
   {
     id: "about-script", spreadId: "about", kind: "note", label: "torn letter", locked: false,
@@ -161,7 +161,7 @@ export const scraps: Scrap[] = [
   {
     id: "into", spreadId: "about", kind: "note", label: "interests label", locked: true,
     content: { type: "handwriting", text: "things I'm into", arrow: "down-right" },
-    wide: at(34, 516, 200, -4, 3), phone: at(24, 1138, 200, -3, 3),
+    wide: at(34, 516, 200, -4, 3), phone: at(24, 1153, 200, -3, 3),
   },
   ...(
     [
@@ -207,7 +207,7 @@ export const scraps: Scrap[] = [
   },
   {
     id: "percy-stamp", spreadId: "projects", kind: "stamp", label: "still learning stamp", locked: false,
-    content: { type: "stamp", look: "box", lines: ["STILL LEARNING"] }, wide: at(376, 668, 178, -5, 13), phone: at(196, 654, 166, -5, 13),
+    content: { type: "stamp", look: "box", lines: ["STILL LEARNING"] }, wide: at(378, 680, 172, -5, 13), phone: at(196, 654, 166, -5, 13),
   },
   {
     id: "smartcane", spreadId: "projects", kind: "card", label: "SmartCane card", locked: false,
@@ -229,7 +229,7 @@ export const scraps: Scrap[] = [
   },
   {
     id: "smartcane-stamp", spreadId: "projects", kind: "stamp", label: "team project stamp", locked: false,
-    content: { type: "stamp", look: "box", lines: ["TEAM PROJECT"] }, wide: at(1010, 668, 146, -7, 13), phone: at(228, 1244, 146, -5, 13),
+    content: { type: "stamp", look: "box", lines: ["TEAM PROJECT"] }, wide: at(1010, 668, 146, -7, 13), phone: at(236, 1258, 138, -5, 13),
   },
   {
     id: "projects-clip", spreadId: "projects", kind: "sticker", label: "binder clip", locked: false,

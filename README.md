@@ -79,6 +79,14 @@ in the [room](demo/README.md) shows photographs of these pages.
 
     uv run --with numpy --with scipy --with pillow python scripts/make_textures.py
 
-Fonts are Londrina Solid (in `demo/fonts/`), Newsreader and Reenie Beanie (SIL Open Font License) and Special Elite
-(Apache 2.0). Their licences are in `src/assets/fonts/licences/`. `scripts/monogram.ttf` is IM Fell Double Pica Italic in
+The handwriting, `felt-pen.woff2` and `pen.woff2` in `demo/fonts/`, was made from Mynerve (SIL Open Font License) by
+`scripts/make_handwriting.py`: rough ink, five drawings of each letter that take turns, and some smeared ones. It is real
+text, not a picture. Any handwriting font can go in, one's own as well. Look at the top of the script for how; what is
+used now:
+
+    ... make_handwriting.py Mynerve-Regular.ttf demo/fonts/felt-pen.woff2 "Felt Pen" pen=36 smear=1.2 size=0.97
+    ... make_handwriting.py Mynerve-Regular.ttf demo/fonts/pen.woff2 "Pen" pen=13 smear=0.7 size=1.06
+
+Her wooden name uses outlines from Londrina Solid (SIL Open Font License), the rubber stamps Special Elite (Apache 2.0).
+The licences are in `demo/fonts/` and `src/assets/fonts/licences/`. `scripts/monogram.ttf` is IM Fell Double Pica Italic in
 another format.
