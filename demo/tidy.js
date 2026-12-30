@@ -33,8 +33,8 @@ export function createTidy(toys) {
 
   function start(toy) {
     const p = toy.body.position.toArray(), floor = onFloor(p), home = toy.home.p.toArray();
-    const pick = floor ? [clamp(p[0], 0.2, 6.6), -2.9, 4.6] : [p[0], Math.max(0.3, p[1] + Math.max(0, toy.tall - 0.4)), p[2]];
-    const over = [pick[0], floor ? 1.7 : pick[1] + OUT, pick[2]], hang = Math.max(0, toy.tall - 0.4), put = [home[0], home[1] + hang, home[2]], above = [put[0], put[1] + OUT, put[2]];
+    const pick = floor ? [clamp(p[0], 0.2, 6.6), -2.9, 4.6] : [p[0], Math.max(0.3, p[1] + toy.hang), p[2]];
+    const over = [pick[0], floor ? 1.7 : pick[1] + OUT, pick[2]], hang = toy.hang, put = [home[0], home[1] + hang, home[2]], above = [put[0], put[1] + OUT, put[2]];
     const toss = far(home) || home[1] > 3;
     const steps = [
       { name: "see", for: 0.5, at: over },

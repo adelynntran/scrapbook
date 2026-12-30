@@ -66,6 +66,8 @@ Escape.
 
 ## Pictures and fonts
 
+The drawings in `public/drawings/` are by Adelynn Tran. The characters are her own; do not reuse them.
+
 Everything you see in the scrapbook is a photograph taken in a small studio of its own, `scripts/studio/`: each piece is
 modelled as a height map (torn edges, folds, tape, wood) and lit by one window, so its shadow belongs to it. The results
 are in `public/real/`, their sizes in `src/content/real.json`. To take them again, all or only some:

@@ -1,9 +1,10 @@
-// Photographs the empty room. Run with: node demo/bake.mjs
+// Photographs the still room from every place where you can stand. Run with: node demo/bake.mjs
 // Every photograph is the sum of many passes with a slightly different light and lens, which gives soft shadows and
-// bounced light. Lamp and street are kept apart, so that the page can dim the lamp and leave the street alone.
+// bounced light. Every lamp and the street are kept apart, so that the page can dim one
+// and leave the others alone.
 import * as T from "three";
-import { BEAM, build, EXPOSURE, EYES, FULL, LAMP, lampC, SLEEP, STREET, streetC, surroundings, vplN } from "./scene.js";
-import { CODE, DOWN, HEIGHT, LEFT, RIGHT, UP, WIDTH } from "./panorama.js";
+import { BEAM, build, EXPOSURE, FULL, LAMP, lampC, SECOND, SLEEP, STREET, streetC, surroundings, vplN } from "./scene.js";
+import { CODE, STOPS } from "./panorama.js";
 
 const PASSES = +(new URLSearchParams(location.search).get("n") || 260);
 const V = (...a) => new T.Vector3(...a);
@@ -14,12 +15,21 @@ r.toneMapping = T.NoToneMapping;
 const room = await build(false);
 const { scene: s, BULB, WIN, AXIS, HALF, DROP } = room;
 
-// ---------- three upright views that together cover the panorama
-const TILES = [-38, 10, 58].map((x) => (x * Math.PI) / 180), HALF_TILE = (25 * Math.PI) / 180, DENSITY = 1331;
-const side = Math.tan(HALF_TILE), top = Math.tan(UP) / Math.cos(HALF_TILE), bottom = Math.tan(DOWN) / Math.cos(HALF_TILE);
-const w = Math.round(2 * side * DENSITY), h = Math.round((top - bottom) * DENSITY), near = 0.05;
-const cam = new T.PerspectiveCamera(50, w / h, near, 60);
-cam.position.copy(EYES);
+// ---------- a few upright views that together cover the panorama
+const HALF_TILE = (25 * Math.PI) / 180, DENSITY = 1331, side = Math.tan(HALF_TILE), near = 0.05, w = Math.round(2 * side * DENSITY);
+const cam = new T.PerspectiveCamera(50, 1, near, 60);
+let stop, TILES, top, bottom, h, one;
+function stand(at) {
+  stop = at;
+  const n = Math.ceil((at.to - at.from) / 48);
+  TILES = Array.from({ length: n }, (_, i) => (((at.from + at.to) / 2 + (i - (n - 1) / 2) * 48) * Math.PI) / 180);
+  top = Math.tan(at.top) / Math.cos(HALF_TILE); bottom = Math.tan(at.bottom) / Math.cos(HALF_TILE);
+  h = Math.round((top - bottom) * DENSITY);
+  cam.position.set(...at.at);
+  one?.dispose();
+  one = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType });
+  add.uniforms.t.value = one.texture;
+}
 function aim(yaw, jx, jy) {
   cam.rotation.set(0, -yaw, 0);
   cam.updateMatrixWorld(true);
@@ -38,7 +48,7 @@ const point = (color, id, size) => {
   s.add(l);
   return l;
 };
-const direct = point(lampC, 0, 1024), fromLamp = point(lampC, -1, 512), fromStreet = point(streetC, -2, 512);
+const direct = point(lampC, 0, 1024), fromLamp = point(lampC, -1, 512), fromStreet = point(streetC, -2, 512), second = point(lampC, 0, 1024), fromSecond = point(lampC, -3, 512);
 const sun = new T.SpotLight(streetC, STREET.cd * 0.8, 0, BEAM, 0, 2);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
@@ -105,26 +115,28 @@ const flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quads = new T.Scene()
 quad.frustumCulled = false;
 quads.add(quad);
 const vertexShader = "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}";
-const one = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType });
 const add = new T.ShaderMaterial({
-  vertexShader, uniforms: { t: { value: one.texture } }, depthTest: false, depthWrite: false,
+  vertexShader, uniforms: { t: { value: null } }, depthTest: false, depthWrite: false,
   fragmentShader: `uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=vec4(min(texture2D(t,v).rgb,vec3(400.))/${PASSES.toFixed(1)},1.);}`,
   blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor,
 });
 const bulb = room.lampHead.getObjectByName("bulb").material, bulbColour = bulb.color.clone();
-const black = new T.Color(0);
+const black = new T.Color(0), bulb2 = s.getObjectByName("second bulb").material;
 const RUNS = {
   direct: { lights: [direct], env: null, bulb: true, straight: true },
   bounced: { lights: [fromLamp], env: surroundings(r, 1, 0) },
   moon: { lights: [sun], env: null, straight: true },
   street: { lights: [fromStreet], env: surroundings(r, 0, 1) },
+  second: { lights: [second], env: null, glow: true, straight: true },
+  bounced2: { lights: [fromSecond], env: null },
 };
 s.background = black;
 async function photograph(run) {
-  for (const l of [direct, fromLamp, fromStreet, sun]) l.visible = run.lights.includes(l);
+  for (const l of [direct, fromLamp, fromStreet, sun, second, fromSecond]) l.visible = run.lights.includes(l);
   // live.js throws the straight shadows of moving things itself
   for (const [o, casts] of unseen) o.castShadow = casts && !run.straight;
   bulb.color.copy(run.bulb ? bulbColour : black);
+  bulb2.color.copy(lampC).multiplyScalar(run.glow ? 900 : 0);
   s.environment = run.env;
   const sums = TILES.map(() => new T.WebGLRenderTarget(w, h, { type: T.FloatType, depthBuffer: false }));
   for (const t of sums) { r.setRenderTarget(t); r.setClearColor(0, 0); r.clear(); }
@@ -132,6 +144,9 @@ async function photograph(run) {
     direct.position.copy(BULB).add(sph(hal(i, 2), hal(i, 3)).multiplyScalar(LAMP.bulbR * Math.cbrt(hal(i, 5))));
     direct.intensity = FULL / (4 * Math.PI);
     if (run.lights.includes(fromLamp)) bounce(fromLamp, 0, lampC, BULB.clone(), sph(hal(i, 3), hal(i, 2)), FULL, i);
+    second.position.copy(SECOND.at).add(sph(hal(i, 2), hal(i, 3)).multiplyScalar(LAMP.bulbR * Math.cbrt(hal(i, 5))));
+    second.intensity = SECOND.lumens / (4 * Math.PI);
+    if (run.lights.includes(fromSecond)) bounce(fromSecond, 2, lampC, SECOND.at.clone(), sph(hal(i, 2), hal(i, 3)), SECOND.lumens, i + 3);
     sun.position.copy(STREET.at).add(V((hal(i, 2) - 0.5) * 0.3, (hal(i, 3) - 0.5) * 0.15, 0));
     if (run.lights.includes(fromStreet)) {
       const a = throughWindow(i);
@@ -155,21 +170,22 @@ function throughWindow(i) {
   return { p, dir, flux: ((STREET.cd * 0.8) / (D * D)) * Math.abs(dir.z) * (WIN.x1 - WIN.x0) * (WIN.y1 - WIN.y0) };
 }
 
-// ---------- from three views to one panorama
+// ---------- from a few views to one panorama
 function develop(width, height, tiles, body) {
   const uniforms = {}, names = Object.keys(tiles);
   for (const n of names) tiles[n].forEach((t, k) => { t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = false; uniforms[n + k] = { value: t }; });
   quad.material = new T.ShaderMaterial({
     vertexShader, uniforms, depthTest: false,
     fragmentShader: `${CODE}
-      ${names.map((n) => [0, 1, 2].map((k) => `uniform sampler2D ${n}${k};`).join("")).join("")}
+      ${names.map((n) => TILES.map((_, k) => `uniform sampler2D ${n}${k};`).join("")).join("")}
       varying vec2 v;
       void main() {
-        float yaw = mix(${LEFT.toFixed(6)}, ${RIGHT.toFixed(6)}, v.x), pitch = mix(${DOWN.toFixed(6)}, ${UP.toFixed(6)}, v.y);
-        int k = yaw < ${((TILES[0] + TILES[1]) / 2).toFixed(6)} ? 0 : yaw < ${((TILES[1] + TILES[2]) / 2).toFixed(6)} ? 1 : 2;
-        float a = yaw - (k == 0 ? ${TILES[0].toFixed(6)} : k == 1 ? ${TILES[1].toFixed(6)} : ${TILES[2].toFixed(6)});
+        float yaw = mix(${stop.left.toFixed(6)}, ${stop.right.toFixed(6)}, v.x), pitch = mix(${stop.bottom.toFixed(6)}, ${stop.top.toFixed(6)}, v.y);
+        int k = ${TILES.length - 1}; float mid = 0.;
+        ${TILES.map((yaw, n) => `if (k >= ${n} && yaw < ${n < TILES.length - 1 ? ((yaw + TILES[n + 1]) / 2).toFixed(6) : "99."}) { k = ${n}; mid = ${yaw.toFixed(6)}; }`).join("\n        ")}
+        float a = yaw - mid;
         vec2 p = vec2((tan(a) + ${side.toFixed(6)}) / ${(2 * side).toFixed(6)}, (tan(pitch) / cos(a) - (${bottom.toFixed(6)})) / ${(top - bottom).toFixed(6)});
-        ${names.map((n) => `vec3 ${n} = (k == 0 ? texture2D(${n}0, p) : k == 1 ? texture2D(${n}1, p) : texture2D(${n}2, p)).rgb * ${EXPOSURE};`).join("\n")}
+        ${names.map((n) => `vec3 ${n} = (${TILES.map((_, k) => (k < TILES.length - 1 ? `k == ${k} ? texture2D(${n}${k}, p) : ` : `texture2D(${n}${k}, p)`)).join("")}).rgb * ${EXPOSURE};`).join("\n")}
         ${body}
       }`,
   });
@@ -178,22 +194,31 @@ function develop(width, height, tiles, body) {
   r.render(quads, flat);
   const px = new Uint8Array(width * height * 4);
   r.readRenderTargetPixels(out, 0, 0, width, height, px);
+  out.dispose();
   const image = new ImageData(width, height);
   for (let y = 0; y < height; y++) image.data.set(px.subarray(y * width * 4, (y + 1) * width * 4), (height - 1 - y) * width * 4);
   const canvas = Object.assign(document.createElement("canvas"), { width, height });
   canvas.getContext("2d").putImageData(image, 0, 0);
   return (quality) => canvas.toDataURL("image/webp", quality);
 }
-const t0 = performance.now();
-const direct3 = await photograph(RUNS.direct), bounced3 = await photograph(RUNS.bounced), moon3 = await photograph(RUNS.moon), street3 = await photograph(RUNS.street);
-const all = { direct: direct3, bounced: bounced3 }, night = { moon: moon3, street: street3 };
-const files = {
-  "lamp.webp": develop(WIDTH, HEIGHT, all, "gl_FragColor = vec4(pack(direct + bounced), 1.);")(0.9),
-  "street.webp": develop(WIDTH, HEIGHT, night, "gl_FragColor = vec4(pack(moon + street), 1.);")(0.9),
+const t0 = performance.now(), files = {}, only = new URLSearchParams(location.search).get("stop");
+for (const at of STOPS) {
+  if (only && only !== at.name) continue;
+  stand(at);
+  const shot = {};
+  for (const [name, run] of Object.entries(RUNS)) shot[name] = await photograph(run);
+  const lamp = { direct: shot.direct, bounced: shot.bounced }, night = { moon: shot.moon, street: shot.street }, other = { second: shot.second, bounced2: shot.bounced2 };
+  // what matters most from here is sharp, the rest is half as big
+  const near = at.name === "desk", size = (sharp) => (sharp ? [at.wide, at.tall] : [at.wide / 2, at.tall / 2]);
+  const put = (name, sharp, tiles, body, quality) => { files[`${at.name}-${name}.webp`] = develop(...size(sharp), tiles, body)(quality); };
+  put("lamp", near, lamp, "gl_FragColor = vec4(pack(direct + bounced), 1.);", 0.9);
+  put("street", true, night, "gl_FragColor = vec4(pack(moon + street), 1.);", 0.9);
+  put("second", !near, other, "gl_FragColor = vec4(pack(second + bounced2), 1.);", 0.9);
   // how much of the light comes straight from the bulb or the street: that is what a shadow takes away
-  "lamp-straight.webp": develop(WIDTH / 2, HEIGHT / 2, all, "float d = dot(direct, vec3(1.)); gl_FragColor = vec4(vec3(d / max(1e-5, d + dot(bounced, vec3(1.)))), 1.);")(0.75),
-  "street-straight.webp": develop(WIDTH / 2, HEIGHT / 2, night, "float d = dot(moon, vec3(1.)); gl_FragColor = vec4(vec3(d / max(1e-5, d + dot(street, vec3(1.)))), 1.);")(0.75),
-};
+  put("lamp-straight", false, lamp, "float d = dot(direct, vec3(1.)); gl_FragColor = vec4(vec3(d / max(1e-5, d + dot(bounced, vec3(1.)))), 1.);", 0.75);
+  put("street-straight", false, night, "float d = dot(moon, vec3(1.)); gl_FragColor = vec4(vec3(d / max(1e-5, d + dot(street, vec3(1.)))), 1.);", 0.75);
+  for (const tiles of Object.values(shot)) for (const t of tiles) t.renderTarget.dispose();
+}
 
 // ---------- the same bounced light as a few soft lights, for the things that move
 const axis = AXIS, mouth = BULB.clone().addScaledVector(axis, DROP);

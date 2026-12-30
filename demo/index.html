@@ -21,6 +21,7 @@
     <a class="tape sea" href="/#about" data-goes="about">about me</a>
     <a class="tape sand" href="/resume.pdf" data-goes="resume">resume</a>
     <button type="button" class="tape cream" data-goes="contact">contact</button>
+    <button type="button" class="tape sea" data-goes="drawings" id="to-wall" hidden>drawings</button>
     <a class="ticket" href="/">recruiter mode</a>
   </nav>
 </main>
@@ -33,6 +34,19 @@
     <button type="button" class="tape cream" id="back">back a page</button>
     <button type="button" class="label" id="put">put it back</button>
     <button type="button" class="tape sea" id="next">next page</button>
+  </nav>
+</section>
+<!-- In front of the drawings. The list lies over the sheets on the wall, for the keyboard and for screen readers. -->
+<section id="wall" aria-label="My drawings" hidden>
+  <ul id="sheets"></ul>
+  <p id="sheet-text" class="unseen" aria-live="polite"></p>
+  <nav aria-label="Walk">
+    <button type="button" class="tape cream" id="leave">back to the desk</button>
+    <button type="button" class="tape sea" id="corner"></button>
+  </nav>
+  <nav aria-label="Drawing" hidden>
+    <button type="button" class="label" id="tape-up">tape it back up</button>
+    <button type="button" class="tape sea" id="another">next one</button>
   </nav>
 </section>
 <aside id="card" aria-labelledby="card-title" hidden>

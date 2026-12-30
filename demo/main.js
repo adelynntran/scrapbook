@@ -3,12 +3,11 @@ import { projects } from "../src/content/projects";
 import { scraps } from "../src/content/scraps";
 import { createBehaviour, gazeFrom, pointFrom } from "./behaviour";
 import lights from "./plates/lights.json";
-import lampUrl from "./plates/lamp.webp";
-import lampStraightUrl from "./plates/lamp-straight.webp";
-import streetUrl from "./plates/street.webp";
-import streetStraightUrl from "./plates/street-straight.webp";
 import pages from "./pages/pages.json";
 
+const photos = import.meta.glob("./plates/*.webp", { eager: true, query: "?url", import: "default" });
+/** Where the photographs of a place are. */
+const platesOf = (place) => Object.fromEntries(["lamp", "street", "second", "lamp-straight", "street-straight"].map((part) => [part, photos[`./plates/${place}-${part}.webp`]]));
 const $ = (id) => document.getElementById(id);
 const place = $("room"), hint = $("hint"), card = $("card"), dial = $("dial");
 const query = new URLSearchParams(location.search);
@@ -65,6 +64,7 @@ const go = {
   contact: (from) => (hands ? hands.take("letter", from) : open("contact", from)),
   about: (from) => (hands ? hands.take("about", from) : location.assign("/#about")),
   resume: () => location.assign(profile.resumeUrl),
+  drawings: () => {}, // set when the room is there
 };
 for (const b of document.querySelectorAll("[data-goes]")) b.onclick = (e) => {
   // links stay links: with a key held down, or before the room is there
@@ -109,14 +109,13 @@ dial.onclick = () => setMode(MODES[(MODES.indexOf(mode) + 1) % MODES.length]);
 label();
 
 // ---------- the room
-const NAMES = { projects: "projects", cube: "projects", smartcane: "SmartCane", about: "about me", resume: "resume", contact: "contact" };
+const NAMES = { projects: "projects", cube: "projects", smartcane: "SmartCane", about: "about me", resume: "resume", contact: "contact", books: "books I've read" };
 
 async function start() {
-  const [{ openRoom, loadPlate, Vector3, EYES, K, TABLE }, { createToys }, { createMoth }, { createReader }, { createTidy }] = await Promise.all([import("./live.js"), import("./toys.js"), import("./moth.js"), import("./book.js"), import("./tidy.js")]);
-  const [lamp, lampStraight, street, streetStraight] = await Promise.all([lampUrl, lampStraightUrl, streetUrl, streetStraightUrl].map(loadPlate));
-  const room = await openRoom(place, { lamp, lampStraight, street, streetStraight }, lights);
+  const [{ openRoom, loadPlates, Vector3, K, TABLE }, { createToys }, { createMoth }, { createReader }, { createTidy }, { createWall }, { createWalk, eyesAt }, { STOPS }] = await Promise.all([import("./live.js"), import("./toys.js"), import("./moth.js"), import("./book.js"), import("./tidy.js"), import("./wall.js"), import("./walk.js"), import("./panorama.js")]);
+  const room = await openRoom(place, await loadPlates(platesOf("desk")), lights);
   const { cam } = room, canvas = room.renderer.domElement, rad = Math.PI / 180;
-  const toys = createToys(room), moth = createMoth(room.bug, Math.random, still), reader = createReader(room, pages, still), tidy = createTidy(toys);
+  const toys = createToys(room), moth = createMoth(room.bug, Math.random, still), reader = createReader(room, pages, still), tidy = createTidy(toys), wall = createWall(room, still), walk = createWalk(still);
   const units = (v) => new Vector3(v.x / K, (v.y - TABLE) / K, v.z / K), world = ([x, y, z]) => [x * K, TABLE + y * K, z * K];
 
   // ---------- in your hands
@@ -165,6 +164,64 @@ async function start() {
     reader.links().forEach(({ box: b }, i) => Object.assign(links.children[i].style, { transform: `translate(${b.x}px, ${b.y}px)`, width: `${b.w}px`, height: `${b.h}px` }));
   }
 
+  // ---------- walking to the drawings, and taking one down
+  const area = $("wall"), sheets = $("sheets"), [ways, inHand] = area.querySelectorAll("nav"), cornerButton = $("corner");
+  let sheet = null, fromSheet = null;
+  const others = Promise.all(STOPS.slice(1).map(async (s, i) => room.arrive(i + 1, await loadPlates(platesOf(s.name)))));
+  sheets.append(...room.papers.map((d) => el("li", {}, el("button", { type: "button", ariaLabel: d.alt, onclick: () => take(d.n), onfocus: (e) => { sheet = e.target.matches(":focus-visible") ? d.n : null; }, onblur: () => { sheet = null; } }))));
+  async function walkTo(n) {
+    if (n < 0 || n >= STOPS.length || (n === walk.goal && !walk.moving)) return;
+    if (opened) close();
+    if (n) await others;
+    if (reader.what) return;
+    putUp(false);
+    const was = walk.goal;
+    walk.go(n);
+    document.body.classList.toggle("away", n > 0);
+    area.hidden = n === 0;
+    dial.hidden = n > 0;
+    cornerButton.textContent = n === 2 ? "step back" : "round the corner";
+    if (!n) $("to-wall").focus({ preventScroll: true }); else if (!was) cornerButton.focus({ preventScroll: true });
+  }
+  /** from: the button that gets the focus back. */
+  function take(n) {
+    fromSheet = sheets.children[n].firstChild;
+    wall.take(n);
+    $("sheet-text").textContent = room.papers[n].alt;
+    ways.hidden = true; inHand.hidden = false;
+    $("another").focus({ preventScroll: true });
+    wall.fetch(order(n, 1));
+  }
+  const order = (n, by) => (n + by + room.papers.length) % room.papers.length;
+  function putUp(focus = true) {
+    if (wall.held === null) return;
+    wall.putBack();
+    $("sheet-text").textContent = "";
+    ways.hidden = false; inHand.hidden = true;
+    if (focus) fromSheet?.focus({ preventScroll: true });
+  }
+  go.drawings = () => walkTo(1);
+  $("leave").onclick = () => walkTo(0);
+  cornerButton.onclick = () => walkTo(walk.goal === 2 ? 1 : 2);
+  $("tape-up").onclick = () => putUp();
+  $("another").onclick = () => take(order(wall.held, 1));
+  $("to-wall").hidden = false;
+  addEventListener("keydown", (e) => {
+    if (reader.what || opened || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (wall.held !== null) { if (e.key === "Escape") putUp(); if (e.key === "ArrowRight") take(order(wall.held, 1)); if (e.key === "ArrowLeft") take(order(wall.held, -1)); return; }
+    if (e.key === "ArrowUp") walkTo(walk.goal + 1);
+    if (e.key === "ArrowDown") walkTo(walk.goal - 1);
+    if (e.key === "Escape" && walk.goal) walkTo(0);
+  });
+  // one turn of the wheel is one place further, however long the wheel keeps spinning
+  let quiet = 0;
+  addEventListener("wheel", (e) => {
+    const now = e.timeStamp, calm = now - quiet > 350;
+    if (reader.what || opened || wall.held !== null || press) return;
+    if (walk.moving || !calm) { quiet = now; return; }
+    if (Math.abs(e.deltaY) > 8) { quiet = now; walkTo(walk.goal + Math.sign(e.deltaY)); }
+  }, { passive: true });
+
   // ---------- the visitor
   const mouse = { x: 0, y: 0, px: 0, py: 0, in: false };
   let press = null, hot = null, focused = null, glow = 0, yaw = 0, pitch = -9, tried = false, tidied = 0, found = null;
@@ -191,13 +248,14 @@ async function start() {
     if (e.button) return;
     track(e);
     if (opened) return close();
+    if (wall.held !== null) { if (wall.settled) putUp(); return; }
     if (reader.what) {
       const ray = room.ray(mouse.x, mouse.y);
       press = { reading: true, x: e.clientX, y: e.clientY, found: reader.under(ray, e.clientX, e.clientY) };
       reader.press(press.found, ray, e.clientX);
     } else {
       const thing = room.under(mouse.x, mouse.y);
-      press = { x: e.clientX, y: e.clientY, name: thing?.name, toy: thing?.loose && toys.find(thing.loose), mode };
+      press = { x: e.clientX, y: e.clientY, name: thing?.name, paper: thing?.paper, toy: thing?.loose && toys.find(thing.loose), mode };
       if (press.name === "dial") press.angle = round();
     }
     canvas.setPointerCapture(e.pointerId);
@@ -220,6 +278,7 @@ async function start() {
     else if (p.name === "lamp") setMode(mode === "off" ? lit : "off");
     else if (p.name === "percy") { if (life.on && !life.poke()) setMode("off"); }
     else if (p.name === "moth") moth.scare();
+    else if (p.name === "drawing") { if (walk.goal) take(p.paper); else walkTo(1); }
     else if (go[p.name]) go[p.name]();
     else if (p.toy) { // a click that is not a pick-up: it jumps
       tidy.robbed(p.toy); toys.grab(p.toy); toys.drop();
@@ -236,7 +295,6 @@ async function start() {
   addEventListener("resize", room.resize);
   dial.hidden = false;
 
-  const eyes = EYES.toArray();
   let holding = false, wantYaw = 0, wantPitch = -9, x = 0, y = 0;
   function look(dt) {
     const half = Math.atan(Math.tan((cam.fov / 2) * rad) * cam.aspect) / rad;
@@ -248,11 +306,15 @@ async function start() {
     const curve = Math.sign(x) * Math.abs(x) ** 2;
     if (!holding) { wantYaw = (x > 0 ? curve * right : curve * left) * (press?.held ? 0.6 : 1); wantPitch = -9 + y * 5; }
     if (reader.what) { wantYaw = 0; wantPitch = -9; }
+    // away from the desk you look around less, and while you walk hardly at all
+    if (walk.goal || walk.place) { const some = walk.moving ? 0.25 : wall.held !== null ? 0 : 1; if (!holding || walk.moving || !some) { wantYaw = x * 13 * some; wantPitch = y * 6 * some; } }
     if (opened) { wantYaw = Math.min(right, still ? 0 : 13); wantPitch = -9; }
     const k = still ? 1 : 1 - Math.exp(-dt * 3.2);
     yaw += (wantYaw - yaw) * k;
     pitch += (wantPitch - pitch) * k;
-    cam.rotation.set(pitch * rad, -yaw * rad, 0);
+    const eyes = eyesAt(walk.place), away = Math.min(1, walk.place * 4); // at the desk pitch already has its -9 in it
+    cam.position.set(...eyes.at);
+    cam.rotation.set((pitch + eyes.pitch + 9 * (1 - away)) * rad, -(yaw + eyes.yaw) * rad, 0);
     cam.updateMatrixWorld(true);
   }
   /** Lays the invisible button over the switch. */
@@ -264,19 +326,34 @@ async function start() {
     Object.assign(dial.style, { transform: `translate(${l}px, ${t}px)`, width: `${Math.max(...xs) - l}px`, height: `${Math.max(...ys) - t}px` });
   }
 
+  /** The same for every sheet on the wall. Sheets that are out of view keep their button. */
+  function cover() {
+    for (const d of room.papers) {
+      const xs = [], ys = [];
+      let behind = false;
+      for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { corner.set((u * d.w) / 2, (v * d.h) / 2, 0).applyMatrix4(d.matrix); behind ||= corner.clone().applyMatrix4(cam.matrixWorldInverse).z > -0.05; corner.project(cam); xs.push(((corner.x + 1) * innerWidth) / 2); ys.push(((1 - corner.y) * innerHeight) / 2); }
+      const l = behind ? 0 : Math.min(...xs), t = behind ? 0 : Math.min(...ys);
+      Object.assign(sheets.children[d.n].firstChild.style, { transform: `translate(${l}px, ${t}px)`, width: behind ? "1px" : `${Math.max(...xs) - l}px`, height: behind ? "1px" : `${Math.max(...ys) - t}px` });
+    }
+  }
+
   let t = 0, state = { asleep: true, wake: 0, open: 0 }, head = units(room.eyeAt()), flipped = -9, offFor = 0, before = "", knob = ANGLE[mode], spin = 0, wasOn = true;
   function frame(dt) {
     t += dt;
+    walk.step(dt);
     look(dt);
+    room.walk(walk.place);
+    room.setSecond(walk.light);
     const held = toys.held, reading = Boolean(reader.what);
-    const under = opened || reading || !mouse.in || press ? null : room.under(mouse.x, mouse.y);
-    hot = opened || reading ? null : (focused ?? under?.name ?? null);
+    const taken = wall.held !== null, under = opened || reading || taken || walk.moving || !mouse.in || press ? null : room.under(mouse.x, mouse.y);
+    if (under?.name === "drawing" && walk.goal) wall.fetch(under.paper);
+    hot = opened || reading || taken ? null : (focused ?? sheet ?? (under?.name === "drawing" ? under.paper : under?.name) ?? null);
     const loose = under?.loose;
     if (!press?.held) { if (under && under.name !== "percy" && !holding) { wantYaw = yaw; wantPitch = pitch; } holding = Boolean(under) && under.name !== "percy"; } else holding = false;
     if (press?.name === "dial") holding = true;
     if (reading && !press) { found = mouse.in ? reader.under(room.ray(mouse.x, mouse.y), mouse.px, mouse.py) : null; reader.hover(found); }
-    canvas.style.cursor = held || reader.dragging || (press?.name === "dial" && press.moved) ? "grabbing" : reading ? (found?.link || found?.kind === "edge" || (mouse.in && !found) ? "pointer" : found?.kind === "piece" ? "grab" : "") : loose || under?.name === "dial" ? "grab" : under && under.name !== "moth" ? "pointer" : "";
-    const say = held ? (toys.over ? "shh..." : "") : reading ? (found?.kind === "edge" ? "turn the page" : mouse.in && !found && reader.settled ? "put it back" : "") : focused ? "" : under?.name === "dial" ? "turn me" : under?.name === "lamp" ? (life.on ? "turn off" : "turn on") : (NAMES[under?.name] ?? (loose && !tried ? "pick me up" : under?.name === "percy" && state.asleep ? "zzz" : ""));
+    canvas.style.cursor = held || reader.dragging || (press?.name === "dial" && press.moved) ? "grabbing" : taken ? "pointer" : reading ? (found?.link || found?.kind === "edge" || (mouse.in && !found) ? "pointer" : found?.kind === "piece" ? "grab" : "") : loose || under?.name === "dial" ? "grab" : under && under.name !== "moth" && under.name !== "books" ? "pointer" : "";
+    const say = held ? (toys.over ? "shh..." : "") : reading ? (found?.kind === "edge" ? "turn the page" : mouse.in && !found && reader.settled ? "put it back" : "") : taken || focused ? "" : under?.name === "drawing" ? (walk.goal ? "take it down" : "go and look") : under?.name === "dial" ? "turn me" : under?.name === "lamp" ? (life.on ? "turn off" : "turn on") : (NAMES[under?.name] ?? (loose && loose.name === "Project Hail Mary" ? NAMES.books : loose && !tried ? "pick me up" : under?.name === "percy" && state.asleep ? "zzz" : ""));
     if (hint.textContent !== say) hint.textContent = say;
     if (say) hint.style.transform = `translate(${Math.min(innerWidth - 190, mouse.px + 18)}px, ${Math.min(innerHeight - 50, mouse.py + 16)}px) rotate(-3deg)`;
     glow += ((hot ? 1 : 0) - glow) * (1 - Math.exp(-dt * 12));
@@ -288,13 +365,14 @@ async function start() {
     if (still) knob = goal;
     else for (let i = 0; i < 4; i++) { spin += ((goal - knob) * 420 - spin * 24) * (dt / 4); knob += spin * (dt / 4); }
     room.knob.rotation.y = knob * rad;
-    overlay();
+    if (!walk.goal) overlay();
+    else if (!walk.moving) cover();
 
     // ---------- Percy
     const eye = room.eyeAt().toArray(), busy = reading || Boolean(opened);
     const arm = still ? null : tidy.step(dt, { awake: !life.on && state.wake > 0.9, asleep: life.on && state.wake < 0.05, still: busy || Boolean(held), frozen: life.on && state.open > 0.3 });
     toys.ghost = tidy.busy;
-    const lean = mouse.in || held ? new Vector3(mouse.x, mouse.y, 0.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(still ? 0 : 0.28).add(cam.position).toArray() : eyes;
+    const lean = mouse.in || held ? new Vector3(mouse.x, mouse.y, 0.5).unproject(cam).sub(cam.position).normalize().multiplyScalar(still ? 0 : 0.28).add(cam.position).toArray() : cam.position.toArray();
     state = life.step({ dt, busy: busy || Boolean(held), you: gazeFrom(eye, arm?.look && !life.on ? world(arm.look) : lean) });
     if (life.on !== wasOn) { wasOn = life.on; offFor = 0; }
     offFor += life.on ? 0 : dt;
@@ -316,17 +394,19 @@ async function start() {
     moth.step(dt, { lit: life.on, head: state.asleep && rest > 0.95 && !toys.hat ? head : null, near: mouse.in && !reading ? o.addScaledVector(ray.direction, along).distanceTo(m) : 99 });
     const turned = reader.step(dt, mouse, life.on, hot === "about");
     leaf();
+    wall.step(dt, mouse);
     const now = still ? `${state.wake}${state.open}${knob}` : "";
     room.draw(still ? 0 : t, !still || moved || turned || now !== before);
     before = now;
   }
 
   // tests move time themselves
-  if (query.has("test")) window.room = Object.defineProperties({ ...room, frame, toys, moth, life, reader, tidy }, { state: { get: () => state }, yaw: { get: () => yaw }, hot: { get: () => hot }, head: { get: () => head }, mode: { get: () => mode, set: setMode } });
+  if (query.has("test")) window.room = Object.defineProperties({ ...room, frame, toys, moth, life, reader, tidy, wall, walk }, { state: { get: () => state }, yaw: { get: () => yaw }, hot: { get: () => hot }, head: { get: () => head }, mode: { get: () => mode, set: setMode } });
   frame(1 / 60);
   frame(1 / 60);
   place.classList.add("ready");
   document.documentElement.dataset.room = "ready";
+  others.then(() => { document.documentElement.dataset.places = "ready"; }).catch(() => { $("to-wall").hidden = true; });
   reader.ready().then(() => { document.documentElement.dataset.pages = "ready"; });
   if (query.get("test") === "still") return;
   let last = performance.now();

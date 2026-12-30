@@ -24,13 +24,17 @@ export function createToys(room) {
   block(11.4, 0.3, 1.35, -10.4, room.shelfY - 0.15, -7.82);
   block(18, 0.4, 0.95, -13, ledge - 0.2, -8.05);
   block(26, 9.4, 0.7, 4.2, -3.6, -6.6); // the waves
-  block(10, 9, 0.6, 5.6, 5.5, -7.4); // the moon
-  block(2.8, 0.49, 3.3, -1.21, 0.245, 1.0).quaternion.setFromEuler(0, 0.13, 0); // the journal
-  block(1.8, 0.62, 1.35, 4.75, 0.31, 2.35).quaternion.setFromEuler(0, -0.16, 0); // the switch
+  block(9, 8.8, 0.6, 4.9, 5.2, -7.4); // the moon
+  block(2.8, 0.49, 3.3, -1.55, 0.245, 1.0).quaternion.setFromEuler(0, 0.13, 0); // the journal
+  block(1.8, 0.62, 1.35, 6.75, 0.31, 2.25).quaternion.setFromEuler(0, -0.16, 0); // the switch
   fixed(new Cylinder(1.3, 1.3, 0.6, 20), 3.1, 0.3, -1.5); // Percy's foot
   fixed(new Cylinder(1, 1, 0.37, 24), LAMP_AT.x, 0.185, LAMP_AT.z); // the lamp's foot
   fixed(new Cylinder(0.12, 0.12, 3.6, 8), LAMP_AT.x, 1.8, LAMP_AT.z);
   fixed(new Sphere(0.95), LAMP_AT.x + 1.8 * Math.cos(LAMP_AT.turn), 3.6, LAMP_AT.z - 1.8 * Math.sin(LAMP_AT.turn)); // its shade
+  block(2.55, 1.58, 1.65, -0.75, 0.79, -2.35); // four of the books
+  block(1.75, 0.3, 1, 4.75, 0.15, 0.35).quaternion.setFromEuler(0, -0.35, 0); // the breadboard
+  fixed(new Cylinder(0.54, 0.54, 0.2, 16), 0.6, 0.1, -0.35); // the lid with screws
+  fixed(new Cylinder(0.8, 0.8, 0.38, 16), 5.75, 0.19, -2.15); // cable
   const skull = new Body({ type: Body.KINEMATIC, shape: new Sphere(0.62) });
   world.addBody(skull);
 
@@ -47,7 +51,7 @@ export function createToys(room) {
     body.quaternion.copy(mesh.quaternion);
     world.addBody(body);
     body.sleep();
-    return { name, mesh, body, tall: typeof shape === "string" ? { ball: 0.3, mug: 0.52, cone: 0.86 }[shape] : shape[1], home: { p: body.position.clone(), q: body.quaternion.clone(), yaw: 0 }, odd: false, idle: 0,
+    return { name, mesh, body, tall: typeof shape === "string" ? { ball: 0.3, mug: 0.52, cone: 0.86 }[shape] : shape[1], hang: name === "Project Hail Mary" ? 0.3 : Math.max(0, (typeof shape === "string" ? { ball: 0.3, mug: 0.52, cone: 0.86 }[shape] : shape[1]) - 0.4), home: { p: body.position.clone(), q: body.quaternion.clone(), yaw: 0 }, odd: false, idle: 0,
       /** Half of what Percy's fingers close on, and whether it matters from which side. */
       thin: Array.isArray(shape) ? Math.min(0.46, shape[2]) : { ball: 0.3, mug: 0.45, cone: 0.3 }[shape], flat: Array.isArray(shape) && shape[0] !== shape[2],
       /** The direction of its thin side, seen from above, in degrees. */

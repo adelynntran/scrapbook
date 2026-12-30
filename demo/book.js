@@ -1,7 +1,7 @@
 // The journal and the letter, held in your hands instead of opened as a page. The pictures on them are photographs of the
 // real scrapbook (pages.mjs), so both always say the same. Loose pieces lie on the paper and can be moved here too.
 import * as T from "three";
-import { K, TABLE, vplN } from "./scene.js";
+import { K, LETTER, TABLE, vplN } from "./scene.js";
 
 const V = (...a) => new T.Vector3(...a), rad = (x) => (x * Math.PI) / 180;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -135,7 +135,7 @@ export function createReader(room, pages, still) {
   scene.add(veil);
 
   // ---------- holding
-  const home = { p: B.position.clone(), q: B.quaternion.clone() }, env = { p: V(-5.45, 0.12, 0.6), q: new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0.3)) };
+  const home = { p: B.position.clone(), q: B.quaternion.clone() }, env = { p: V(LETTER.x, 0.12, LETTER.z), q: new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, LETTER.turn)) };
   let what = null, spread = 0, hold = 0, open = 0, peel = 0, pulled = null, drag = null, sway = V(), changed = true;
   const p = V(), q = new T.Quaternion(), off = V(), tilt = new T.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0);
   function place(o, from, k, offset, spin) {

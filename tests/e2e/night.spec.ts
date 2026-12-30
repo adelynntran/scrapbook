@@ -179,7 +179,7 @@ test("dragging the cube picks it up and opens nothing", async ({ page }) => {
   expect(await get(page, "reader.what")).toBeNull();
 });
 
-for (const [how, name, at] of [["off", "cube", [3, 0.5, 3]], ["steady", "mug", [0.4, 0.6, -1]], ["off", "marble", [1, -5, 6]], ["off", "letter d", [-3.6, 1.2, 3]]] as const) {
+for (const [how, name, at] of [["off", "cube", [3, 0.5, 3]], ["steady", "mug", [0.4, 0.6, -1]], ["off", "marble", [1, -5, 6]], ["off", "letter d", [-3.6, 1.2, 3]], ["off", "screwdriver", [1.9, 0.5, 0.6]], ["steady", "screw 2", [0.2, 0.5, 1]], ["off", "Project Hail Mary", [2.2, 0.9, 2.2]]] as const) {
   test(`Percy puts back the ${name} with the lamp ${how}`, async ({ page }) => {
     await enter(page);
     await mode(page, how);
@@ -363,6 +363,177 @@ test("has no accessibility problems, with and without the journal", async ({ pag
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole("button", { name: "projects" }).click();
   await run(page, 4);
+  await page.waitForTimeout(900);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+// ---------- the drawings on the wall
+/** Walks to a place: 1 is in front of the drawings, 2 round the corner. */
+const walkTo = async (page: Page, place: number) => {
+  await expect(page.locator("html")).toHaveAttribute("data-places", "ready", { timeout: 20_000 });
+  if (place) await page.getByRole("button", { name: "drawings", exact: true }).click();
+  await expect.poll(() => get(page, "walk.goal")).toBe(1);
+  await run(page, 3);
+  if (place === 2) { await page.getByRole("button", { name: "round the corner" }).click(); await expect.poll(() => get(page, "walk.goal")).toBe(2); await run(page, 2); }
+};
+const sheetAt = (page: Page, n: number) => page.evaluate((n) => { const { papers, cam } = (window as any).room, v = cam.position.clone().setFromMatrixPosition(papers[n].matrix).project(cam); return { x: ((v.x + 1) * innerWidth) / 2, y: ((1 - v.y) * innerHeight) / 2 }; }, n);
+const taken = async (page: Page, n: number) => { await expect.poll(async () => { await run(page, 0.3); return (await get(page, "wall.settled")) && (await get(page, "wall.held")); }, { timeout: 10_000 }).toBe(n); };
+const drawing = (page: Page) => page.evaluate(() => { const c = document.querySelector("canvas")!; (window as any).room.draw(0, false); const x = Object.assign(document.createElement("canvas"), { width: 360, height: 215 }).getContext("2d")!; x.drawImage(c, 0, 0, 360, 215); return [...x.getImageData(0, 0, 360, 215).data]; });
+
+test("you can walk to the drawings, round the corner and back", async ({ page }) => {
+  await enter(page);
+  await calm(page);
+  const start = page.getByRole("button", { name: "drawings", exact: true });
+  await walkTo(page, 1);
+  expect(await get(page, "walk.place")).toBe(1);
+  expect(await get(page, "walk.light")).toBeGreaterThan(0.99);
+  await expect(page.getByRole("main")).toBeHidden();
+  await page.getByRole("button", { name: "round the corner" }).click();
+  await run(page, 2);
+  expect(await get(page, "walk.place")).toBe(2);
+  await page.getByRole("button", { name: "step back" }).click();
+  await run(page, 2);
+  expect(await get(page, "walk.place")).toBe(1);
+  await page.getByRole("button", { name: "back to the desk" }).click();
+  await run(page, 4);
+  expect(await get(page, "walk.place")).toBe(0);
+  expect(await get(page, "walk.light")).toBeLessThan(0.01);
+  await expect(start).toBeFocused();
+  await expect(page.getByRole("button", { name: "projects" })).toBeVisible();
+  await click(page, "contact"); // and everything on the desk still works
+  await run(page, 3);
+  expect(await get(page, "reader.id")).toBe("letter");
+});
+
+test("one turn of the wheel is one place, however long it spins", async ({ page }) => {
+  await enter(page);
+  await expect(page.locator("html")).toHaveAttribute("data-places", "ready", { timeout: 20_000 });
+  await page.mouse.move(700, 300);
+  for (let n = 0; n < 14; n++) { await page.mouse.wheel(0, 120); await run(page, 0.2); }
+  await run(page, 3);
+  expect(await get(page, "walk.place")).toBe(1);
+  await page.waitForTimeout(450);
+  await page.mouse.wheel(0, 120);
+  await expect.poll(() => get(page, "walk.goal")).toBe(2);
+  await run(page, 2);
+  for (const place of [1, 0]) { await page.waitForTimeout(450); await page.mouse.wheel(0, -120); await expect.poll(() => get(page, "walk.goal")).toBe(place); await run(page, 3); }
+  expect(await get(page, "walk.place")).toBe(0);
+});
+
+for (const place of [1, 2]) test(`every drawing ${place === 1 ? "beside the moon" : "round the corner"} comes off the wall and goes back`, async ({ page }) => {
+  test.setTimeout(90_000);
+  await enter(page);
+  await calm(page);
+  await walkTo(page, place);
+  const all: { n: number; wall: number; name: string }[] = await page.evaluate(() => (window as any).room.papers.map(({ n, wall, name }: any) => ({ n, wall, name })));
+  expect(all.length).toBe(25);
+  const bare = place === 1 ? [720, 430] : [1040, 640]; // no drawing there: pointing at one holds the view still
+  await page.mouse.move(bare[0], bare[1]);
+  await run(page, 6);
+  const before = await drawing(page);
+  for (const { n, name } of all.filter((d) => d.wall === place)) {
+    for (let k = 0; k < 3; k++) { const { x, y } = await sheetAt(page, n); await page.mouse.move(x, y); await run(page, 0.4); }
+    const { x, y } = await sheetAt(page, n);
+    expect(await get(page, "hot"), name).toBe(n);
+    await page.mouse.click(x, y);
+    await taken(page, n);
+    await page.mouse.click(x, y); // a click tapes it back up
+    await run(page, 1);
+    expect(await get(page, "wall.busy"), name).toBe(false);
+  }
+  await page.mouse.move(bare[0], bare[1]);
+  await run(page, 6);
+  const after = await drawing(page);
+  // Percy and the moth may have moved, the wall has not
+  expect(before.filter((v, i) => Math.abs(v - after[i]) > 30).length / before.length).toBeLessThan(0.02);
+});
+
+test("the drawings work by keyboard and say what is on them", async ({ page, browserName }) => {
+  await enter(page);
+  await walkTo(page, 1);
+  const first = page.getByRole("button", { name: /seen from behind/ });
+  await first.focus();
+  await page.keyboard.press("Enter");
+  await taken(page, 0);
+  await expect(page.getByRole("button", { name: "next one" })).toBeFocused();
+  await expect(page.locator("#sheet-text")).toContainText("seen from behind");
+  await page.keyboard.press("ArrowRight");
+  await taken(page, 1);
+  await page.keyboard.press("ArrowLeft");
+  await taken(page, 0);
+  await page.keyboard.press("ArrowLeft");
+  await taken(page, 24);
+  await page.keyboard.press("ArrowRight");
+  await taken(page, 0);
+  await page.keyboard.press("Escape");
+  await expect(first).toBeFocused();
+  await run(page, 2);
+  if (browserName === "chromium") { await page.keyboard.press("Tab"); await run(page, 0.2); expect(await get(page, "hot")).toBe(1); }
+  await page.keyboard.press("Escape");
+  await run(page, 3);
+  expect(await get(page, "walk.place")).toBe(0);
+});
+
+test("the second lamp stumbles once and never becomes a strobe", async ({ page }) => {
+  await enter(page);
+  await expect(page.locator("html")).toHaveAttribute("data-places", "ready", { timeout: 20_000 });
+  const dips = await page.evaluate(() => {
+    const { room } = window as any, down: number[] = [];
+    let before = 0, falling = false, worst = 0;
+    for (let i = 0; i < 1200; i++) { // back and forth as fast as it goes
+      if (i % 20 === 0) room.walk.go((i / 20) % 2 ? 0 : 1);
+      room.walk.step(1 / 60);
+      const l = room.walk.light;
+      if (l < before - 0.02 && !falling) { falling = true; down.push(i / 60); worst = Math.max(worst, down.filter((t) => t > i / 60 - 1).length); }
+      if (l > before + 0.02) falling = false;
+      before = l;
+    }
+    return worst;
+  });
+  expect(dips).toBeLessThanOrEqual(2);
+});
+
+test("at every place the view stays inside the photographs", async ({ page }) => {
+  for (const size of [{ width: 1000, height: 700 }, { width: 2560, height: 1080 }]) {
+    await page.setViewportSize(size);
+    await enter(page);
+    for (const [place, left, right, down, up] of [[1, -78, 88, -64, 38], [2, -2, 142, -40, 38]]) {
+      await walkTo2(page, place);
+      for (const [x, y] of [[2, 2], [size.width - 2, 2], [2, size.height - 2], [size.width - 2, size.height - 2]]) {
+        await page.mouse.move(x, y);
+        await run(page, 3);
+        const seen = await page.evaluate(() => { const { cam } = (window as any).room; return [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1], [0, -1]].map(([x, y]) => { const d = cam.position.clone().set(x, y, 0.5).unproject(cam).sub(cam.position).normalize(); return [(Math.atan2(d.x, -d.z) * 180) / Math.PI, (Math.asin(d.y) * 180) / Math.PI]; }); });
+        for (const [turn, high] of seen) { expect(turn).toBeGreaterThan(left); expect(turn).toBeLessThan(right); expect(high).toBeGreaterThan(down); expect(high).toBeLessThan(up); }
+      }
+    }
+  }
+  async function walkTo2(page: Page, place: number) {
+    await expect(page.locator("html")).toHaveAttribute("data-places", "ready", { timeout: 20_000 });
+    await page.evaluate((n) => { const { walk } = (window as any).room; walk.go(n); }, place);
+    await run(page, 5);
+  }
+});
+
+test("with reduced motion you are there at once and the second lamp is simply on", async ({ browser }) => {
+  const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1440, height: 860 } });
+  await enter(page);
+  await expect(page.locator("html")).toHaveAttribute("data-places", "ready", { timeout: 20_000 });
+  await page.getByRole("button", { name: "drawings", exact: true }).click();
+  await expect.poll(() => get(page, "walk.goal")).toBe(1);
+  await run(page, 0.05);
+  expect(await get(page, "walk.place")).toBe(1);
+  expect(await get(page, "walk.light")).toBe(1);
+  await page.close();
+});
+
+test("the wall has no accessibility problems", async ({ page }) => {
+  await enter(page);
+  await walkTo(page, 1);
+  await page.waitForTimeout(900);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: /seen from behind/ }).focus();
+  await page.keyboard.press("Enter");
+  await taken(page, 0);
   await page.waitForTimeout(900);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

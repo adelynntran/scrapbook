@@ -1,8 +1,8 @@
 # The room at night (demo)
 
 Adelynn's 3D site: you sit at a table in a room built like a stage set, with a painted moon and sea, her name in wooden
-letters, and Percy, a robot arm with one eye. The desk and the lamp are the ones she has at home (IKEA LINNMON / ADILS and
-SKURUP), modelled here from their published measurements; no IKEA files are used.
+letters, and Percy, a robot arm with one eye, halfway through being repaired. The desk and the lamp are the ones she has at home (IKEA LINNMON / ADILS and
+SKURUP; the desk is 140 x 60 x 74 cm), modelled here from their published measurements; no IKEA files are used.
 
 | The lamp | Percy |
 | --- | --- |
@@ -16,7 +16,14 @@ The journal is picked up and opens in your hands, and "contact" is a letter that
 clicking their edge, with the arrow keys or with the buttons; loose pieces can be moved, links work. Escape, or a click
 beside it, puts it back.
 
-Also: pick up and throw the cube, cone, mug, tape, pencil, marble and letters. Percy puts them back: in its sleep when the
+"Drawings", a click on the wall, the wheel or the up arrow walks you to Adelynn's own drawings, and from there round the
+corner. There are three places to stand and no free walking. A second lamp comes on when you get close. Click a drawing to
+take it off the wall, and again to tape it back up. Left and right arrows go through all 25.
+
+The books are ones she has read. Their spines are plain and made up here, not the real covers.
+
+Also: pick up and throw the cube, cone, mug, tape, pencil, marble, screwdriver, spare finger, loose screws, top book and
+letters. Percy puts them back: in its sleep when the
 lamp is on, wide awake when it is off. Letters it throws back up to the shelf. You can take things out of its hand. Put
 something on its head while it sleeps. Poke it three times. Chase the moth.
 
@@ -27,7 +34,11 @@ else is sent to the scrapbook at `/`, which is also what "recruiter mode" opens.
 | --- | --- |
 | `scene.js` | the shapes, surfaces and lights, in real units |
 | `letters.json` | outlines of the letters of her name, from Londrina Solid |
-| `bake.mjs`, `bake.js`, `bake.html` | photograph the still room into `plates/` (about 10 s): `node demo/bake.mjs 300` |
+| `bake.mjs`, `bake.js`, `bake.html` | photograph the still room from all three places into `plates/` (about a minute): `node demo/bake.mjs 300`, or one place: `node demo/bake.mjs 300 wall` |
+| `panorama.js` | the three places, and how much is photographed from each |
+| `walk.js` | your steps from one place to the next, and the second lamp. No drawing |
+| `drawings.js` | the list of drawings: where each hangs, its paper and tape, and the words for screen readers |
+| `wall.js` | taking a drawing off the wall and taping it back |
 | `live.js` | shows those photographs, and draws Percy, the moth and the loose things live, with their shadows |
 | `behaviour.ts` | when the lamp dips and what Percy does, without drawing. Tested in `tests/unit/behaviour.test.ts` |
 | `book.js` | the journal and the letter: bending pages, loose pieces, the reading light |
@@ -41,7 +52,8 @@ Change anything in `scene.js` and the photographs have to be made again. Things 
 scrapbook, its texts included, and `pages.mjs` has to run again, or the journal in the room still shows the old one.
 
 The lamp never dips more than twice in a second, can be kept steady (remembered), and is steady with reduced motion.
-In that case the view, Percy and the moth stay still too, and things simply return to their places.
+In that case the view, Percy and the moth stay still too, things simply return to their places, and you are at the drawings at
+once instead of walking. The second lamp dips once when it comes on.
 
 `?test=still` stops the clock, so that tests can move it with `room.frame(seconds)`.
 
