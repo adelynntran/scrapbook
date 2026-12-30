@@ -79,6 +79,7 @@ nav > :nth-child(4) { rotate: 2.4deg; margin-top: 7px; }
 .files button:hover { background: #d9cca9; }
 .files button:focus-visible { outline: calc(1.5 * var(--px)) solid #7c1a1e; outline-offset: 0; }
 #window-body canvas { float: right; width: calc(96 * var(--px)); margin: 0 0 calc(4 * var(--px)) calc(10 * var(--px)); border: calc(1.5 * var(--px)) solid #1b1d28; image-rendering: pixelated; }
+#window-body .banner { float: none; display: block; width: 100%; margin: 0 0 calc(8 * var(--px)); }
 #window-body a { color: #7c1a1e; text-underline-offset: 3px; }
 
 #hint { position: fixed; left: 0; top: 0; z-index: 1; padding: 4px 16px 6px; color: #221f25; font: 27px/1 Pen, cursive; --sheet: url("/real/torn-label.webp"); --out: -19% -5.3%; pointer-events: none; white-space: nowrap; }

@@ -194,12 +194,14 @@ async function start() {
   }
   const part = (title, ...kids) => el("section", {}, ...(title ? [el("h3", { textContent: title })] : []), ...kids), line = (t) => el("p", { textContent: t });
   const WORK = [...Object.values(projects), ...otherProjects];
-  const PICTURES = { Percy: () => pixels("/textures/puppet.webp", "A paper robot arm"), SmartCane: () => pixels("/real/smartcane-board.webp", "A hand holding a breadboard with a small microcontroller", 1.5) };
+  const PICTURES = { Percy: () => [pixels("/textures/puppet.webp", "A paper robot arm")], SmartCane: () => [pixels("/real/smartcane-board.webp", "A hand holding a breadboard with a small microcontroller", 1.5)],
+    // the photo of the crew is saved this small on purpose: nobody in it can be recognised
+    "Hack Canada": () => [Object.assign(pixels("/photos/hackcanada-crew.webp", "The Hack Canada crew behind a desk, waving and making peace signs", 1, 150, 68), { className: "banner" }), pixels("/photos/hackcanada-stickers.webp", "A table covered in Hack Canada stickers, with an orange lanyard", 1, 128, 128)] };
   /** One project, in the same window. */
   function show(p) {
     $("window-title").textContent = p.title;
-    const picture = PICTURES[p.title]?.();
-    inside.replaceChildren(part("", ...(picture ? [picture] : []), ...(p.subtitle ? [line(p.subtitle)] : []), ...p.text.map(line), line(`Made with ${p.stack}`), ...(p.link ? [el("p", {}, link(p.link.url, p.link.label))] : [])));
+    const pictures = PICTURES[p.title]?.() ?? [];
+    inside.replaceChildren(part("", ...pictures, ...(p.subtitle ? [line(p.subtitle)] : []), ...p.text.map(line), line(`Made with ${p.stack}`), ...(p.link ? [el("p", {}, link(p.link.url, p.link.label))] : [])));
     inside.scrollTop = 0;
     up.hidden = false;
     up.onclick = () => { fill("projects", "projects"); [...inside.querySelectorAll("button")].find((b) => b.textContent === p.title).focus({ preventScroll: true }); };

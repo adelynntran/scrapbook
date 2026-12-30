@@ -655,6 +655,7 @@ test("you lean in to the old computer, and its folders open on the screen", asyn
   await expect(computer(page).locator(".files button")).toHaveText(["Percy", "SmartCane", "Gastric Ultrasound Analysis", "Hack Canada"]);
   await computer(page).getByRole("button", { name: "Hack Canada" }).click();
   await expect(computer(page)).toContainText("judging 210 projects");
+  await expect(computer(page).getByRole("img", { name: /Hack Canada/ })).toHaveCount(2);
   await computer(page).getByRole("button", { name: "back" , exact: true }).click();
   await expect(computer(page).getByRole("button", { name: "Hack Canada" })).toBeFocused();
   await computer(page).getByRole("button", { name: "SmartCane" }).click();
