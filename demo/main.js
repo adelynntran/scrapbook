@@ -116,7 +116,7 @@ label();
 const NAMES = { projects: "projects", cube: "projects", smartcane: "SmartCane", about: "about me", resume: "resume", contact: "contact", books: "books I've read", hello: "hello!", pc: "use my computer" };
 
 async function start() {
-  const [{ openRoom, loadPlates, Box3, Vector3, K, TABLE }, { createToys }, { createMoth }, { createReader }, { createTidy }, { createWall }, { createWalk, eyesAt }, { STOPS }, { createPC, FOLDERS, HIGH, WIDE }] = await Promise.all([import("./live.js"), import("./toys.js"), import("./moth.js"), import("./book.js"), import("./tidy.js"), import("./wall.js"), import("./walk.js"), import("./panorama.js"), import("./pc.js")]);
+  const [{ openRoom, loadPlates, Box3, Vector3, K, TABLE }, { createToys }, { createMoth }, { createReader }, { createTidy }, { createWall }, { createWalk, eyesAt }, { STOPS }, { createPC, FOLDERS, HIGH, seen, START, WIDE }] = await Promise.all([import("./live.js"), import("./toys.js"), import("./moth.js"), import("./book.js"), import("./tidy.js"), import("./wall.js"), import("./walk.js"), import("./panorama.js"), import("./pc.js")]);
   const room = await openRoom(place, await loadPlates(platesOf("desk")), lights);
   // with reduced motion Percy does not come to you, so the words stay on the page and there is no card
   if (still) { room.set.remove(room.hello); room.loose.splice(room.loose.findIndex((l) => l.mesh === room.hello), 1); }
@@ -184,11 +184,11 @@ async function start() {
 
   // ---------- the old computer: you lean in, and the folders on its screen open
   const desk = $("pc"), glass = $("screen"), folders = $("folders"), win = $("window"), up = $("up"), inside = $("window-body"), sit = $("sit");
-  let openFolder = null, fromSeat = null;
+  let openFolder = null, fromSeat = null, landing = false;
   /** A picture as this computer would show it. */
   function pixels(src, alt, closer = 1, wide = 84, high = 84) {
     const c = el("canvas", { width: wide, height: high, role: "img", ariaLabel: alt }), i = new Image(), g = c.getContext("2d");
-    i.onload = () => { const q = closer * Math.max(wide / i.width, high / i.height); g.drawImage(i, (wide - i.width * q) / 2, (high - i.height * q) / 2, i.width * q, i.height * q); };
+    i.onload = () => { const q = closer * Math.max(wide / i.width, high / i.height); g.drawImage(i, (wide - i.width * q) / 2, (high - i.height * q) / 2, i.width * q, i.height * q); changed(); };
     i.src = src;
     return c;
   }
@@ -200,6 +200,7 @@ async function start() {
   /** One project, in the same window. */
   function show(p) {
     $("window-title").textContent = p.title;
+    $("path").textContent = `C:\\Adelynn\\projects\\${p.title}`;
     const pictures = PICTURES[p.title]?.() ?? [];
     inside.replaceChildren(part("", ...pictures, ...(p.subtitle ? [line(p.subtitle)] : []), ...p.text.map(line), line(`Made with ${p.stack}`), ...(p.link ? [el("p", {}, link(p.link.url, p.link.label))] : [])));
     inside.scrollTop = 0;
@@ -224,8 +225,31 @@ async function start() {
     else if (id !== "resume") b.onclick = () => openWindow(id, name, b);
     return el("li", {}, b);
   }));
+  // what you see is drawn again whenever something on the screen changes
+  let stale = true, over = null;
+  const point = (e) => { const now = e.type === "pointerleave" || e.pointerType === "touch" ? null : seen(glass, e.clientX, e.clientY); if (now !== over) { over = now; stale = true; glass.classList.toggle("on-button", !!over); } };
+  glass.addEventListener("pointermove", point, { passive: true }); glass.addEventListener("pointerleave", point);
+  // a click goes to what you see there
+  glass.addEventListener("click", (e) => {
+    if (!e.isTrusted || !e.detail) return;
+    const meant = seen(glass, e.clientX, e.clientY);
+    if (meant && !meant.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); meant.click(); }
+  }, true);
+  const changed = () => { stale = true; };
+  for (const e of ["scroll", "pointerover", "pointerout", "pointerdown", "pointerup", "focusin", "focusout", "keyup", "transitionend"]) glass.addEventListener(e, changed, { capture: true, passive: true });
+  new MutationObserver(changed).observe(glass, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+  addEventListener("resize", changed);
+  // START holds the same folders, and one way out
+  const start = $("start"), menu = $("menu");
+  start.style.cssText = `left:${(START.x / WIDE) * 100}%;top:${(START.y / HIGH) * 100}%;width:${(START.w / WIDE) * 100}%;height:${(START.h / HIGH) * 100}%`;
+  const showMenu = (yes) => { menu.hidden = !yes; start.ariaExpanded = String(yes); };
+  menu.append(...[...folders.querySelectorAll("button, a")].map((b) => el("li", {}, el("button", { type: "button", textContent: b.textContent, onclick: () => { showMenu(false); shut(); b.click(); } }))), el("li", {}, el("button", { type: "button", textContent: "shut down", onclick: () => leanBack() })));
+  menu.querySelectorAll("button")[2].ariaLabel = "resume (opens in a new tab)";
+  start.onclick = () => { showMenu(menu.hidden); if (!menu.hidden) menu.querySelector("button").focus({ preventScroll: true }); };
+  glass.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== start) showMenu(false); });
   function fill(id, name) {
     $("window-title").textContent = name;
+    $("path").textContent = `C:\\Adelynn\\${name}`;
     inside.replaceChildren(...FILES[id]());
     inside.scrollTop = 0;
     up.hidden = true;
@@ -246,11 +270,13 @@ async function start() {
     pc.lean(true);
     desk.hidden = false;
     document.body.classList.add("seated");
-    folders.querySelector("button").focus({ preventScroll: true });
+    landing = true;
   }
   function leanBack(focus = true) {
     if (!pc.on) return;
+    showMenu(false);
     shut();
+    landing = false;
     pc.lean(false);
     desk.hidden = true;
     document.body.classList.remove("seated");
@@ -261,7 +287,7 @@ async function start() {
   sit.onclick = () => leanIn(sit);
   $("shut").onclick = shut;
   $("stand").onclick = () => leanBack();
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && pc.on) { e.stopImmediatePropagation(); if (win.hidden) leanBack(); else if (!up.hidden) up.click(); else shut(); } });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && pc.on) { e.stopImmediatePropagation(); if (!menu.hidden) { showMenu(false); start.focus({ preventScroll: true }); } else if (win.hidden) leanBack(); else if (!up.hidden) up.click(); else shut(); } });
 
   // ---------- walking to the drawings, and taking one down
   const area = $("wall"), sheets = $("sheets"), [ways, inHand] = area.querySelectorAll("nav"), cornerButton = $("corner");
@@ -455,7 +481,7 @@ async function start() {
     room.walk(walk.place);
     pc.step(dt, hot === "pc");
     look(dt);
-    if (pc.on) { const b = pc.box(); glass.style.cssText = `transform:translate(${b.x}px,${b.y}px);width:${b.w}px;height:${b.h}px;--px:${b.w / WIDE}px;visibility:${pc.settled ? "visible" : "hidden"}`; }
+    if (pc.on) { const b = pc.box(); glass.style.cssText = `transform:translate(${b.x}px,${b.y}px);width:${b.w}px;height:${b.h}px;--px:${b.w / WIDE}px;visibility:${pc.settled ? "visible" : "hidden"}`; if (landing && pc.settled) { landing = false; folders.querySelector("button").focus({ preventScroll: true }); changed(); } if (stale && pc.settled) { stale = false; pc.show(glass, over); } } // not before: what is hidden cannot keep the focus
     room.setSecond(walk.light);
     const held = toys.held, reading = Boolean(reader.what);
     const taken = wall.held !== null, under = opened || reading || taken || pc.near || walk.moving || !mouse.in || press ? null : room.under(mouse.x, mouse.y);

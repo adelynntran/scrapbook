@@ -248,6 +248,7 @@ test("the lamp can be clicked off and on, and says what it does", async ({ page 
 });
 
 test("the switch flickers, steadies and puts out the lamp, and the choice is kept", async ({ page }) => {
+  test.slow(); // it draws some two thousand frames
   const lowest = () => page.evaluate(() => { let low = 1; for (let i = 0; i < 500; i++) { (window as any).room.frame(1 / 20); low = Math.min(low, (window as any).room.state.level); } return low; });
   await enter(page);
   await expect(dial(page, "flicker")).toBeVisible();
@@ -707,6 +708,77 @@ test("the drawings folder walks you to the wall", async ({ page }) => {
   expect(await get(page, "walk.place")).toBe(1);
   expect(await get(page, "pc.near")).toBe(0);
   await expect(page.getByRole("button", { name: "back to the desk" })).toBeVisible();
+});
+
+test("START has the same folders, and a way out", async ({ page }) => {
+  await enter(page);
+  await calm(page);
+  const sit = page.getByRole("button", { name: "Use the old computer" }), start = page.getByRole("button", { name: "START" });
+  await sit.press("Enter");
+  await run(page, 1.5);
+  await start.press("Enter");
+  await expect(start).toHaveAttribute("aria-expanded", "true");
+  const menu = page.locator("#menu");
+  await expect(menu.getByRole("button")).toHaveText(["about me", "projects", "resume", "drawings", "shut down"]);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape"); // only the menu
+  await expect(start).toBeFocused();
+  await start.click();
+  await menu.getByRole("button", { name: "projects" }).click();
+  await expect(menu).toBeHidden();
+  await expect(computer(page).locator(".files button")).toHaveCount(4);
+  await start.click();
+  await menu.getByRole("button", { name: "shut down" }).click();
+  await run(page, 1.5);
+  await expect(computer(page)).toBeHidden();
+  await expect(sit).toBeFocused();
+});
+
+test("a click or a tap on the round glass goes to what you see there", async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 860 }, hasTouch: true })).newPage();
+  // a laptop with a mouse and a touch screen. Something with only a touch screen gets the scrapbook
+  await page.addInitScript(() => { const was = window.matchMedia.bind(window); window.matchMedia = (q) => was(/pointer: fine/.test(q) ? "all" : q); });
+  await enter(page);
+  await calm(page);
+  await page.getByRole("button", { name: "Use the old computer" }).press("Enter");
+  await run(page, 1.5);
+  /** Where the glass shows a point of the page under it: the shader bends the picture by 0.038. */
+  const shown = (selector: string, fx = 0.5, fy = 0.5) => page.evaluate(([selector, fx, fy]) => {
+    const b = document.querySelector("#screen")!.getBoundingClientRect(), e = document.querySelector(selector as string)!.getBoundingClientRect();
+    const p = ((e.left + e.width * (fx as number) - b.left) / b.width) * 2 - 1, q = ((e.top + e.height * (fy as number) - b.top) / b.height) * 2 - 1;
+    let u = p, v = q;
+    for (let i = 0; i < 20; i++) { u = p / (1 + 0.038 * v * v); v = q / (1 + 0.038 * u * u); }
+    return { x: b.left + ((u + 1) / 2) * b.width, y: b.top + ((v + 1) / 2) * b.height };
+  }, [selector, fx, fy] as const);
+  const title = page.locator("#window-title");
+  for (const [fx, fy] of [[0.04, 0.04], [0.96, 0.96]]) {
+    const at = await shown("[data-folder=about]", fx, fy);
+    await page.mouse.click(at.x, at.y);
+    await expect(title).toHaveText("about me");
+    const cross = await shown("#shut", 0.9, 0.1);
+    await page.mouse.click(cross.x, cross.y);
+    await expect(page.locator("#window")).toBeHidden();
+  }
+  const at = await shown("[data-folder=projects]");
+  await page.touchscreen.tap(at.x, at.y);
+  await expect(title).toHaveText("projects");
+  const file = await shown(".files li:last-child button", 0.5, 0.95);
+  await page.touchscreen.tap(file.x, file.y);
+  await expect(title).toHaveText("Hack Canada");
+});
+
+test("what is thrown at the old computer bounces off it", async ({ page }) => {
+  await enter(page);
+  await calm(page);
+  const furthest = await page.evaluate(() => {
+    const { room } = window as any, t = room.toys.toys.find((t: any) => t.name === "cube");
+    room.toys.grab(t); room.toys.drop();
+    t.body.position.set(-6.3, 2.6, 3); t.body.velocity.set(0, 0, -14); t.idle = 0;
+    let z = 3;
+    for (let i = 0; i < 40; i++) { room.frame(1 / 20); z = Math.min(z, t.body.position.z); }
+    return z;
+  });
+  expect(furthest).toBeGreaterThan(-1.2); // the glass is at about -0.8
 });
 
 test("the resume opens in a new tab, from the computer, from the wall and from the buttons", async ({ page, context }) => {

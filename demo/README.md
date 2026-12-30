@@ -17,9 +17,14 @@ puts it on the desk. It does this once for every visit. The words are the ones i
 the room is there, and stay there with reduced motion or without 3D.
 
 The old computer at the back of the desk is always on. Click it and you lean in until its screen fills the view. "about me" and
-"projects" open as windows on the screen ("projects" holds a folder for each project, also the two that are only here), "resume" opens the PDF in a new tab, and "drawings" walks you to the wall. The folders
-and windows are ordinary HTML that lies exactly over the screen, so they work by keyboard and with a screen reader. Escape, or a
-click beside the screen, leans you back.
+"projects" open as windows ("projects" holds a folder for each project, also the two that are only here), "resume" opens the PDF in
+a new tab, and "drawings" walks you to the wall. START has the same four, and "shut down". Escape, or a click beside the screen,
+leans you back.
+
+What you see on the screen is drawn on one sheet and shown through round glass (`pc.js`). The real buttons and words lie over it,
+unseen, so a keyboard and a screen reader can use them. Anything new in a window must therefore also be drawn in `mirror()` in
+`pc.js`, or nobody sees it. The two windows that are open already are only a picture. No numbers about Percy there: a visitor could
+take them for results.
 
 The journal is picked up and opens in your hands, and "contact" is a letter that unfolds. Turn pages by dragging or
 clicking their edge, with the arrow keys or with the buttons; loose pieces can be moved, links work. Escape, or a click
@@ -52,7 +57,8 @@ else is sent to the scrapbook at `/`, which is also what "recruiter mode" opens.
 | `behaviour.ts` | when the lamp dips and what Percy does, without drawing. Tested in `tests/unit/behaviour.test.ts` |
 | `book.js` | the journal and the letter: bending pages, loose pieces, the reading light |
 | `pages.mjs` | photographs the pages and pieces of the real scrapbook into `pages/`: `node demo/pages.mjs` |
-| `pc.js` | the old computer: what is drawn on its screen, and leaning in |
+| `oldpc.js` | the old computer itself: monitor, case, keyboard and mouse |
+| `pc.js` | what is on its screen, the round glass, and leaning in |
 | `tidy.js` | how Percy reaches for a thing and brings it back |
 | `toys.js` | picking up, throwing and putting back, with cannon-es (MIT) |
 | `moth.js` | where the moth flies and rests |

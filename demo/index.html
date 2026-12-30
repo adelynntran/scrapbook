@@ -43,10 +43,13 @@
 <section id="pc" aria-label="The old computer" hidden>
   <div id="screen">
     <ul id="folders"></ul>
+    <button type="button" id="start" aria-expanded="false" aria-controls="menu">START</button>
     <section id="window" aria-labelledby="window-title" hidden>
-      <header><button type="button" id="up" hidden>back</button><h2 id="window-title"></h2><button type="button" id="shut" aria-label="close this window"></button></header>
+      <header><h2 id="window-title"></h2><i aria-hidden="true"></i><i aria-hidden="true"></i><button type="button" id="shut" aria-label="close this window"></button></header>
+      <div id="window-bar"><button type="button" id="up" hidden>back</button><span id="path" aria-hidden="true"></span></div>
       <div id="window-body" tabindex="0" role="group" aria-labelledby="window-title"></div>
     </section>
+    <ul id="menu" hidden></ul>
   </div>
   <nav aria-label="Computer"><button type="button" class="label" id="stand">lean back</button></nav>
 </section>

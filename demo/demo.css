@@ -51,36 +51,54 @@ nav > :nth-child(4) { rotate: 2.4deg; margin-top: 7px; }
 [hidden] { display: none; }
 .reading main, .away main, .reading #wall, .seated main, .seated #dial { visibility: hidden; }
 
-/* The screen of the old computer. --px is one of its 400 pixels, and everything on it is measured in those. */
-#screen { position: fixed; left: 0; top: 0; font: calc(12 * var(--px))/1.36 DotGothic16, monospace; color: #1b1d28; }
+/* The screen of the old computer. --px is one of its 512 pixels, and everything on it is measured in those. */
+#screen { position: fixed; left: 0; top: 0; overflow: hidden; border-radius: 2.5% / 3.3%; font: calc(11.5 * var(--px))/1.42 Arial, "Liberation Sans", Helvetica, sans-serif; color: #14151c;
+  --out-edge: inset calc(1 * var(--px)) calc(1 * var(--px)) #f7f6f1, inset calc(-1 * var(--px)) calc(-1 * var(--px)) #14151c, inset calc(-2 * var(--px)) calc(-2 * var(--px)) #87867f;
+  --in-edge: inset calc(1 * var(--px)) calc(1 * var(--px)) #87867f, inset calc(-1 * var(--px)) calc(-1 * var(--px)) #f7f6f1, inset calc(2 * var(--px)) calc(2 * var(--px)) #14151c; }
+/* pc.js draws all of this on the glass, where it bends and shows its dots. The page lies over it unseen, for the pointer, the keyboard and screen readers. */
+#screen > * { opacity: 0; }
+#screen, #screen * { cursor: default; } #screen.on-button, #screen.on-button * { cursor: pointer; }
+@media (forced-colors: active) { #screen > * { opacity: 1; } }
 #folders { list-style: none; margin: 0; padding: 0; }
-#folders > li > * { position: absolute; border-radius: calc(3 * var(--px)); color: transparent; font-size: 1px; overflow: hidden; }
-#folders > li > :hover { background: rgb(236 226 200 / 0.24); }
-#folders > li > :focus-visible, #shut:focus-visible, #up:focus-visible { outline: calc(1.5 * var(--px)) solid #ece2c8; outline-offset: 0; }
-#window { position: absolute; inset: calc(30 * var(--px)) calc(16 * var(--px)) calc(14 * var(--px)) calc(40 * var(--px)); display: flex; flex-direction: column; background: #ece2c8; border: calc(1.5 * var(--px)) solid #1b1d28; box-shadow: calc(4 * var(--px)) calc(4 * var(--px)) 0 rgb(15 18 28 / 0.7); }
-#window[hidden] { display: none; }
-#window header { display: flex; align-items: center; justify-content: space-between; padding: calc(2 * var(--px)) calc(3 * var(--px)) calc(2 * var(--px)) calc(8 * var(--px)); color: #ece2c8; background: #7c1a1e; border-bottom: calc(1.5 * var(--px)) solid #1b1d28; }
-#window h2 { margin: 0; font: inherit; font-size: calc(14 * var(--px)); }
-#window header h2 { flex: 1; }
-#up { min-height: max(26px, calc(16 * var(--px))); margin-right: calc(7 * var(--px)); padding: 0 calc(6 * var(--px)); color: #1b1d28; background: #ece2c8; border: calc(1.5 * var(--px)) solid #1b1d28; }
-#shut { position: relative; width: max(26px, calc(16 * var(--px))); aspect-ratio: 1; background: #ece2c8; border: calc(1.5 * var(--px)) solid #1b1d28; }
-#shut::before, #shut::after { content: ""; position: absolute; inset: 44% 14%; background: #1b1d28; rotate: 45deg; }
+#folders > li > *, #start { position: absolute; color: transparent; font-size: 1px; overflow: hidden; }
+#folders > li > :hover { background: rgb(10 31 134 / 0.28); outline: 1px dotted #f7f6f1; }
+#start:hover { background: rgb(255 255 255 / 0.25); }
+#folders > li > :focus-visible, #start:focus-visible { outline: calc(1.5 * var(--px)) solid #fff; outline-offset: 0; }
+#window { position: absolute; inset: calc(16 * var(--px)) calc(20 * var(--px)) calc(34 * var(--px)) calc(98 * var(--px)); display: flex; flex-direction: column; padding: calc(4 * var(--px)); background: #c3c2bd; box-shadow: var(--out-edge), calc(3 * var(--px)) calc(3 * var(--px)) calc(6 * var(--px)) rgb(0 30 30 / 0.45); }
+#window[hidden], #menu[hidden] { display: none; }
+#window header { display: flex; align-items: center; gap: calc(2 * var(--px)); padding: calc(2.5 * var(--px)) calc(3 * var(--px)) calc(2.5 * var(--px)) calc(7 * var(--px)); color: #fff; background: linear-gradient(90deg, #0a1f86, #3166b4); }
+#window h2 { flex: 1; margin: 0; font: inherit; font-weight: 700; line-height: 1.2; }
+#window header i, #shut { position: relative; width: max(24px, calc(16 * var(--px))); height: max(24px, calc(14 * var(--px))); background: #c3c2bd; box-shadow: var(--out-edge); }
+#window header i::before { content: ""; position: absolute; inset: 62% 34% 22% 24%; background: #14151c; }
+#window header i + i::before { inset: 22% 26% 26% 24%; background: none; border: calc(1 * var(--px)) solid #14151c; border-top-width: calc(2 * var(--px)); }
+#shut::before, #shut::after { content: ""; position: absolute; inset: 43% 24%; background: #14151c; rotate: 45deg; }
 #shut::after { rotate: -45deg; }
-#window-body { flex: 1; min-height: 0; overflow: auto; padding: calc(8 * var(--px)) calc(12 * var(--px)) calc(12 * var(--px)); scrollbar-color: #7c1a1e #d4c8aa; }
-#window-body:focus-visible { outline: calc(1.5 * var(--px)) solid #7c1a1e; outline-offset: calc(-2 * var(--px)); }
+#window-bar { display: flex; align-items: center; gap: calc(5 * var(--px)); padding: calc(4 * var(--px)) calc(2 * var(--px)); }
+#path { flex: 1; padding: calc(2.5 * var(--px)) calc(7 * var(--px)); background: #fff; box-shadow: var(--in-edge); font-size: calc(10.5 * var(--px)); white-space: nowrap; overflow: hidden; }
+#up { min-height: max(24px, calc(19 * var(--px))); padding: 0 calc(9 * var(--px)); color: #14151c; background: #c3c2bd; box-shadow: var(--out-edge); }
+#up::before { content: "\2190\a0" / ""; }
+:is(#shut, #up):active { box-shadow: var(--in-edge); }
+#shut:focus-visible { outline: calc(1.5 * var(--px)) solid #fff; outline-offset: 0; } #up:focus-visible { outline: calc(1.5 * var(--px)) solid #0a1f86; outline-offset: 0; }
+#window-body { scrollbar-gutter: auto; flex: 1; min-height: 0; overflow: auto; padding: calc(10 * var(--px)) calc(12 * var(--px)); background: #fff; box-shadow: var(--in-edge); border: calc(2 * var(--px)) solid transparent; background-clip: padding-box; }
+#window-body::-webkit-scrollbar { width: max(14px, calc(13 * var(--px))); background: #e4e3de; }
+#window-body::-webkit-scrollbar-thumb { background: #c3c2bd; box-shadow: var(--out-edge); }
+#window-body:focus-visible { outline: calc(1.5 * var(--px)) solid #0a1f86; outline-offset: calc(-3 * var(--px)); }
 #window-body :is(h3, p) { margin: 0 0 calc(6 * var(--px)); font: inherit; }
-#window-body h3 { font-size: calc(16 * var(--px)); line-height: 1.15; color: #7c1a1e; }
+#window-body h3 { font-weight: 700; font-size: calc(13 * var(--px)); line-height: 1.2; color: #0a1f86; }
 #window-body section { display: flow-root; }
-#window-body section + section { margin-top: calc(10 * var(--px)); padding-top: calc(10 * var(--px)); border-top: calc(1 * var(--px)) dashed #1b1d28; }
-#window-body .files { display: grid; grid-template-columns: 1fr 1fr; gap: calc(12 * var(--px)); list-style: none; margin: calc(10 * var(--px)) 0 0; padding: 0; }
-.files button { display: block; width: 100%; padding: calc(4 * var(--px)); line-height: 1.15; }
-/* the same folder as on the desktop, in the same pixels */
-.files button::before { content: ""; display: block; width: calc(54 * var(--px)); height: calc(42 * var(--px)); margin: 0 auto calc(5 * var(--px)); background: linear-gradient(#e6c274 0 0) 50% calc(11 * var(--px)) / calc(50 * var(--px)) calc(2 * var(--px)) no-repeat, linear-gradient(#d0a24a 0 0) 50% calc(11 * var(--px)) / calc(50 * var(--px)) calc(29 * var(--px)) no-repeat, linear-gradient(#96702c 0 0) 50% calc(6 * var(--px)) / calc(50 * var(--px)) calc(6 * var(--px)) no-repeat, linear-gradient(#96702c 0 0) calc(4 * var(--px)) calc(2 * var(--px)) / calc(18 * var(--px)) calc(5 * var(--px)) no-repeat, linear-gradient(#1b1d28 0 0) 0 100% / 100% calc(38 * var(--px)) no-repeat, linear-gradient(#1b1d28 0 0) calc(2 * var(--px)) 0 / calc(22 * var(--px)) calc(6 * var(--px)) no-repeat; }
-.files button:hover { background: #d9cca9; }
-.files button:focus-visible { outline: calc(1.5 * var(--px)) solid #7c1a1e; outline-offset: 0; }
-#window-body canvas { float: right; width: calc(96 * var(--px)); margin: 0 0 calc(4 * var(--px)) calc(10 * var(--px)); border: calc(1.5 * var(--px)) solid #1b1d28; image-rendering: pixelated; }
+#window-body section + section { margin-top: calc(6 * var(--px)); padding-top: calc(9 * var(--px)); border-top: calc(1 * var(--px)) solid #c3c2bd; }
+#window-body .files { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: calc(12 * var(--px)); list-style: none; margin: calc(6 * var(--px)) 0 0; padding: 0; }
+.files button { display: block; width: 100%; padding: calc(4 * var(--px)); line-height: 1.2; text-align: center; }
+.files button::before { content: ""; display: block; width: calc(48 * var(--px)); height: calc(40 * var(--px)); margin: 0 auto calc(4 * var(--px)); }
+.files button:hover { background: #dfe5f6; }
+.files button:focus-visible { outline: calc(1.5 * var(--px)) solid #0a1f86; outline-offset: 0; }
+#window-body canvas { float: right; width: calc(92 * var(--px)); margin: 0 0 calc(4 * var(--px)) calc(10 * var(--px)); box-shadow: var(--in-edge); padding: calc(2 * var(--px)); image-rendering: pixelated; }
 #window-body .banner { float: none; display: block; width: 100%; margin: 0 0 calc(8 * var(--px)); }
-#window-body a { color: #7c1a1e; text-underline-offset: 3px; }
+#window-body a { color: #0a1f86; text-underline-offset: 3px; }
+#menu { position: absolute; left: calc(3 * var(--px)); bottom: calc(26 * var(--px)); width: calc(132 * var(--px)); margin: 0; padding: calc(4 * var(--px)); list-style: none; background: #c3c2bd; box-shadow: var(--out-edge); }
+#menu button { display: block; width: 100%; padding: calc(5 * var(--px)) calc(10 * var(--px)); text-align: left; color: #14151c; }
+#menu li:last-child { margin-top: calc(3 * var(--px)); padding-top: calc(3 * var(--px)); border-top: calc(1 * var(--px)) solid #87867f; }
+#menu button:hover, #menu button:focus-visible { color: #fff; background: #0a1f86; outline: 0; }
 
 #hint { position: fixed; left: 0; top: 0; z-index: 1; padding: 4px 16px 6px; color: #221f25; font: 27px/1 Pen, cursive; --sheet: url("/real/torn-label.webp"); --out: -19% -5.3%; pointer-events: none; white-space: nowrap; }
 #hint:empty { display: none; }

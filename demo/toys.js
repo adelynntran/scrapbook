@@ -1,6 +1,6 @@
 // Picking things up, throwing them, and putting them back. Everything here is measured in the set's units of 8.5 cm.
 import { Body, Box, Cylinder, Plane, Quaternion, Sphere, Vec3, World } from "cannon-es";
-import { DESK, HELLO, K, LAMP_AT, PC_AT, TABLE } from "./scene.js";
+import { DESK, HELLO, K, LAMP_AT, LETTER, PC_AT, TABLE } from "./scene.js";
 
 const STEP = 1 / 120, G = 62; // a little slower than real, so that things feel like they have some weight
 const HOLD = 1.35; // how high things are carried over the table
@@ -32,8 +32,10 @@ export function createToys(room) {
   fixed(new Cylinder(0.12, 0.12, 3.6, 8), LAMP_AT.x, 1.8, LAMP_AT.z);
   fixed(new Sphere(0.95), LAMP_AT.x + 1.8 * Math.cos(LAMP_AT.turn), 3.6, LAMP_AT.z - 1.8 * Math.sin(LAMP_AT.turn)); // its shade
   block(2.55, 1.58, 1.65, -0.75, 0.79, -2.35); // four of the books
-  block(3.1, PC_AT.top, 2.5, PC_AT.x, PC_AT.top / 2, PC_AT.z).quaternion.setFromEuler(0, PC_AT.turn, 0); // the computer
-  block(0.6, 0.3, 0.95, PC_AT.x + 2.19, 0.15, PC_AT.z + 1.57); // its mouse
+  const nearPC = (w, h, d, x, y, z) => { const { turn } = PC_AT; block(w, h, d, PC_AT.x + x * Math.cos(turn) + z * Math.sin(turn), y, PC_AT.z - x * Math.sin(turn) + z * Math.cos(turn)).quaternion.setFromEuler(0, turn, 0); };
+  nearPC(3.62, 0.77, 2.7, 0, 0.385, -0.05); nearPC(3.36, PC_AT.top - 0.94, 1.9, 0, (PC_AT.top + 0.94) / 2, 0.15); // the computer: its case and its monitor
+  nearPC(3.52, 0.3, 1.22, -0.2, 0.15, 2.08); nearPC(0.58, 0.28, 0.94, 2.32, 0.14, 2.05); // its keyboard and its mouse
+  block(2.4, 0.07, 1.6, LETTER.x, 0.035, LETTER.z).quaternion.setFromEuler(0, LETTER.turn, 0); // the envelope
   block(1.75, 0.3, 1, 4.75, 0.15, 0.35).quaternion.setFromEuler(0, -0.35, 0); // the breadboard
   fixed(new Cylinder(0.54, 0.54, 0.2, 16), 0.6, 0.1, -0.35); // the lid with screws
   fixed(new Cylinder(0.8, 0.8, 0.38, 16), 5.75, 0.19, -2.15); // cable
