@@ -1,5 +1,5 @@
 import { profile } from "../src/content/profile";
-import { projects } from "../src/content/projects";
+import { otherProjects, projects } from "../src/content/projects";
 import { scraps } from "../src/content/scraps";
 import { createBehaviour, gazeFrom, pointFrom } from "./behaviour";
 import lights from "./plates/lights.json";
@@ -183,7 +183,7 @@ async function start() {
   }
 
   // ---------- the old computer: you lean in, and the folders on its screen open
-  const desk = $("pc"), glass = $("screen"), folders = $("folders"), win = $("window"), inside = $("window-body"), sit = $("sit");
+  const desk = $("pc"), glass = $("screen"), folders = $("folders"), win = $("window"), up = $("up"), inside = $("window-body"), sit = $("sit");
   let openFolder = null, fromSeat = null;
   /** A picture as this computer would show it. */
   function pixels(src, alt, closer = 1, wide = 84, high = 84) {
@@ -193,13 +193,26 @@ async function start() {
     return c;
   }
   const part = (title, ...kids) => el("section", {}, ...(title ? [el("h3", { textContent: title })] : []), ...kids), line = (t) => el("p", { textContent: t });
+  const WORK = [...Object.values(projects), ...otherProjects];
+  const PICTURES = { Percy: () => pixels("/textures/puppet.webp", "A paper robot arm"), SmartCane: () => pixels("/real/smartcane-board.webp", "A hand holding a breadboard with a small microcontroller", 1.5) };
+  /** One project, in the same window. */
+  function show(p) {
+    $("window-title").textContent = p.title;
+    const picture = PICTURES[p.title]?.();
+    inside.replaceChildren(part("", ...(picture ? [picture] : []), ...(p.subtitle ? [line(p.subtitle)] : []), ...p.text.map(line), line(`Made with ${p.stack}`), ...(p.link ? [el("p", {}, link(p.link.url, p.link.label))] : [])));
+    inside.scrollTop = 0;
+    up.hidden = false;
+    up.onclick = () => { fill("projects", "projects"); [...inside.querySelectorAll("button")].find((b) => b.textContent === p.title).focus({ preventScroll: true }); };
+    up.focus({ preventScroll: true });
+  }
   const FILES = {
     about: () => [
       part("", pixels("/photos/portrait.webp", "Adelynn, drawn by hand"), ...profile.bio.map(line)),
       ...scraps.filter((s) => s.content.type === "ticket").map(({ content: c }) => part(c.company, line(`${c.job}, ${c.team}`), line(c.dates))),
       part("Research", line(profile.research.title), line(`${profile.research.where}, ${profile.research.dates}`)),
     ],
-    projects: () => Object.values(projects).map((p, i) => part(p.title, i ? pixels("/real/smartcane-board.webp", "A hand holding a breadboard with a small microcontroller", 1.5) : pixels("/textures/puppet.webp", "A paper robot arm"), line(p.subtitle), ...p.text.map(line), line(`Made with ${p.stack}`), el("p", {}, link(p.link.url, p.link.label)))),
+    // folders in a folder
+    projects: () => [el("ul", { className: "files" }, ...WORK.map((p) => el("li", {}, el("button", { type: "button", textContent: p.title, onclick: () => show(p) }))))],
   };
   folders.append(...FOLDERS.map(({ id, name, x, y, w, h }) => {
     const b = id === "resume" ? Object.assign(link(profile.resumeUrl, name), { target: "_blank", rel: "noopener", ariaLabel: "resume (opens in a new tab)" }) : el("button", { type: "button", textContent: name });
@@ -209,11 +222,15 @@ async function start() {
     else if (id !== "resume") b.onclick = () => openWindow(id, name, b);
     return el("li", {}, b);
   }));
-  function openWindow(id, name, from) {
-    openFolder = from;
+  function fill(id, name) {
     $("window-title").textContent = name;
     inside.replaceChildren(...FILES[id]());
     inside.scrollTop = 0;
+    up.hidden = true;
+  }
+  function openWindow(id, name, from) {
+    openFolder = from;
+    fill(id, name);
     win.hidden = false;
     folders.inert = true;
     $("shut").focus({ preventScroll: true });
@@ -242,7 +259,7 @@ async function start() {
   sit.onclick = () => leanIn(sit);
   $("shut").onclick = shut;
   $("stand").onclick = () => leanBack();
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && pc.on) { e.stopImmediatePropagation(); if (win.hidden) leanBack(); else shut(); } });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && pc.on) { e.stopImmediatePropagation(); if (win.hidden) leanBack(); else if (!up.hidden) up.click(); else shut(); } });
 
   // ---------- walking to the drawings, and taking one down
   const area = $("wall"), sheets = $("sheets"), [ways, inHand] = area.querySelectorAll("nav"), cornerButton = $("corner");

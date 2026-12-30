@@ -189,7 +189,7 @@
      "turn": -3,
      "z": 10,
      "w": 310,
-     "h": 138,
+     "h": 143,
      "links": []
     },
     {
@@ -440,8 +440,8 @@
     {
      "id": "percy-stamp",
      "fixed": false,
-     "x": 378,
-     "y": 680,
+     "x": 392,
+     "y": 694,
      "turn": -5,
      "z": 13,
      "w": 172,
@@ -456,13 +456,13 @@
      "turn": 1,
      "z": 9,
      "w": 404,
-     "h": 270,
+     "h": 293,
      "links": [
       {
        "href": "https://github.com/Qaisar-Khawaja/S.I.G.H.T-Smart-Intelligent-Guidance-and-Haptic-Technology-",
        "text": "SmartCane on GitHub",
        "x": 24,
-       "y": 222.2,
+       "y": 244.7,
        "w": 176.8,
        "h": 30
       }
@@ -526,9 +526,9 @@
     {
      "id": "smartcane-stamp",
      "fixed": false,
-     "x": 1010,
-     "y": 668,
-     "turn": -7,
+     "x": 1000,
+     "y": 698,
+     "turn": -5,
      "z": 13,
      "w": 146,
      "h": 37,

@@ -86,7 +86,7 @@ test("a piece cannot be thrown off the page", async ({ page }) => {
 test("text on a card can be selected without moving the card", async ({ page }) => {
   await open(page, "projects");
   const before = await position(page, "smartcane");
-  const line = (await page.getByText("An assistive navigation prototype").boundingBox())!;
+  const line = (await page.getByText("A cane prototype").boundingBox())!;
   await drag(page, { x: line.x + 4, y: line.y + 14 }, { x: 150, y: 0 });
   expect(await page.evaluate(() => getSelection()!.toString().length)).toBeGreaterThan(5);
   expect(await position(page, "smartcane")).toEqual(before);

@@ -11,7 +11,7 @@ export type Layout = "wide" | "phone";
 export const spreads: { id: SpreadId; label: string; phoneHeight: number }[] = [
   { id: "cover", label: "Cover", phoneHeight: 930 },
   { id: "about", label: "About me", phoneHeight: 1680 },
-  { id: "projects", label: "Projects", phoneHeight: 1300 },
+  { id: "projects", label: "Projects", phoneHeight: 1400 },
 ];
 
 /**
@@ -136,7 +136,7 @@ export const scraps: Scrap[] = [
   },
   {
     id: "shopify", spreadId: "about", kind: "card", label: "Shopify ticket", locked: false,
-    content: { type: "ticket", look: "sea", company: "Shopify", job: "Software engineering intern", team: "Trust team", dates: "Fall 2026" },
+    content: { type: "ticket", look: "sea", company: "Shopify", job: "Software engineering intern", team: "Commerce Trust & Integrity Engineering", dates: "Fall 2026" },
     wide: at(638, 326, 310, -3, 10), phone: at(14, 672, 318, -2, 10),
   },
   {
@@ -227,7 +227,7 @@ export const scraps: Scrap[] = [
   },
   {
     id: "percy-stamp", spreadId: "projects", kind: "stamp", label: "still learning stamp", locked: false,
-    content: { type: "stamp", look: "box", lines: ["STILL LEARNING"] }, wide: at(378, 680, 172, -5, 13), phone: at(196, 654, 166, -5, 13),
+    content: { type: "stamp", look: "box", lines: ["STILL LEARNING"] }, wide: at(392, 694, 172, -5, 13), phone: at(196, 654, 166, -5, 13),
   },
   {
     id: "smartcane", spreadId: "projects", kind: "card", label: "SmartCane card", locked: false,
@@ -260,7 +260,7 @@ export const scraps: Scrap[] = [
   },
   {
     id: "smartcane-stamp", spreadId: "projects", kind: "stamp", label: "team project stamp", locked: false,
-    content: { type: "stamp", look: "box", lines: ["TEAM PROJECT"] }, wide: at(1010, 668, 146, -7, 13), phone: at(236, 1258, 138, -5, 13),
+    content: { type: "stamp", look: "box", lines: ["TEAM PROJECT"] }, wide: at(1000, 698, 146, -5, 13), phone: at(228, 1292, 138, -5, 13),
   },
   {
     id: "projects-clip", spreadId: "projects", kind: "sticker", label: "binder clip", locked: false,

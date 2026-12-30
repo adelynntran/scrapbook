@@ -17,7 +17,7 @@ puts it on the desk. It does this once for every visit. The words are the ones i
 the room is there, and stay there with reduced motion or without 3D.
 
 The old computer at the back of the desk is always on. Click it and you lean in until its screen fills the view. "about me" and
-"projects" open as windows on the screen, "resume" opens the PDF in a new tab, and "drawings" walks you to the wall. The folders
+"projects" open as windows on the screen ("projects" holds a folder for each project, also the two that are only here), "resume" opens the PDF in a new tab, and "drawings" walks you to the wall. The folders
 and windows are ordinary HTML that lies exactly over the screen, so they work by keyboard and with a screen reader. Escape, or a
 click beside the screen, leans you back.
 

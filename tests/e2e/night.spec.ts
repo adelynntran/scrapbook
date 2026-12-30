@@ -652,7 +652,16 @@ test("you lean in to the old computer, and its folders open on the screen", asyn
   await computer(page).getByRole("button", { name: "close this window" }).click();
   await expect(folder(page, "about me")).toBeFocused();
   await folder(page, "projects").click();
+  await expect(computer(page).locator(".files button")).toHaveText(["Percy", "SmartCane", "Gastric Ultrasound Analysis", "Hack Canada"]);
+  await computer(page).getByRole("button", { name: "Hack Canada" }).click();
+  await expect(computer(page)).toContainText("judging 210 projects");
+  await computer(page).getByRole("button", { name: "back" , exact: true }).click();
+  await expect(computer(page).getByRole("button", { name: "Hack Canada" })).toBeFocused();
+  await computer(page).getByRole("button", { name: "SmartCane" }).click();
   await expect(computer(page).getByRole("link", { name: "SmartCane on GitHub" })).toHaveAttribute("href", /github\.com/);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape"); // back to the folders
+  await expect(computer(page).getByRole("button", { name: "SmartCane" })).toBeFocused();
   await page.keyboard.press("Escape"); // the window
   await expect(folder(page, "projects")).toBeFocused();
   await page.mouse.click(8, 400); // beside the computer
@@ -720,6 +729,7 @@ test("with reduced motion you are at the computer at once", async ({ browser }) 
   await run(page, 0.05);
   expect(await get(page, "pc.near")).toBe(1);
   await folder(page, "projects").click();
+  await computer(page).getByRole("button", { name: "Percy" }).click();
   await expect(computer(page).getByRole("heading", { name: "Percy" })).toBeVisible();
   await page.close();
 });

@@ -360,7 +360,7 @@ const STUDIO = {
 
   // ---------- the open book, and one page of it for the phone
   book: () => book(1200, 760, 22, 2),
-  ...Object.fromEntries([930, 1300, 1680].map((h) => [`page-${h}`, () => book(390, h, 9, 2)])),
+  ...Object.fromEntries([930, 1400, 1680].map((h) => [`page-${h}`, () => book(390, h, 9, 2)])),
   desk: () => {
     const p = new Piece(1600, 1040, 1.25, 0), c = p.c;
     c.fillStyle = "#6f8a83"; c.fillRect(0, 0, 1600, 1040);
