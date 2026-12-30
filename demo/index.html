@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Adelynn Tran</title>
+<link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+<div id="room" aria-hidden="true"></div>
+<div class="switches">
+  <button type="button" id="power">Turn the lamp off</button>
+  <button type="button" id="steady" aria-pressed="false">Keep the lamp steady</button>
+</div>
+<main>
+  <p class="hint" id="hint" aria-hidden="true"></p>
+  <div class="caption"><span><h1>Adelynn Tran</h1> <span id="intro"></span> See her <button type="button" data-goes="projects">projects</button>, read <a href="/#about" data-goes="about">about her</a>, open her <a href="/resume.pdf" data-goes="resume">resume</a>, or <button type="button" data-goes="contact">contact her</button>. In a hurry? <a href="/">Recruiter mode</a>.</span></div>
+</main>
+<aside id="card" aria-labelledby="card-title" hidden>
+  <button type="button" id="close">Close</button>
+  <div id="card-body"></div>
+</aside>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

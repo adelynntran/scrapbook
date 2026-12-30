@@ -27,6 +27,8 @@ export default defineConfig({
     { name: "gpu-phone", testMatch: /painted\.spec/, use: { ...devices["Pixel 7"], launchOptions: { args: GPU } } },
     { name: "room", testMatch: /room\.spec/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 860 }, launchOptions: { args: GPU } } },
     { name: "room-safari", testMatch: /room\.spec/, use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 860 } } },
+    { name: "night", testMatch: /night\.spec/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 860 }, launchOptions: { args: GPU } } },
+    { name: "night-safari", testMatch: /night\.spec/, use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 860 } } },
     { name: "reduced-motion", testMatch: /reduced-motion\.spec/, use: { ...devices["Desktop Chrome"], contextOptions: { reducedMotion: "reduce" } } },
   ],
 });

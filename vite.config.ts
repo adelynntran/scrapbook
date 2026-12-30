@@ -10,5 +10,7 @@ export default defineConfig({
     react(),
     { name: "site-url", transformIndexHtml: (html) => html.replaceAll("%SITE_URL%", siteUrl) },
   ],
+  // demo/ is a second page: the room at night. See demo/README.md.
+  build: { rolldownOptions: { input: ["index.html", "demo/index.html"] } },
   test: { include: ["tests/unit/**/*.test.{ts,tsx}"] },
 });

@@ -60,7 +60,11 @@ test("the normal site downloads no 3D code, and the room does", async ({ page })
   await page.waitForLoadState("networkidle");
   expect(scripts.length).toBeGreaterThan(0);
   expect(await with3D()).toEqual([]);
-  expect(await page.locator('link[rel="modulepreload"], link[rel="prefetch"]').count()).toBe(0);
+  // small pieces shared with demo/ may be fetched early, 3D may not
+  for (const link of await page.locator('link[rel="modulepreload"], link[rel="prefetch"]').all()) {
+    const file = await page.request.get((await link.getAttribute("href"))!);
+    expect(await file.text()).not.toMatch(/WebGLRenderer|WebGLShadowMap/);
+  }
 
   await enterRoom(page);
   expect((await with3D()).length).toBeGreaterThan(0);

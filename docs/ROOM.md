@@ -1,3 +1,5 @@
+> Older plan, for the paper-style room. The newer one, realistic and at night, is in [demo/](../demo/README.md).
+
 # The room: an optional 3D mode
 
 Decided by Adelynn on 2026-12-21, after BRIEF.md and PLAN.md. Where they differ, this file wins.

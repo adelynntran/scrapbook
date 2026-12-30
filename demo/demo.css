@@ -1,0 +1,33 @@
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("./fonts/atkinson-hyperlegible-next.woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: Pen; src: url("./fonts/nanum-pen-script.woff2"); }
+/* Everything in words looks like a caption on a film: white on near black, readable whatever the lamp does. */
+:root { --ink: #fff; --plate: rgb(8 8 9 / 0.84); font: 400 18.5px/1.68 "Atkinson Hyperlegible Next", sans-serif; color: var(--ink); background: #060607; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; overflow: hidden; }
+a, button { color: inherit; font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+a:hover, button:hover { text-decoration-thickness: 3px; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#room { position: fixed; inset: 0; opacity: 0; transition: opacity 1.2s; }
+#room.ready { opacity: 1; }
+#room canvas { display: block; }
+main { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: min(1270px, 94vw); text-align: center; pointer-events: none; }
+main a, main button { pointer-events: auto; }
+.caption > span, .hint:not(:empty) { background: var(--plate); padding: 4px 10px 5px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.hint { display: inline-block; margin: 0 0 8px; }
+h1 { display: inline; font: inherit; font-weight: 600; margin: 0; }
+.switches { position: fixed; top: 16px; right: 20px; display: flex; gap: 10px; font-size: 16px; }
+.switches button { background: var(--plate); padding: 4px 12px 5px; font-weight: 400; }
+#steady[aria-pressed="true"]::before { content: "✓ "; }
+#card { position: fixed; top: 0; right: 0; bottom: 0; width: min(470px, 92vw); padding: 74px 34px 120px; overflow: auto; background: rgb(8 8 9 / 0.93); }
+#card[hidden] { display: none; }
+#close { position: absolute; top: 24px; right: 34px; }
+#card h2 { font-size: 27px; line-height: 1.25; font-weight: 600; margin: 0 0 6px; }
+#card section + section { margin-top: 44px; }
+#card p { margin: 0 0 14px; line-height: 1.55; }
+#card .quiet { color: #c9c8c4; }
+#card li { margin: 0 0 12px; } #card ul { list-style: none; margin: 18px 0 0; padding: 0; }
+.card-open .switches { display: none; }
+/* the caption moves over, out from under the card */
+.card-open main { left: calc((100% - min(470px, 92vw)) / 2); max-width: calc(97% - min(470px, 92vw)); }
+@media (prefers-reduced-motion: reduce) { #room { transition: none; } }
+.switches[hidden] { display: none; }
