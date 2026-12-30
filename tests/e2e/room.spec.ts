@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { enterRoom, open, PAGES, theRoom } from "./helpers";
+import { enterRoom, openOld as open, PAGES, theRoom } from "./helpers";
 
 const mug = (page: Page) => page.getByRole("button", { name: "Move the mug" });
 const journal = (page: Page) => page.getByRole("button", { name: "Open the journal" });

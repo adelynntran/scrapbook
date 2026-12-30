@@ -8,7 +8,7 @@ for (const spread of [...PAGES, "contact", "room"]) {
   test(`${spread}: every line of text is really painted`, async ({ page, isMobile }) => {
     test.skip(spread === "room" && isMobile, "phones have no room");
     const inFront = spread === "contact" || spread === "room";
-    await open(page, inFront ? "cover" : spread);
+    await open(page, inFront ? "cover" : spread, spread === "room" ? "?paper-room" : "");
     if (spread === "contact") await page.getByRole("button", { name: "Contact" }).click();
     if (spread === "room") {
       await enterRoom(page);

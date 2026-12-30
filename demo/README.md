@@ -9,9 +9,15 @@ letters, and Percy, a robot arm with one eye.
 | flickers | the eye blinks open, and shuts just too late |
 | is off | gets up and looks at you |
 
-Also: pick up and throw the cube, cone, mug, tape, pencil, marble and letters. Put something on Percy's head while it
-sleeps. Poke it three times. Chase the moth. What falls on the floor is back after the next dark moment, and sometimes a
-letter has turned.
+The box on the table is the lamp's switch: off, flicker, steady. Click it, turn the knob, or use the keyboard.
+
+The journal is picked up and opens in your hands, and "contact" is a letter that unfolds. Turn pages by dragging or
+clicking their edge, with the arrow keys or with the buttons; loose pieces can be moved, links work. Escape, or a click
+beside it, puts it back.
+
+Also: pick up and throw the cube, cone, mug, tape, pencil, marble and letters. Percy puts them back: in its sleep when the
+lamp is on, wide awake when it is off. Letters it throws back up to the shelf. You can take things out of its hand. Put
+something on its head while it sleeps. Poke it three times. Chase the moth.
 
 `npm run dev`, then open http://localhost:5173/demo/. It needs a mouse and a window of at least 1000 px; everybody
 else is sent to the scrapbook at `/`, which is also what "recruiter mode" opens.
@@ -23,14 +29,18 @@ else is sent to the scrapbook at `/`, which is also what "recruiter mode" opens.
 | `bake.mjs`, `bake.js`, `bake.html` | photograph the still room into `plates/` (about 10 s): `node demo/bake.mjs 300` |
 | `live.js` | shows those photographs, and draws Percy, the moth and the loose things live, with their shadows |
 | `behaviour.ts` | when the lamp dips and what Percy does, without drawing. Tested in `tests/unit/behaviour.test.ts` |
+| `book.js` | the journal and the letter: bending pages, loose pieces, the reading light |
+| `pages.mjs` | photographs the pages and pieces of the real scrapbook into `pages/`: `node demo/pages.mjs` |
+| `tidy.js` | how Percy reaches for a thing and brings it back |
 | `toys.js` | picking up, throwing and putting back, with cannon-es (MIT) |
 | `moth.js` | where the moth flies and rests |
-| `main.js` | links, cards, switches, mouse |
+| `main.js` | links, mouse, keyboard, the switch, and a plain card for when 3D does not work |
 
-Change anything in `scene.js` and the photographs have to be made again. Things that move are never in them.
+Change anything in `scene.js` and the photographs have to be made again. Things that move are never in them. Change the
+scrapbook, its texts included, and `pages.mjs` has to run again, or the journal in the room still shows the old one.
 
 The lamp never dips more than twice in a second, can be kept steady (remembered), and is steady with reduced motion.
-In that case the view, Percy and the moth stay still too.
+In that case the view, Percy and the moth stay still too, and things simply return to their places.
 
 `?test=still` stops the clock, so that tests can move it with `room.frame(seconds)`.
 

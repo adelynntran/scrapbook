@@ -16,7 +16,7 @@
   --tab-2: #ddcba6;
   --tab-3: #cdb1a6;
 
-  --desk: #d4cfc6;
+  --desk: #6a837c;
   --page-edge: #d8cfbb;
   --page-edge-light: #f3ecdc;
   --ink: #2a2829;
@@ -24,11 +24,10 @@
   --red-dark: #5c1216;
   --focus: #0b5cad;
 
-  --font-display: "Fell", Georgia, serif;
+  --font-display: "Londrina", "Arial Narrow", sans-serif;
   --font-body: "Newsreader", Georgia, serif;
   --font-hand: "Reenie Beanie", "Bradley Hand", cursive;
   --font-type: "Special Elite", "Courier New", monospace;
 
-  --shadow-rest: drop-shadow(0 1px 1px rgb(30 26 24 / 0.32)) drop-shadow(1px 4px 5px rgb(30 26 24 / 0.2));
-  --shadow-lifted: drop-shadow(1px 3px 3px rgb(30 26 24 / 0.2)) drop-shadow(8px 20px 18px rgb(30 26 24 / 0.32));
+  --shadow-lifted: drop-shadow(9px 16px 12px rgb(24 18 14 / 0.38));
 }

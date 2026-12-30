@@ -24,10 +24,17 @@
     <a class="ticket" href="/">recruiter mode</a>
   </nav>
 </main>
-<div class="switches">
-  <button type="button" id="power">turn the lamp off</button>
-  <button type="button" id="steady" aria-pressed="false">keep the lamp steady</button>
-</div>
+<!-- The switch itself is in the room. This lies over it, for the keyboard and for screen readers. -->
+<button type="button" id="dial" hidden></button>
+<section id="reader" aria-label="In your hands" hidden>
+  <div id="reader-text" class="unseen"></div>
+  <div id="reader-links"></div>
+  <nav aria-label="Journal">
+    <button type="button" class="tape cream" id="back">back a page</button>
+    <button type="button" class="label" id="put">put it back</button>
+    <button type="button" class="tape sea" id="next">next page</button>
+  </nav>
+</section>
 <aside id="card" aria-labelledby="card-title" hidden>
   <button type="button" id="close">close</button>
   <div id="card-body"></div>

@@ -1,5 +1,9 @@
 import type { Placement, Size } from "../interaction/grab";
 import type { ProjectId } from "./projects";
+import type sizes from "./real.json";
+
+/** A photograph made by scripts/studio.mjs. */
+export type RealName = keyof typeof sizes;
 
 export type SpreadId = "cover" | "about" | "projects";
 export type Layout = "wide" | "phone";
@@ -24,7 +28,7 @@ export type Content =
   | { type: "intro" }
   | { type: "links"; which: "resume" | "projects" }
   | { type: "window"; src: string; alt: string }
-  | { type: "image"; src: string; width: number; height: number; alt: string }
+  | { type: "image"; name: RealName; alt: string }
   | { type: "handwriting"; text: string; arrow?: "up-left" | "down-right" }
   | { type: "note"; text: string }
   | { type: "heading"; text: string }
@@ -56,18 +60,14 @@ export type Scrap = {
 export const ALWAYS_ON_TOP = 5000;
 
 const at = (x: number, y: number, w: number, rotation: number, z: number): Placement => ({ x, y, w, rotation, z });
-const tex = (name: string) => `/textures/${name}.webp`;
-
-const image = (name: string, width: number, height: number): Content => ({
-  type: "image", src: tex(name), width, height, alt: "",
-});
+const image = (name: RealName, alt = ""): Content => ({ type: "image", name, alt });
 
 /** The order here is the reading order. */
 export const scraps: Scrap[] = [
   // ---------- cover ----------
   {
     id: "name", spreadId: "cover", kind: "card", label: "name", locked: true, content: { type: "name" },
-    wide: at(640, 96, 490, 0, 6), phone: at(16, 18, 330, 0, 6),
+    wide: at(634, 104, 490, 0, 6), phone: at(16, 18, 330, 0, 6),
   },
   {
     id: "intro", spreadId: "cover", kind: "note", label: "introduction", locked: true, content: { type: "intro" },
@@ -93,35 +93,35 @@ export const scraps: Scrap[] = [
   },
   {
     id: "cover-script", spreadId: "cover", kind: "note", label: "torn letter", locked: false,
-    content: image("torn-script", 660, 840),
+    content: image("torn-script"),
     wide: at(880, 74, 262, 5, 2), phone: at(240, 60, 146, 6, 2),
   },
   {
     id: "psst", spreadId: "cover", kind: "note", label: "note that says psst, things move", locked: false,
     content: { type: "note", text: "psst, things move" },
-    wide: at(958, 34, 176, 4, 12), phone: at(224, 446, 146, 4, 12),
+    wide: at(1000, 18, 168, 4, 12), phone: at(224, 446, 146, 4, 12),
   },
   {
-    id: "moth", spreadId: "cover", kind: "sticker", label: "moth", locked: false, content: image("moth", 640, 480),
+    id: "moth", spreadId: "cover", kind: "sticker", label: "moth", locked: false, content: image("moth"),
     wide: at(376, 512, 226, 14, 20), phone: at(222, 780, 156, 14, 20),
   },
   {
     id: "film", spreadId: "cover", kind: "photo", label: "film strip", locked: false,
-    content: { type: "image", src: "/photos/filmstrip.webp", width: 392, height: 748, alt: "A film strip with the moon, some stars and the sea." },
+    content: image("film", "A film strip with the moon, some stars and the sea."),
     wide: at(26, 452, 126, -8, 11), phone: at(10, 706, 96, -8, 11),
   },
   {
     id: "cover-star-1", spreadId: "cover", kind: "sticker", label: "large gold star", locked: false,
-    content: image("star", 200, 200), wide: at(1084, 318, 74, 12, 14), phone: at(316, 172, 52, 12, 14),
+    content: image("star"), wide: at(1100, 330, 68, 12, 14), phone: at(330, 184, 48, 12, 14),
   },
   {
     id: "cover-star-2", spreadId: "cover", kind: "sticker", label: "small gold star", locked: false,
-    content: image("star", 200, 200), wide: at(1132, 382, 42, -16, 15), phone: null,
+    content: image("star"), wide: at(1132, 382, 42, -16, 15), phone: null,
   },
   {
     id: "toronto", spreadId: "cover", kind: "stamp", label: "Toronto postmark", locked: false,
     content: { type: "stamp", look: "round", lines: ["TORONTO", "CANADA"] },
-    wide: at(1048, 638, 118, -12, 13), phone: null,
+    wide: at(664, 226, 112, -12, 13), phone: null,
   },
 
   // ---------- about ----------
@@ -142,20 +142,20 @@ export const scraps: Scrap[] = [
   {
     id: "rbc", spreadId: "about", kind: "card", label: "RBC ticket", locked: false,
     content: { type: "ticket", look: "cream", company: "RBC", job: "Developer Intern", team: "Security Insights & AI Development", dates: "Jan to Apr 2026" },
-    wide: at(852, 450, 310, 2, 11), phone: at(58, 804, 318, 2, 11),
+    wide: at(852, 450, 310, 2, 11), phone: at(58, 812, 318, 2, 11),
   },
   {
     id: "research", spreadId: "about", kind: "note", label: "research note", locked: false, content: { type: "research" },
-    wide: at(638, 602, 470, -1.2, 12), phone: at(14, 956, 350, -1.5, 12),
+    wide: at(638, 602, 470, -1.2, 12), phone: at(14, 966, 350, -1.5, 12),
   },
   {
     id: "about-script", spreadId: "about", kind: "note", label: "torn letter", locked: false,
-    content: image("torn-script", 660, 840),
+    content: image("torn-script"),
     wide: at(76, 62, 316, -6, 1), phone: at(22, 78, 196, -6, 1),
   },
   {
     id: "portrait", spreadId: "about", kind: "photo", label: "portrait", locked: false,
-    content: { type: "image", src: "/photos/portrait.webp", width: 651, height: 768, alt: "Adelynn, drawn in ink: long dark hair with a fringe, half-closed eyes and a small smile." },
+    content: image("portrait", "Adelynn, drawn in ink: long dark hair with a fringe, half-closed eyes and a small smile."),
     wide: at(148, 88, 336, 3, 5), phone: at(104, 78, 234, 3, 5),
   },
   {
@@ -183,7 +183,7 @@ export const scraps: Scrap[] = [
   },
   {
     id: "about-star", spreadId: "about", kind: "sticker", label: "gold star", locked: false,
-    content: image("star", 200, 200), wide: at(478, 74, 66, 10, 13), phone: at(318, 96, 50, 10, 13),
+    content: image("star"), wide: at(478, 74, 66, 10, 13), phone: at(318, 96, 50, 10, 13),
   },
 
   // ---------- projects ----------
@@ -198,14 +198,11 @@ export const scraps: Scrap[] = [
   },
   {
     id: "percy-board", spreadId: "projects", kind: "photo", label: "black paper", locked: false,
-    content: image("percy-board", 1000, 860), wide: at(30, 56, 506, 1, 2), phone: at(10, 62, 368, 1, 2),
+    content: image("percy-board"), wide: at(30, 56, 506, 1, 2), phone: at(10, 62, 368, 1, 2),
   },
   {
     id: "percy-puppet", spreadId: "projects", kind: "sticker", label: "paper robot arm", locked: false,
-    content: {
-      type: "image", src: tex("puppet"), width: 1000, height: 860,
-      alt: "A robot arm made of cut paper and brass fasteners, with one round eye, holding a small red cube.",
-    },
+    content: image("puppet", "A robot arm made of cut paper and brass fasteners, with one round eye, holding a small red cube."),
     wide: at(30, 56, 506, 1, 6), phone: at(10, 62, 368, 1, 6),
   },
   {
@@ -218,16 +215,16 @@ export const scraps: Scrap[] = [
   },
   {
     id: "cane-sheet", spreadId: "projects", kind: "photo", label: "grid paper", locked: false,
-    content: image("cane-sheet", 920, 700), wide: at(660, 62, 470, -1.5, 2), phone: at(12, 746, 366, -1.5, 2),
+    content: image("cane-sheet"), wide: at(660, 62, 470, -1.5, 2), phone: at(12, 746, 366, -1.5, 2),
   },
   {
     id: "cone", spreadId: "projects", kind: "sticker", label: "paper traffic cone", locked: false,
-    content: { type: "image", src: tex("cone"), width: 260, height: 300, alt: "A paper traffic cone inside a drawn detection box." },
+    content: image("cone", "A paper traffic cone inside a drawn detection box."),
     wide: at(702, 234, 120, -1.5, 5), phone: at(46, 880, 94, -1.5, 5),
   },
   {
     id: "cane", spreadId: "projects", kind: "sticker", label: "paper white cane", locked: false,
-    content: { type: "image", src: tex("cane"), width: 920, height: 700, alt: "A white cane made of cut paper, with a small camera looking at the cone." },
+    content: image("cane", "A white cane made of cut paper, with a small camera looking at the cone."),
     wide: at(660, 62, 470, -1.5, 4), phone: at(12, 746, 366, -1.5, 4),
   },
   {
@@ -240,20 +237,20 @@ export const scraps: Scrap[] = [
   },
   {
     id: "projects-star", spreadId: "projects", kind: "sticker", label: "gold star", locked: false,
-    content: image("star", 200, 200), wide: at(1092, 420, 60, 12, 14), phone: at(322, 984, 48, 12, 14),
+    content: image("star"), wide: at(1092, 420, 60, 12, 14), phone: at(322, 984, 48, 12, 14),
   },
 
   // ---------- tape ----------
   ...(
     [
-      ["tape-psst", "cover", "tape-stripe", at(1004, 20, 84, -6, 13), at(262, 434, 72, -6, 13)],
+      ["tape-psst", "cover", "tape-stripe", at(1040, 6, 84, -6, 13), at(262, 434, 72, -6, 13)],
       ["tape-bio", "about", "tape-cream", at(1060, 274, 108, -30, 5), at(300, 580, 90, -30, 7)],
       ["tape-portrait", "about", "tape-sea", at(80, 62, 112, -28, 6), at(24, 82, 90, -28, 6)],
       ["tape-percy", "projects", "tape-stripe", at(438, 48, 112, 38, 7), at(300, 58, 90, 38, 7)],
     ] as const
   ).map(
     ([id, spreadId, name, wide, phone]): Scrap => ({
-      id, spreadId, kind: "tape", label: "strip of tape", locked: false, content: image(name, 300, 78), wide, phone,
+      id, spreadId, kind: "tape", label: "strip of tape", locked: false, content: image(name), wide, phone,
     }),
   ),
 ];

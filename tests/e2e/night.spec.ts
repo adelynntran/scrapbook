@@ -31,9 +31,10 @@ test("draws without errors", async ({ page }) => {
 /** Where something is in the window. */
 const find = (page: Page, name: string, up = 0) =>
   page.evaluate(([name, up]) => {
-    const { cam, toys, head, boxes } = (window as any).room, v = cam.position.clone();
+    const { cam, toys, head, boxes, journal } = (window as any).room, v = cam.position.clone();
     const p = name === "head" ? head : toys.toys.find((t: any) => t.name === name)?.body.position;
     if (p) v.set(p.x * 0.085, 0.73 + (p.y + (up as number)) * 0.085, p.z * 0.085);
+    else if (name === "about") journal.group.localToWorld(v.set(1.3, 0.45, 0.4));
     else boxes[name].getCenter(v);
     v.project(cam);
     return { x: ((v.x + 1) * innerWidth) / 2, y: ((1 - v.y) * innerHeight) / 2 };
@@ -46,7 +47,13 @@ const point = async (page: Page, name: string, up = 0) => {
   return at;
 };
 const click = async (page: Page, name: string) => { const { x, y } = await point(page, name); await page.mouse.click(x, y); };
-const calm = (page: Page) => page.evaluate(() => (window as any).room.life.setSteady(true));
+const mode = (page: Page, value: string) => page.evaluate((v) => { (window as any).room.mode = v; }, value);
+const calm = (page: Page) => mode(page, "steady");
+const dial = (page: Page, says: string) => page.getByRole("button", { name: `Lamp switch: ${says}` });
+const reader = (page: Page) => page.getByRole("region", { name: "In your hands" });
+/** Puts something elsewhere, as if a visitor had left it there. */
+const leave = (page: Page, name: string, at: number[]) => page.evaluate(([name, at]) => { const { toys } = (window as any).room, t = toys.toys.find((t: any) => t.name === name); toys.grab(t); toys.drop(); t.body.position.set(...(at as [number, number, number])); t.body.velocity.setZero(); t.idle = 0; }, [name, at] as const);
+const atHome = async (page: Page, name: string) => { const [now, home] = await page.evaluate((n) => { const t = (window as any).room.toys.toys.find((t: any) => t.name === n); return [t.body.position.toArray(), t.home.p.toArray()] as number[][]; }, name); now.forEach((v, i) => expect(Math.abs(v - home[i])).toBeLessThan(0.15)); };
 const where = (page: Page, name: string) => page.evaluate((n) => (window as any).room.toys.toys.find((t: any) => t.name === n).body.position.toArray() as number[], name);
 /** Takes something to Percy's head and lets go. */
 const putOnHead = async (page: Page, name: string) => {
@@ -58,23 +65,81 @@ const putOnHead = async (page: Page, name: string) => {
   await run(page, 0.5);
 };
 
-test("each thing in the room opens its place with one click", async ({ page }) => {
-  for (const [name, check] of [
-    ["projects", () => expect(page.locator("#card h2").first()).toHaveText("Percy")],
-    ["cube", () => expect(page.locator("#card h2").first()).toHaveText("Percy")],
-    ["smartcane", () => expect(page.locator("#card h2").first()).toHaveText("SmartCane")],
-    ["contact", () => expect(page.getByRole("link", { name: "adelynn.tr@gmail.com" })).toBeVisible()],
-    ["about", () => expect(page).toHaveURL(/\/#about$/)],
-  ] as const) {
+for (const [name, id, link] of [
+  ["projects", "projects", "Percy on GitHub"],
+  ["cube", "projects", "Percy on GitHub"],
+  ["smartcane", "projects", "SmartCane on GitHub"],
+  ["contact", "letter", "adelynn.tr@gmail.com"],
+  ["about", "about", null],
+] as const) {
+  test(`one click on "${name}" opens its place`, async ({ page }) => {
     await enter(page);
     await click(page, name);
-    await check();
-  }
+    await run(page, 4);
+    expect(await get(page, "reader.id")).toBe(id);
+    if (link) await expect(reader(page).getByRole("link", { name: link })).toBeAttached();
+    else await expect(reader(page).getByRole("heading", { name: "About me" })).toBeAttached();
+  });
+}
+
+test("one click on the resume opens it", async ({ page }) => {
   // browsers without a PDF viewer download the file, so only look at the request
   await enter(page);
   const asked = page.waitForRequest(/resume\.pdf$/);
   await click(page, "resume");
   await asked;
+});
+
+test("the pages turn by button, key, click and drag, and Escape puts the journal back", async ({ page }) => {
+  await enter(page);
+  const about = page.getByRole("link", { name: "about me" }), id = () => get(page, "reader.id");
+  await about.click();
+  await run(page, 4);
+  await page.getByRole("button", { name: "next page" }).click();
+  await run(page, 3);
+  expect(await id()).toBe("projects");
+  await expect(page.getByRole("button", { name: "next page" })).toBeHidden();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await run(page, 3);
+  expect(await id()).toBe("cover");
+  const edge = await page.evaluate(() => { const { journal, cam } = (window as any).room, v = journal.group.localToWorld(cam.position.clone().set(2.45, 0.4, 0.5)).project(cam); return { x: ((v.x + 1) * innerWidth) / 2, y: ((1 - v.y) * innerHeight) / 2 }; });
+  await page.mouse.click(edge.x, edge.y);
+  await run(page, 3);
+  expect(await id()).toBe("about");
+  await page.mouse.move(edge.x, edge.y);
+  await page.mouse.down();
+  await page.mouse.move(edge.x - 500, edge.y, { steps: 4 });
+  await run(page, 0.2);
+  expect(await id()).toBe("about"); // still in your hand
+  await page.mouse.up();
+  await run(page, 3);
+  expect(await id()).toBe("projects");
+  await page.keyboard.press("Escape");
+  await expect(about).toBeFocused();
+  await run(page, 3);
+  expect(await get(page, "reader.hold")).toBe(0);
+});
+
+test("a loose piece can be moved, and dragging it never follows its link", async ({ page }) => {
+  await page.route(/github\.com/, (route) => route.fulfill({ contentType: "text/html", body: "GitHub stand-in" }));
+  await enter(page);
+  await page.getByRole("button", { name: "projects" }).click();
+  await run(page, 4);
+  const link = reader(page).getByRole("link", { name: "Percy on GitHub" });
+  const middle = async () => { const b = (await link.boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const before = await middle();
+  await page.mouse.move(before.x, before.y);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 40, before.y - 80, { steps: 4 });
+  await run(page, 0.3);
+  await page.mouse.up();
+  await run(page, 1);
+  const after = await middle();
+  expect(before.y - after.y).toBeGreaterThan(40);
+  await expect(page).toHaveURL(/\/demo\//);
+  await page.mouse.click(after.x, after.y);
+  await expect(page).toHaveURL(/github\.com\/adelynntran/);
 });
 
 test("dragging the cube picks it up and opens nothing", async ({ page }) => {
@@ -88,19 +153,38 @@ test("dragging the cube picks it up and opens nothing", async ({ page }) => {
   await page.mouse.up();
   await run(page, 3);
   expect((await where(page, "cube"))[1]).toBeLessThan(before[1] + 1.2); // it fell again
-  await expect(page.locator("#card")).toBeHidden();
+  expect(await get(page, "reader.what")).toBeNull();
 });
 
-test("what falls on the floor is back after the dark", async ({ page }) => {
+for (const [how, name, at] of [["off", "cube", [3, 0.5, 3]], ["steady", "mug", [0.4, 0.6, -1]], ["off", "marble", [1, -5, 6]], ["off", "letter d", [-3.6, 1.2, 3]]] as const) {
+  test(`Percy puts back the ${name} with the lamp ${how}`, async ({ page }) => {
+    await enter(page);
+    await mode(page, how);
+    await run(page, 3);
+    await leave(page, name, [...at]);
+    let carried = false;
+    for (let n = 0; n < 40; n++) { await run(page, 0.5); carried ||= Boolean((await get(page, "tidy.job"))?.has); }
+    expect(carried, name).toBe(true);
+    await atHome(page, name);
+    expect(await get(page, "state.asleep")).toBe(how === "steady");
+  });
+}
+
+test("you can take a thing out of Percy's hand", async ({ page }) => {
   await enter(page);
-  await calm(page);
-  const home = await where(page, "mug");
-  await page.evaluate(() => { const { toys } = (window as any).room, mug = toys.toys.find((t: any) => t.name === "mug"); toys.grab(mug); toys.drop(); mug.body.velocity.set(30, 8, 0); });
+  await mode(page, "off");
   await run(page, 3);
-  expect((await where(page, "mug"))[1]).toBeLessThan(-6);
-  await page.getByRole("button", { name: "turn the lamp off" }).click();
-  await run(page, 1);
-  (await where(page, "mug")).forEach((v, i) => expect(v).toBeCloseTo(home[i], 1));
+  await leave(page, "cube", [3, 0.5, 3]);
+  for (let n = 0; n < 200 && (await get(page, "tidy.job"))?.step !== "carry"; n++) await run(page, 0.05);
+  expect((await get(page, "tidy.job"))?.step).toBe("carry");
+  const { x, y } = await find(page, "cube");
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 40, y - 40, { steps: 3 });
+  await run(page, 0.1);
+  expect(await get(page, "toys.held.name")).toBe("cube");
+  expect(await get(page, "tidy.job")).toBeNull();
+  await page.mouse.up();
 });
 
 test("Percy sleeps in the light, wears what you put on its head, and shakes it off in the dark", async ({ page }) => {
@@ -110,13 +194,12 @@ test("Percy sleeps in the light, wears what you put on its head, and shakes it o
   expect(await get(page, "state.open")).toBe(0);
   await putOnHead(page, "cone");
   expect(await get(page, "toys.hat.name")).toBe("cone");
-  await page.getByRole("button", { name: "turn the lamp off" }).click();
+  await mode(page, "off");
   await run(page, 4);
   expect(await get(page, "toys.hat")).toBeNull();
   expect(await get(page, "state.wake")).toBeGreaterThan(0.95);
-  await page.waitForTimeout(650);
-  await page.getByRole("button", { name: "turn the lamp on" }).click();
-  await run(page, 3);
+  await mode(page, "steady");
+  await run(page, 20);
   expect(await get(page, "state.asleep")).toBe(true);
 });
 
@@ -125,7 +208,7 @@ test("the third poke puts the lamp out", async ({ page }) => {
   for (let n = 0; n < 3; n++) { await click(page, "head"); await run(page, 0.2); }
   await run(page, 1);
   expect(await get(page, "state.level")).toBe(0);
-  await expect(page.getByRole("button", { name: "turn the lamp on" })).toBeVisible();
+  await expect(dial(page, "off")).toBeVisible();
 });
 
 test("the lamp can be clicked off and on, and says what it does", async ({ page }) => {
@@ -134,24 +217,57 @@ test("the lamp can be clicked off and on, and says what it does", async ({ page 
   await click(page, "lamp");
   await run(page, 1);
   expect(await get(page, "state.level")).toBe(0);
-  await expect(page.getByRole("button", { name: "turn the lamp on" })).toBeVisible();
-  await page.waitForTimeout(650);
+  await expect(dial(page, "off")).toBeVisible();
   await click(page, "lamp");
   await run(page, 1);
   expect(await get(page, "state.level")).toBe(1);
 });
 
-test("the lamp blinks until you ask it not to, and the choice is kept", async ({ page }) => {
+test("the switch flickers, steadies and puts out the lamp, and the choice is kept", async ({ page }) => {
   const lowest = () => page.evaluate(() => { let low = 1; for (let i = 0; i < 500; i++) { (window as any).room.frame(1 / 20); low = Math.min(low, (window as any).room.state.level); } return low; });
   await enter(page);
+  await expect(dial(page, "flicker")).toBeVisible();
   expect(await lowest()).toBeLessThan(0.05);
-  await page.getByRole("button", { name: "keep the lamp steady" }).click();
+  await click(page, "dial"); // one click, one position on
+  await expect(dial(page, "steady")).toBeVisible();
   await run(page, 1);
   expect(await lowest()).toBe(1);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-room", "ready");
-  await expect(page.getByRole("button", { name: "keep the lamp steady" })).toHaveAttribute("aria-pressed", "true");
+  await expect(dial(page, "steady")).toBeVisible();
   expect(await lowest()).toBe(1);
+  await dial(page, "steady").focus(); // and by keyboard
+  await page.keyboard.press("Enter");
+  await run(page, 1);
+  await expect(dial(page, "off")).toBeFocused();
+  expect(await get(page, "state.level")).toBe(0);
+  // turned by hand
+  const c = await point(page, "dial");
+  await page.mouse.move(c.x - 40, c.y - 8);
+  await page.mouse.down();
+  await page.mouse.move(c.x - 20, c.y - 40, { steps: 3 });
+  await page.mouse.move(c.x + 30, c.y - 30, { steps: 3 });
+  await run(page, 0.5);
+  await page.mouse.up();
+  await expect(dial(page, "off")).toHaveCount(0);
+  await run(page, 1);
+  expect(await get(page, "life.on")).toBe(true);
+});
+
+test("however fast you turn the switch, the light never becomes a strobe", async ({ page }) => {
+  await enter(page);
+  const most = await page.evaluate(() => {
+    const { room } = window as any, changes: number[] = [];
+    let was = true, worst = 0;
+    for (let i = 0; i < 600; i++) {
+      room.mode = i % 4 < 2 ? "off" : "steady";
+      room.frame(1 / 60);
+      const lit = room.state.level > 0.5;
+      if (lit !== was) { was = lit; changes.push(i / 60); worst = Math.max(worst, changes.filter((t) => t > i / 60 - 1).length); }
+    }
+    return worst;
+  });
+  expect(most).toBeLessThanOrEqual(3); // at most two times dark in any second
 });
 
 test("works by keyboard and gives the focus back", async ({ page, browserName }) => {
@@ -159,7 +275,7 @@ test("works by keyboard and gives the focus back", async ({ page, browserName })
   const projects = page.getByRole("button", { name: "projects" });
   await projects.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "close" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "put it back" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(projects).toBeFocused();
   if (browserName === "chromium") {
@@ -219,9 +335,11 @@ test("a phone gets the scrapbook", async ({ browser, browserName }) => {
   await page.close();
 });
 
-test("has no accessibility problems, with and without a card", async ({ page }) => {
+test("has no accessibility problems, with and without the journal", async ({ page }) => {
   await enter(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole("button", { name: "projects" }).click();
+  await run(page, 4);
+  await page.waitForTimeout(900);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

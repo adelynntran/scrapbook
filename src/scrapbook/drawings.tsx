@@ -16,37 +16,6 @@ export function Arrow({ to }: { to: keyof typeof ARROWS }) {
   );
 }
 
-export function BinderClip() {
-  return (
-    <svg viewBox="0 0 80 84" aria-hidden="true">
-      <defs>
-        <linearGradient id="binder" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#4c4a4d" />
-          <stop offset="0.2" stopColor="#262527" />
-          <stop offset="0.85" stopColor="#1b1a1c" />
-          <stop offset="1" stopColor="#454346" />
-        </linearGradient>
-      </defs>
-      <path d="M27 44 C20 26 24 6 40 6 C56 6 60 26 53 44" fill="none" stroke="#6f7476" strokeWidth="4" />
-      <path d="M26 43 C19 25 23 5 39 5" fill="none" stroke="#dfe3e3" strokeWidth="1.4" />
-      <path d="M14 42 L66 42 L77 78 L3 78 Z" fill="url(#binder)" />
-      <path d="M13 41 L67 41 L68 47 L12 47 Z" fill="#59575a" />
-    </svg>
-  );
-}
-
-export function PaperClip() {
-  const wire = "M9 26 L9 74 C9 90 31 90 31 74 L31 18 C31 2 5 2 5 18";
-  return (
-    <svg viewBox="0 0 38 92" aria-hidden="true">
-      <g fill="none" strokeLinecap="round">
-        <path d={`${wire} M5 18 L5 60 M9 26 C9 14 24 14 24 26 L24 66`} stroke="#5f6769" strokeWidth="3.4" />
-        <path d={`${wire} M9 26 C9 14 24 14 24 26 L24 66`} stroke="#c9d0d0" strokeWidth="1.3" transform="translate(-0.7 -0.5)" />
-      </g>
-    </svg>
-  );
-}
-
 const DRAWINGS: Record<PostageArt, ReactNode> = {
   // an eye, seen the way a detector sees it
   eye: (

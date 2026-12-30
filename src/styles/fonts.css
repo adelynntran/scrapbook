@@ -1,6 +1,5 @@
-/* All fonts are open licence, see src/assets/fonts/licences. */
-@font-face { font-family: "Fell"; src: url("../assets/fonts/im-fell-double-pica-latin-400-normal.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "Fell"; font-style: italic; src: url("../assets/fonts/im-fell-double-pica-latin-400-italic.woff2") format("woff2"); font-display: swap; }
+/* All fonts are open licence, see src/assets/fonts/licences and demo/fonts. */
+@font-face { font-family: "Londrina"; src: url("../../demo/fonts/londrina-solid.ttf"); font-display: swap; }
 @font-face { font-family: "Newsreader"; font-weight: 400; src: url("../assets/fonts/newsreader-latin-400-normal.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Newsreader"; font-weight: 600; src: url("../assets/fonts/newsreader-latin-600-normal.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Reenie Beanie"; src: url("../assets/fonts/reenie-beanie-latin-400-normal.woff2") format("woff2"); font-display: swap; }

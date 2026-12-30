@@ -1,0 +1,537 @@
+{
+ "pad": 30,
+ "spreads": [
+  {
+   "id": "cover",
+   "pieces": [
+    {
+     "id": "name",
+     "fixed": true,
+     "x": 634,
+     "y": 104,
+     "turn": 0,
+     "z": 6,
+     "w": 490,
+     "h": 262,
+     "links": []
+    },
+    {
+     "id": "intro",
+     "fixed": true,
+     "x": 650,
+     "y": 384,
+     "turn": -1,
+     "z": 7,
+     "w": 440,
+     "h": 143,
+     "links": []
+    },
+    {
+     "id": "resume-tag",
+     "fixed": true,
+     "x": 640,
+     "y": 570,
+     "turn": -3,
+     "z": 5000,
+     "w": 236,
+     "h": 83,
+     "links": [
+      {
+       "href": "/resume.pdf",
+       "text": "Resume",
+       "x": 0,
+       "y": 0,
+       "w": 236,
+       "h": 83
+      }
+     ]
+    },
+    {
+     "id": "projects-tag",
+     "fixed": true,
+     "x": 896,
+     "y": 584,
+     "turn": 2,
+     "z": 5000,
+     "w": 236,
+     "h": 83,
+     "links": [
+      {
+       "href": "#projects",
+       "text": "Projects",
+       "x": 0,
+       "y": 0,
+       "w": 236,
+       "h": 83
+      }
+     ]
+    },
+    {
+     "id": "cover-script",
+     "fixed": false,
+     "x": 880,
+     "y": 74,
+     "turn": 5,
+     "z": 2,
+     "w": 262,
+     "h": 333,
+     "links": []
+    },
+    {
+     "id": "psst",
+     "fixed": false,
+     "x": 1000,
+     "y": 18,
+     "turn": 4,
+     "z": 12,
+     "w": 168,
+     "h": 99,
+     "links": []
+    },
+    {
+     "id": "moth",
+     "fixed": false,
+     "x": 376,
+     "y": 512,
+     "turn": 14,
+     "z": 20,
+     "w": 226,
+     "h": 170,
+     "links": []
+    },
+    {
+     "id": "film",
+     "fixed": false,
+     "x": 26,
+     "y": 452,
+     "turn": -8,
+     "z": 11,
+     "w": 126,
+     "h": 240,
+     "links": []
+    },
+    {
+     "id": "cover-star-1",
+     "fixed": false,
+     "x": 1100,
+     "y": 330,
+     "turn": 12,
+     "z": 14,
+     "w": 68,
+     "h": 68,
+     "links": []
+    },
+    {
+     "id": "cover-star-2",
+     "fixed": false,
+     "x": 1132,
+     "y": 382,
+     "turn": -16,
+     "z": 15,
+     "w": 42,
+     "h": 42,
+     "links": []
+    },
+    {
+     "id": "toronto",
+     "fixed": false,
+     "x": 664,
+     "y": 226,
+     "turn": -12,
+     "z": 13,
+     "w": 112,
+     "h": 112,
+     "links": []
+    },
+    {
+     "id": "tape-psst",
+     "fixed": false,
+     "x": 1040,
+     "y": 6,
+     "turn": -6,
+     "z": 13,
+     "w": 84,
+     "h": 22,
+     "links": []
+    }
+   ]
+  },
+  {
+   "id": "about",
+   "pieces": [
+    {
+     "id": "about-heading",
+     "fixed": true,
+     "x": 652,
+     "y": 44,
+     "turn": -2,
+     "z": 6,
+     "w": 236,
+     "h": 66,
+     "links": []
+    },
+    {
+     "id": "bio",
+     "fixed": true,
+     "x": 646,
+     "y": 118,
+     "turn": 0.6,
+     "z": 4,
+     "w": 492,
+     "h": 202,
+     "links": []
+    },
+    {
+     "id": "shopify",
+     "fixed": false,
+     "x": 638,
+     "y": 326,
+     "turn": -3,
+     "z": 10,
+     "w": 310,
+     "h": 138,
+     "links": []
+    },
+    {
+     "id": "rbc",
+     "fixed": false,
+     "x": 852,
+     "y": 450,
+     "turn": 2,
+     "z": 11,
+     "w": 310,
+     "h": 138,
+     "links": []
+    },
+    {
+     "id": "research",
+     "fixed": false,
+     "x": 638,
+     "y": 602,
+     "turn": -1.2,
+     "z": 12,
+     "w": 470,
+     "h": 161,
+     "links": []
+    },
+    {
+     "id": "about-script",
+     "fixed": false,
+     "x": 76,
+     "y": 62,
+     "turn": -6,
+     "z": 1,
+     "w": 316,
+     "h": 402,
+     "links": []
+    },
+    {
+     "id": "portrait",
+     "fixed": false,
+     "x": 148,
+     "y": 88,
+     "turn": 3,
+     "z": 5,
+     "w": 336,
+     "h": 396,
+     "links": []
+    },
+    {
+     "id": "stamp-vision",
+     "fixed": false,
+     "x": 28,
+     "y": 588,
+     "turn": -5,
+     "z": 14,
+     "w": 112,
+     "h": 138,
+     "links": []
+    },
+    {
+     "id": "stamp-robotics",
+     "fixed": false,
+     "x": 136,
+     "y": 566,
+     "turn": 3,
+     "z": 15,
+     "w": 112,
+     "h": 138,
+     "links": []
+    },
+    {
+     "id": "stamp-deep-learning",
+     "fixed": false,
+     "x": 246,
+     "y": 594,
+     "turn": -2,
+     "z": 16,
+     "w": 112,
+     "h": 138,
+     "links": []
+    },
+    {
+     "id": "stamp-machine-learning",
+     "fixed": false,
+     "x": 354,
+     "y": 568,
+     "turn": 4,
+     "z": 17,
+     "w": 112,
+     "h": 138,
+     "links": []
+    },
+    {
+     "id": "stamp-reinforcement",
+     "fixed": false,
+     "x": 464,
+     "y": 592,
+     "turn": -4,
+     "z": 18,
+     "w": 112,
+     "h": 138,
+     "links": []
+    },
+    {
+     "id": "about-clip",
+     "fixed": false,
+     "x": 1094,
+     "y": 86,
+     "turn": 8,
+     "z": 20,
+     "w": 28,
+     "h": 68,
+     "links": []
+    },
+    {
+     "id": "about-star",
+     "fixed": false,
+     "x": 478,
+     "y": 74,
+     "turn": 10,
+     "z": 13,
+     "w": 66,
+     "h": 66,
+     "links": []
+    },
+    {
+     "id": "tape-bio",
+     "fixed": false,
+     "x": 1060,
+     "y": 274,
+     "turn": -30,
+     "z": 5,
+     "w": 108,
+     "h": 28,
+     "links": []
+    },
+    {
+     "id": "tape-portrait",
+     "fixed": false,
+     "x": 80,
+     "y": 62,
+     "turn": -28,
+     "z": 6,
+     "w": 112,
+     "h": 29,
+     "links": []
+    }
+   ]
+  },
+  {
+   "id": "projects",
+   "pieces": [
+    {
+     "id": "projects-heading",
+     "fixed": true,
+     "x": 26,
+     "y": 22,
+     "turn": -2,
+     "z": 30,
+     "w": 210,
+     "h": 66,
+     "links": []
+    },
+    {
+     "id": "percy",
+     "fixed": false,
+     "x": 106,
+     "y": 480,
+     "turn": -1,
+     "z": 9,
+     "w": 470,
+     "h": 279,
+     "links": [
+      {
+       "href": "https://github.com/adelynntran/percy",
+       "text": "Percy on GitHub",
+       "x": 26,
+       "y": 228.1,
+       "w": 131,
+       "h": 28.7
+      }
+     ]
+    },
+    {
+     "id": "percy-board",
+     "fixed": false,
+     "x": 30,
+     "y": 56,
+     "turn": 1,
+     "z": 2,
+     "w": 506,
+     "h": 435,
+     "links": []
+    },
+    {
+     "id": "percy-puppet",
+     "fixed": false,
+     "x": 30,
+     "y": 56,
+     "turn": 1,
+     "z": 6,
+     "w": 506,
+     "h": 435,
+     "links": []
+    },
+    {
+     "id": "percy-stamp",
+     "fixed": false,
+     "x": 376,
+     "y": 668,
+     "turn": -5,
+     "z": 13,
+     "w": 178,
+     "h": 37,
+     "links": []
+    },
+    {
+     "id": "smartcane",
+     "fixed": false,
+     "x": 690,
+     "y": 446,
+     "turn": 1,
+     "z": 9,
+     "w": 404,
+     "h": 274,
+     "links": [
+      {
+       "href": "https://github.com/Qaisar-Khawaja/S.I.G.H.T-Smart-Intelligent-Guidance-and-Haptic-Technology-",
+       "text": "SmartCane on GitHub",
+       "x": 26,
+       "y": 223.7,
+       "w": 175.4,
+       "h": 28.7
+      }
+     ]
+    },
+    {
+     "id": "cane-sheet",
+     "fixed": false,
+     "x": 660,
+     "y": 62,
+     "turn": -1.5,
+     "z": 2,
+     "w": 470,
+     "h": 358,
+     "links": []
+    },
+    {
+     "id": "cone",
+     "fixed": false,
+     "x": 702,
+     "y": 234,
+     "turn": -1.5,
+     "z": 5,
+     "w": 120,
+     "h": 138,
+     "links": []
+    },
+    {
+     "id": "cane",
+     "fixed": false,
+     "x": 660,
+     "y": 62,
+     "turn": -1.5,
+     "z": 4,
+     "w": 470,
+     "h": 358,
+     "links": []
+    },
+    {
+     "id": "smartcane-stamp",
+     "fixed": false,
+     "x": 1010,
+     "y": 668,
+     "turn": -7,
+     "z": 13,
+     "w": 146,
+     "h": 37,
+     "links": []
+    },
+    {
+     "id": "projects-clip",
+     "fixed": false,
+     "x": 868,
+     "y": 32,
+     "turn": -1.5,
+     "z": 8,
+     "w": 62,
+     "h": 66,
+     "links": []
+    },
+    {
+     "id": "projects-star",
+     "fixed": false,
+     "x": 1092,
+     "y": 420,
+     "turn": 12,
+     "z": 14,
+     "w": 60,
+     "h": 60,
+     "links": []
+    },
+    {
+     "id": "tape-percy",
+     "fixed": false,
+     "x": 438,
+     "y": 48,
+     "turn": 38,
+     "z": 7,
+     "w": 112,
+     "h": 29,
+     "links": []
+    }
+   ]
+  }
+ ],
+ "letter": {
+  "w": 440,
+  "h": 306.3,
+  "links": [
+   {
+    "href": "mailto:adelynn.tr@gmail.com",
+    "text": "adelynn.tr@gmail.com",
+    "x": 32,
+    "y": 110.5,
+    "w": 182.3,
+    "h": 19
+   },
+   {
+    "href": "https://github.com/adelynntran",
+    "text": "github.com/adelynntran",
+    "x": 32,
+    "y": 168.6,
+    "w": 194.9,
+    "h": 19
+   },
+   {
+    "href": "https://www.linkedin.com/in/adelynntran810/",
+    "text": "linkedin.com/in/adelynntran810",
+    "x": 32,
+    "y": 226.7,
+    "w": 265.3,
+    "h": 19
+   }
+  ]
+ }
+}

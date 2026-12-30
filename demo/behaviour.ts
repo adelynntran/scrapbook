@@ -121,7 +121,7 @@ export function createBehaviour({ random, steady, still }: { random: () => numbe
     },
     setSteady(value: boolean) {
       steady = value;
-      if (!value) nextDip = t + 2;
+      if (!value) nextDip = t + 0.4; // so that turning the switch to "flicker" does what it says
     },
   };
 }

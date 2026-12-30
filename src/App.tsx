@@ -4,6 +4,7 @@ import { ContactLetter } from "./scrapbook/ContactLetter";
 import { Notebook, WIDE } from "./scrapbook/Notebook";
 import { Ribbon } from "./scrapbook/Ribbon";
 import { RoomSwitch } from "./scrapbook/RoomSwitch";
+import { paper } from "./scrapbook/real";
 import { useMedia } from "./scrapbook/useMedia";
 
 /** Everything 3D is behind this import, so it is only downloaded when the room is switched on. */
@@ -11,6 +12,9 @@ const Room = lazy(() => import("./room/Room"));
 
 /** The room is for large screens with a mouse or trackpad. */
 const ROOM = `${WIDE} and (hover: hover) and (pointer: fine)`;
+
+/** The room is a page of its own now, see demo/. The older one, made of paper, is still at /?paper-room. */
+const OLD_ROOM = new URLSearchParams(location.search).has("paper-room");
 
 /** normal: no room. desk: in the room. opening: leaning in. journal: reading, with the desk one step back. */
 export type Mode = "normal" | "desk" | "opening" | "journal";
@@ -71,8 +75,14 @@ export function App() {
           roomy &&
           (mode === "journal" ? (
             <RoomSwitch on note="the desk is still there" label="back to the desk" onFlip={() => setMode("desk")} leave={leave} />
-          ) : (
+          ) : OLD_ROOM ? (
             <RoomSwitch note={note} label="the room" onFlip={enter} />
+          ) : (
+            <nav aria-label="Another way in">
+              <a className="room-link" href="/demo/" style={paper("torn-black-label")}>
+                the room
+              </a>
+            </nav>
           ))
         }
       />

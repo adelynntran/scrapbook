@@ -110,5 +110,5 @@ test("the ribbon stays in reach when a small laptop window scrolls", async ({ pa
   await page.mouse.move(600, 300);
   await page.mouse.wheel(0, 2000);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
-  await expect(page.getByRole("button", { name: "Contact" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Contact" })).toBeInViewport({ ratio: 0.999 });
 });

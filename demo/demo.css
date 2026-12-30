@@ -11,35 +11,45 @@ a, button { color: inherit; font: inherit; background: none; border: 0; padding:
 #room.ready { opacity: 1; }
 #room canvas { display: block; touch-action: none; }
 
+/* The paper is a photograph with its shadow in it, so it reaches a bit further than the piece itself. */
+.note, nav > *, #hint, #card { isolation: isolate; }
+.note::before, nav > *::before, #hint::before, #card::before { content: ""; position: absolute; z-index: -1; inset: var(--out); background: var(--sheet) center / 100% 100% no-repeat; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 main { position: fixed; inset: auto 0 0 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; padding: 0 26px 18px 14px; pointer-events: none; }
-.note { width: 410px; padding: 20px 26px 22px 32px; text-wrap: balance; background: url("/textures/torn-black.webp") center / 100% 100% no-repeat; rotate: -1.1deg; pointer-events: auto; }
+.note { width: 410px; padding: 20px 26px 22px 32px; text-wrap: balance; --sheet: url("/real/torn-black.webp"); --out: -16% -5.9%; position: relative; rotate: -1.1deg; pointer-events: auto; }
 h1 { display: inline; font: inherit; font-size: 25px; margin: 0; }
 .note p { display: inline; margin: 0; }
 nav { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; pointer-events: none; }
-nav > * { pointer-events: auto; color: #221f25; text-decoration: none; font-size: 25px; line-height: 1; white-space: nowrap; transition: translate 0.12s; }
+nav > * { position: relative; pointer-events: auto; color: #221f25; text-decoration: none; font-size: 25px; line-height: 1; white-space: nowrap; transition: translate 0.12s; }
 nav > *:hover { translate: 0 -4px; }
-.tape { padding: 12px 24px 13px; background-size: 100% 100%; }
-.cream { background-image: url("/textures/tape-cream.webp"); }
-.sea { background-image: url("/textures/tape-sea.webp"); }
-.sand { background-image: url("/textures/torn-label.webp"); }
+.tape { --out: -20.5% -5.3%; padding: 12px 24px 13px; }
+.cream { --sheet: url("/real/tape-cream.webp"); }
+.sea { --sheet: url("/real/tape-sea.webp"); }
+.sand { --sheet: url("/real/torn-label.webp"); --out: -19% -5.3%; }
+.label { --sheet: url("/real/torn-black-label.webp"); --out: -19% -5.3%; padding: 12px 26px 13px; }
+nav > .label { color: #f4efe4; }
 nav > :nth-child(1) { rotate: -2.2deg; }
 nav > :nth-child(2) { rotate: 1.4deg; margin-top: -9px; }
 nav > :nth-child(3) { rotate: -0.8deg; }
 nav > :nth-child(4) { rotate: 2.4deg; margin-top: 7px; }
-.ticket { margin-left: 12px; padding: 17px 30px 18px 34px; rotate: -1.6deg; background: url("/textures/ticket-cream.webp") center / 100% 100%; }
+.ticket { margin-left: 12px; padding: 17px 30px 18px 34px; rotate: -1.6deg; --sheet: url("/real/ticket-cream.webp"); --out: -11.6% -5.2%; }
 
-.switches { position: fixed; top: 14px; right: 20px; display: flex; gap: 8px; }
-.switches[hidden] { display: none; }
-.switches button { padding: 9px 20px 10px; font-size: 18px; background: url("/textures/torn-black-label.webp") center / 100% 100%; }
-.switches button:first-child { rotate: 0.8deg; }
-.switches button:hover { text-decoration: underline; text-underline-offset: 4px; }
-#steady[aria-pressed="true"]::before { content: "✓ "; }
+/* These lie over things in the room or in your hands. The mouse uses the things themselves. */
+#dial, #reader-links a { position: fixed; left: 0; top: 0; pointer-events: none; border-radius: 6px; }
+#dial:not(:focus-visible) { outline: none; }
+#reader nav { position: fixed; left: 0; right: 0; bottom: 14px; justify-content: center; padding: 0; gap: 22px; animation: rise 0.35s 0.35s both; }
+#reader nav > *[hidden] { display: block; visibility: hidden; }
+#reader-links a:focus-visible { outline-color: #7c1a1e; }
+@keyframes rise { from { translate: 0 60px; } }
+[hidden] { display: none; }
+.reading main { visibility: hidden; }
 
-#hint { position: fixed; left: 0; top: 0; z-index: 1; padding: 4px 16px 6px; color: #221f25; font: 27px/1 Pen, cursive; -webkit-text-stroke: 0.4px; background: url("/textures/torn-label.webp") center / 100% 100%; pointer-events: none; white-space: nowrap; }
+#hint { position: fixed; left: 0; top: 0; z-index: 1; padding: 4px 16px 6px; color: #221f25; font: 27px/1 Pen, cursive; -webkit-text-stroke: 0.4px; --sheet: url("/real/torn-label.webp"); --out: -19% -5.3%; pointer-events: none; white-space: nowrap; }
 #hint:empty { display: none; }
 #hint.said { inset: 22px auto auto 24px; transform: none !important; }
 
-#card { position: fixed; z-index: 2; top: 3vh; right: 2vw; bottom: 3vh; width: min(500px, 94vw); padding: 56px 52px 46px 50px; overflow: auto; color: #26232a; background: url("/textures/torn-grid-tall.webp") center / 100% 100%; rotate: 0.7deg; animation: arrive 0.28s ease-out; font: 17.5px/1.55 "Atkinson Hyperlegible Next", sans-serif; }
+#card { position: fixed; z-index: 2; top: 3vh; right: 2vw; bottom: 3vh; width: min(500px, 94vw); padding: 56px 52px 46px 50px; color: #26232a; --sheet: url("/real/torn-grid-tall.webp"); --out: -6.8% -4.9%; rotate: 0.7deg; animation: arrive 0.28s ease-out; font: 17.5px/1.55 "Atkinson Hyperlegible Next", sans-serif; }
 @keyframes arrive { from { translate: 60px 12px; rotate: 3deg; opacity: 0; } }
 #card[hidden] { display: none; }
 #close { position: absolute; top: 34px; right: 46px; font: 21px/1 Londrina, sans-serif; text-decoration: underline; text-underline-offset: 4px; }
@@ -51,7 +61,6 @@ nav > :nth-child(4) { rotate: 2.4deg; margin-top: 7px; }
 #card .quiet { font: 25px/1.1 Pen, cursive; color: #54505a; -webkit-text-stroke: 0.3px; }
 #card a { color: #7c1a1e; font-weight: 600; text-underline-offset: 3px; }
 #card ul { list-style: none; margin: 20px 0 0; padding: 0; } #card li { margin: 0 0 14px; }
-.card-open .switches { display: none; }
 .card-open nav { visibility: hidden; }
 @media (max-width: 1180px) { .note { width: 350px; padding: 16px 20px 18px 26px; font-size: 18px; } nav { gap: 6px; } nav > * { font-size: 21px; } .tape { padding: 10px 15px 11px; } .ticket { padding: 14px 20px 15px 24px; margin-left: 4px; } }
-@media (prefers-reduced-motion: reduce) { #room, nav > * { transition: none; } #card { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #room, nav > * { transition: none; } #card, #reader nav { animation: none; } }

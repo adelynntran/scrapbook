@@ -14,7 +14,9 @@ body {
   font-family: var(--font-body);
   color: var(--ink);
 }
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: url("/textures/linen.webp") center / cover; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: url("/real/desk.webp") center / cover; }
+/* the lamp stands at the top left */
+body::after { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(120% 130% at 22% 0%, rgb(255 226 170 / 0.3), rgb(255 226 170 / 0) 45%, rgb(14 16 20 / 0.5)); }
 
 /* ---------- notebook ---------- */
 .desk {
@@ -37,18 +39,17 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   position: relative;
   width: 100%;
   height: calc(var(--page-height) * var(--u));
-  background: url("/textures/page.webp") 0 0 / calc(300 * var(--u));
-  border-radius: 3px;
-  box-shadow: 0 2px 2px rgb(30 26 24 / 0.25), 0 14px 30px rgb(30 26 24 / 0.35);
 }
+/* The photograph of the open book also shows its cover and its shadow, 55 or 68 points around the page. */
 .spread::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: calc(-55 * var(--u));
   pointer-events: none;
-  border-radius: inherit;
-  background: linear-gradient(90deg, rgb(60 48 38 / 0.2), transparent 5%);
+  background: url("/real/page-930.webp") 0 0 / 100% 100%;
 }
+.spread[data-spread="about"]::before { background-image: url("/real/page-1500.webp"); }
+.spread[data-spread="projects"]::before { background-image: url("/real/page-1300.webp"); }
 
 /* ---------- index tabs ---------- */
 .tabs { position: absolute; top: 0; left: 10px; right: 10px; display: flex; gap: 6px; }
@@ -56,59 +57,67 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   flex: 1;
   display: grid;
   place-items: center;
-  height: 44px;
-  padding-bottom: 6px;
-  font: 16px/1 var(--font-type);
+  height: 48px;
+  margin-top: -6px;
+  padding-bottom: 12px;
+  font: 19px/1 var(--font-display);
   text-decoration: none;
   color: var(--ink);
-  background: var(--tab-1);
-  border-radius: 6px 6px 0 0;
-  box-shadow: 0 1px 4px rgb(30 26 24 / 0.4);
+  background: url("/real/card-cream.webp") 30% 40% / 700px var(--tab-1);
+  background-blend-mode: multiply;
+  border-radius: 5px 5px 0 0;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.45), inset -1px 0 1px rgb(30 26 24 / 0.25), 2px 3px 5px rgb(20 16 14 / 0.5);
 }
-.tabs a:nth-child(2) { background: var(--tab-2); }
-.tabs a:nth-child(3) { background: var(--tab-3); }
-.tabs a[aria-current] { background: var(--cream); text-decoration: underline; text-underline-offset: 4px; }
+.tabs a:nth-child(2) { background-color: var(--tab-2); background-position: 60% 55%; }
+.tabs a:nth-child(3) { background-color: var(--tab-3); background-position: 45% 70%; }
+.tabs a[aria-current] { background-color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 
 .turn {
   display: block;
   margin: 18px auto 0;
   width: fit-content;
-  font: 17px/1.2 var(--font-type);
+  font: 20px/1.2 var(--font-display);
   color: var(--ink);
-  background: var(--cream);
-  box-shadow: 0 2px 5px rgb(30 26 24 / 0.35);
+  background: url("/real/card-cream.webp") 50% 50% / 700px;
+  box-shadow: 1px 2px 2px rgb(20 16 14 / 0.4), 3px 5px 8px rgb(20 16 14 / 0.35);
   transform: rotate(-1deg);
 }
 .turn a { display: block; padding: 12px 18px; }
 
-/* ---------- ribbon ---------- */
+/* ---------- strips of tape with the quick links ---------- */
 .ribbon {
   position: fixed;
   z-index: 100;
   top: 0;
   left: 0;
   right: 0;
-  height: 48px;
+  height: 54px;
   display: flex;
-  justify-content: space-around;
+  justify-content: center;
   align-items: center;
-  color: var(--cream-bright);
-  background: url("/textures/ribbon.webp") 0 0 / auto 100%;
-  box-shadow: 0 3px 5px rgb(30 26 24 / 0.45);
+  gap: 10px;
+  padding: 0 8px;
+  color: var(--ink);
+  background: linear-gradient(rgb(18 18 22 / 0.72), rgb(18 18 22 / 0.5) 70%, rgb(18 18 22 / 0));
 }
 .ribbon > * {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  max-width: 150px;
+  display: grid;
+  place-items: center;
   min-height: 44px;
-  padding: 0 14px;
-  font: italic 23px/1 var(--font-display);
+  font: 23px/1 var(--font-display);
   text-decoration: none;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55);
+  rotate: -1.4deg;
+  transition: translate 0.12s;
 }
-.ribbon > *:hover { text-decoration: underline; text-underline-offset: 5px; }
-.ribbon :focus-visible { outline-color: var(--cream-bright); outline-offset: -4px; box-shadow: none; }
-.ribbon img { width: 34px; height: 34px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6)); }
+.ribbon > *::before { content: ""; position: absolute; inset: var(--py) var(--px); z-index: -1; background: var(--sheet) 0 0 / 100% 100%; }
+.ribbon > :nth-child(2) { rotate: 1.1deg; }
+.ribbon > :nth-child(3) { rotate: -0.6deg; }
+.ribbon > *:hover { translate: 0 -2px; text-decoration: underline; text-underline-offset: 5px; }
+.ribbon :focus-visible { outline-offset: 1px; }
 
 /* ---------- scraps ---------- */
 .scrap {
@@ -118,23 +127,23 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
   width: calc(var(--w) * var(--u));
   transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))) rotate(var(--turn));
 }
-.scrap { --shadow: var(--shadow-rest); }
-.scrap-body { transition: scale 0.16s; }
-/* Shadows go on pictures and on the paper behind text, never on anything that contains text: Chrome
-   leaves out lines of text inside a filter when the graphics card draws the page. */
-.scrap-body > img, .scrap-body > svg { filter: var(--shadow); transition: filter 0.16s; }
-.paper, .strip, .tag, .label, .stub, .postage { position: relative; isolation: isolate; }
-:is(.paper, .strip, .tag, .label, .stub, .postage)::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background: var(--sheet) 0 0 / 100% 100%; filter: var(--shadow); transition: filter 0.16s;
+/* The shadow a piece throws where it lies is part of its photograph. Only a lifted piece gets another one.
+   It never goes on anything that contains text: Chrome leaves out lines of text inside a filter when the
+   graphics card draws the page. */
+.scrap { --shadow: none; }
+.scrap-body { transition: scale 0.16s, translate 0.16s; }
+.shot { position: relative; display: block; aspect-ratio: var(--ratio); }
+.scrap .shot img { position: absolute; max-width: none; inset: var(--py) var(--px); width: calc(100% - 2 * var(--px)); height: calc(100% - 2 * var(--py)); filter: var(--shadow); }
+.paper, .tag, .label, .stub, .postage { position: relative; isolation: isolate; }
+:is(.paper, .tag, .label, .stub, .postage)::before {
+  content: ""; position: absolute; inset: var(--py) var(--px); z-index: -1;
+  background: var(--sheet) 0 0 / 100% 100%; filter: var(--shadow);
 }
 .scrap[data-movable] { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .scrap[data-held] { cursor: grabbing; will-change: transform; }
 .scrap[data-held] { --shadow: var(--shadow-lifted); }
-.scrap[data-held] .scrap-body { scale: 1.035; }
+.scrap[data-held] .scrap-body { scale: 1.035; translate: -2px -5px; }
 .scrap img { width: 100%; height: auto; -webkit-user-drag: none; }
-.scrap.tape:not([data-held]) { --shadow: drop-shadow(0 1px 1px rgb(30 26 24 / 0.22)); }
-.scrap.is-window { --shadow: none; }
 .scrap.is-window, .scrap.is-handwriting { pointer-events: none; }
 /* The handle covers the piece so its focus ring does too, and lets the mouse through. */
 .handle { position: absolute; inset: calc(-3 * var(--u)); pointer-events: none; border-radius: 4px; }
@@ -146,24 +155,15 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 .hand { font-family: var(--font-hand); font-size: calc(30 * var(--u)); line-height: 0.95; }
 
 /* cover */
-.is-name h1 { position: relative; height: calc(196 * var(--u)); font-family: var(--font-display); outline-offset: 0; }
-.is-name .strip { position: absolute; display: grid; place-items: center; line-height: 1; }
-.strip.first {
-  left: 0; top: 0; width: calc(312 * var(--u)); height: calc(112 * var(--u));
-  font-size: calc(80 * var(--u)); font-style: italic; transform: rotate(-2.5deg); padding-bottom: calc(4 * var(--u));
-}
-.strip.last {
-  right: 0; top: calc(94 * var(--u)); width: calc(206 * var(--u)); height: calc(88 * var(--u));
-  font-size: calc(60 * var(--u)); color: var(--cream); transform: rotate(1.8deg); letter-spacing: 0.04em;
-}
+.is-name h1 { outline-offset: 0; }
 .is-intro .paper { padding: calc(20 * var(--u)) calc(24 * var(--u)); font-size: calc(19 * var(--u)); }
-.tag { display: grid; aspect-ratio: 540 / 190; }
+.tag { display: grid; aspect-ratio: 236 / 83; }
 .tag > * {
   display: grid; place-items: center; padding-left: 14%;
-  font: italic calc(29 * var(--u))/1 var(--font-display);
-  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+  font: calc(32 * var(--u))/1 var(--font-display);
+  text-decoration: none; text-underline-offset: 0.16em;
 }
-.tag > *:hover { text-decoration-thickness: 2px; }
+.tag > *:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 .is-window .scrap-body { position: relative; }
 .is-window .view { position: absolute; inset: 0; mask: url("/textures/window-mask.webp") 0 0 / 100% 100%; }
 .is-window .view img { position: absolute; left: 2%; top: 3%; width: 96%; height: 87%; object-fit: cover; }
@@ -187,7 +187,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 
 /* about */
 .label {
-  color: var(--cream); font: italic calc(38 * var(--u))/1 var(--font-display);
+  color: var(--cream); font: calc(39 * var(--u))/1 var(--font-display);
   text-align: center; padding: calc(12 * var(--u)) 0 calc(15 * var(--u));
 }
 .is-bio .paper { padding: calc(26 * var(--u)) calc(50 * var(--u)) calc(26 * var(--u)) calc(30 * var(--u)); font-size: calc(20 * var(--u)); }
@@ -199,12 +199,12 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 .stub { display: grid; grid-template-columns: 22.8% 1fr; align-items: center; min-height: calc(138 * var(--u)); }
 .stub .admit { writing-mode: vertical-rl; transform: rotate(180deg); justify-self: center; font: calc(21 * var(--u))/1 var(--font-type); letter-spacing: 0.14em; color: var(--red-ink); }
 .stub > div { padding: calc(10 * var(--u)) calc(24 * var(--u)) calc(10 * var(--u)) calc(16 * var(--u)); }
-.stub h2 { font: calc(32 * var(--u))/1.2 var(--font-display); }
+.stub h2 { font: calc(33 * var(--u))/1.15 var(--font-display); }
 .stub p:not(.dates) { font-size: calc(15.5 * var(--u)); line-height: 1.28; }
 .postage { aspect-ratio: 260 / 320; padding: 10% 10.5%; }
-.postage > div { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; color: var(--cream-bright); background: var(--tint); padding: 5% 1% 2%; }
+.postage > div { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; color: var(--cream-bright); background: var(--tint); padding: 5% 1% 2%; mix-blend-mode: multiply; }
 .engraving { width: 74%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.postage p { font: italic calc(15.5 * var(--u))/1 var(--font-display); text-align: center; width: min-content; margin: auto; }
+.postage p { font: calc(14.5 * var(--u))/1 var(--font-display); text-align: center; width: min-content; margin: auto; }
 
 /* projects */
 .is-project .paper { padding: calc(18 * var(--u)) calc(26 * var(--u)) calc(22 * var(--u)); font-size: calc(17.5 * var(--u)); line-height: 1.34; }
@@ -221,56 +221,41 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 .letter { border: 0; padding: 0 0 36px; background: none; width: min(440px, calc(100vw - 32px)); overflow: visible; color: var(--ink); }
 .letter::backdrop { background: rgb(30 28 30 / 0.55); }
 .letter-paper { position: relative; padding: 30px 32px 56px; isolation: isolate; transform: rotate(-1deg); }
-.letter-paper::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("/textures/card-cream.webp") 0 0 / 100% 100%; filter: drop-shadow(0 18px 24px rgb(20 18 18 / 0.5)); }
-.letter h2 { font: italic 44px/1 var(--font-display); margin-bottom: 14px; }
+.letter-paper::before { content: ""; position: absolute; inset: -7.3% -5.5%; z-index: -1; background: url("/real/card-cream.webp") 0 0 / 100% 100%; filter: drop-shadow(0 18px 24px rgb(20 18 18 / 0.5)); }
+.letter h2 { font: 44px/1 var(--font-display); margin-bottom: 14px; }
 .letter p, .letter dd { font-size: 19px; line-height: 1.4; }
 .letter dl div + div { margin-top: 12px; }
 .letter dt { font: 15px/1.3 var(--font-type); color: var(--ink-soft); }
 .letter a { color: var(--red); }
 .letter-close { position: absolute; top: 18px; right: 22px; min-height: 44px; padding: 0 10px; font: 16px/1 var(--font-type); text-decoration: underline; text-underline-offset: 4px; }
-.letter-seal { position: absolute; right: 28px; bottom: -30px; width: 96px; height: 96px; filter: drop-shadow(0 3px 3px rgb(20 18 18 / 0.45)); }
+.letter-seal { position: absolute; right: 28px; bottom: -30px; width: 118px; height: 118px; }
 
 /* ---------- open spread, matches WIDE in Notebook.tsx ---------- */
 @media (min-width: 1100px) {
   .desk {
-    --paper-w: min(100vw - 116px, max(1040px, (100svh - 118px) * 1200 / 760), 1560px);
+    --paper-w: min(100vw - 150px, max(1040px, (100svh - 118px) * 1200 / 760), 1560px);
     --u: calc(var(--paper-w) / 1200);
     justify-content: center;
   }
   .notebook { margin: 72px 0 26px; padding: 0; }
   .sheet { z-index: 1; }
-  /* leather cover and the edges of the pages underneath */
-  .notebook::before {
-    content: ""; position: absolute; inset: -14px -16px -16px;
-    background: url("/textures/leather.webp") 0 0 / 200px; border-radius: 12px;
-    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.18), 0 3px 4px rgb(30 26 24 / 0.45), 0 30px 50px rgb(30 26 24 / 0.45);
-  }
-  .notebook::after {
-    content: ""; position: absolute; inset: 3px -7px -7px;
-    background: repeating-linear-gradient(90deg, var(--page-edge) 0 1px, var(--page-edge-light) 1px 3px); border-radius: 4px;
-  }
-  .spread { background-size: calc(320 * var(--u)); box-shadow: 0 1px 3px rgb(30 26 24 / 0.5); border-radius: 4px; }
-  .spread::before {
-    background: linear-gradient(90deg, rgb(60 48 38 / 0.07), transparent 4% 41%, rgb(60 48 38 / 0.07) 46%, rgb(50 40 32 / 0.34) 49.85%, rgb(40 32 26 / 0.5) 50%, rgb(50 40 32 / 0.26) 50.15%, rgb(255 252 244 / 0.35) 52.5%, transparent 58% 97%, rgb(60 48 38 / 0.1));
-  }
-  .ribbon {
-    left: auto; top: 10px; height: 46px; padding: 0 26px 0 44px; gap: 14px;
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 20px 50%);
-    box-shadow: none;
-  }
-  .ribbon > * { font-size: 25px; }
-  .tabs { top: 46px; left: 100%; right: auto; flex-direction: column; gap: 8px; margin-left: 4px; z-index: 0; }
-  .tabs a { flex: none; width: 40px; height: 128px; padding: 0; writing-mode: vertical-rl; border-radius: 0 7px 7px 0; }
+  .spread[data-spread]::before { inset: calc(-68 * var(--u)); background-image: url("/real/book.webp"); }
+  .ribbon { left: auto; right: 22px; top: 8px; height: 50px; padding: 0; gap: 12px; background: none; }
+  .ribbon > * { flex: none; width: 138px; font-size: 25px; }
+  .tabs { top: 46px; left: 100%; right: auto; flex-direction: column; gap: 8px; margin-left: calc(21 * var(--u)); z-index: 0; }
+  .tabs a { flex: none; width: 46px; height: 120px; margin: 0; padding: 0; writing-mode: vertical-rl; border-radius: 0 5px 5px 0; }
   .turn { display: none; }
 
-  .is-name h1 { height: calc(262 * var(--u)); }
-  .strip.first { width: calc(448 * var(--u)); height: calc(156 * var(--u)); font-size: calc(116 * var(--u)); }
-  .strip.last { top: calc(132 * var(--u)); width: calc(300 * var(--u)); height: calc(120 * var(--u)); font-size: calc(84 * var(--u)); }
   .is-intro .paper { padding: calc(26 * var(--u)) calc(32 * var(--u)); font-size: calc(22 * var(--u)); }
-  .tag > * { font-size: calc(36 * var(--u)); }
+  .tag > * { font-size: calc(38 * var(--u)); }
   .is-note .paper { font-size: calc(36 * var(--u)); }
   .is-stamp .ink.box { font-size: calc(18 * var(--u)); }
 }
+
+.room-link { position: absolute; top: -58px; left: -6px; display: grid; place-items: center; width: 150px; height: 42px; isolation: isolate; font: 21px/1 var(--font-display); text-decoration: none; transform: rotate(-1.3deg); }
+.room-link::before { content: ""; position: absolute; inset: var(--py) var(--px); z-index: -1; background: var(--sheet) 0 0 / 100% 100%; }
+.room-link { color: var(--cream-bright); }
+.room-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 /* ---------- light switch for the room, on the desk above the notebook ---------- */
 .room-switch { position: absolute; top: -63px; left: -12px; height: 46px; display: flex; align-items: center; gap: 12px; }

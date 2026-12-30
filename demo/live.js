@@ -18,7 +18,7 @@ export const loadPlate = async (url) => Object.assign(await new T.TextureLoader(
 
 const AXES = "yxxxz";
 /** Things that lead somewhere, or do something, and stay where they are. */
-export const THINGS = ["about", "contact", "smartcane", "lamp", "resume", "projects"];
+export const THINGS = ["contact", "smartcane", "lamp", "resume", "projects", "dial"];
 /** How far the two lids are turned: they meet below the middle, which is what makes a shut eye look content. */
 const CLOSED = 0.16, OPEN = -0.62, UNDER = 0.14, UNDER_OPEN = 1.4;
 
@@ -51,7 +51,7 @@ export async function openRoom(place, plates, lights) {
     for (let j = 0; j < n; j++, i++) {
       p.fromBufferAttribute(g.attributes.position, j).applyMatrix4(o.matrixWorld).toArray(at, i * 3);
       which[i] = name ? THINGS.indexOf(name) + 1 : 0;
-      if (name) boxes[name].expandByPoint(p);
+      if (name && (name !== "lamp" || p.y > TABLE)) boxes[name].expandByPoint(p); // not the cable under the table
     }
     if (g.index) for (const j of g.index.array) index[k++] = start + j;
     else for (let j = 0; j < n; j++) index[k++] = start + j;
@@ -155,8 +155,15 @@ export async function openRoom(place, plates, lights) {
   const part = (n) => percy.getObjectByName(n), joints = [0, 1, 2, 3, 4].map((n) => part("j" + n)), eye = part("eye"), lid = part("lid"), under = part("under"), pupil = part("pupil");
   const set = percy.parent, at3 = V();
   /** wake: 0 asleep to 1 up. open: how far the lid is up. wide: how big the pupil is. look: a point in the room. */
-  function pose({ wake, open, wide, look, sway = [0, 0, 0, 0, 0] }) {
-    joints.forEach((g, j) => (g.rotation[AXES[j]] = rad(SLEEP[j] + (AWAKE[j] - SLEEP[j]) * wake + sway[j])));
+  const fingers = [part("finger0"), part("finger1")];
+  /** arm: what the arm is doing when it is busy, from tidy.js. much is how far it has left its resting place. */
+  function pose({ wake, open, wide, look, sway = [0, 0, 0, 0, 0], arm }) {
+    joints.forEach((g, j) => {
+      const rest = SLEEP[j] + (AWAKE[j] - SLEEP[j]) * wake + sway[j];
+      g.rotation[AXES[j]] = rad(rest + ((arm?.joints[j] ?? rest) - rest) * (arm?.much ?? 0));
+    });
+    joints[4].rotation.y = rad((arm?.roll ?? 0) * (arm?.much ?? 0));
+    fingers.forEach((f, i) => (f.position.x = (i ? -1 : 1) * (0.48 - (arm?.grip ?? 0.48))));
     lid.rotation.x = CLOSED + (OPEN - CLOSED) * open;
     under.rotation.x = UNDER + (UNDER_OPEN - UNDER) * open;
     pupil.scale.setScalar(wide);
@@ -195,7 +202,7 @@ export async function openRoom(place, plates, lights) {
   resize();
   const from = tint(2700), ray = new T.Raycaster(), box = V();
   return {
-    cam, renderer: r, boxes, loose, bug, set, resize, percy, eye, joints, hand: part("j4"), shelfY: room.shelfY, RAIL: room.RAIL,
+    cam, renderer: r, boxes, loose, bug, set, resize, percy, eye, joints, hand: part("j4"), shelfY: room.shelfY, RAIL: room.RAIL, journal: room.journal, knob: room.knob, scene,
     eyeAt: () => eye.getWorldPosition(V()),
     /** 0 is out, 1 is full. */
     setLamp(level) {
@@ -216,8 +223,8 @@ export async function openRoom(place, plates, lights) {
         const hit = ray.ray.intersectBox(b, box), away = hit?.distanceTo(EYES);
         if (hit && away < near) { near = away; best = { name }; }
       }
-      for (const [root, found] of [[percy, { name: "percy" }], [bug.mesh, { name: "moth" }], ...loose.map((l) => [l.mesh, { name: l.name, loose: l }])]) {
-        const hit = ray.intersectObject(root, true)[0];
+      for (const [root, found] of [[room.journal.solid, { name: "about" }], [room.knob, { name: "dial" }], [percy, { name: "percy" }], [bug.mesh, { name: "moth" }], ...loose.map((l) => [l.mesh, { name: l.name, loose: l }])]) {
+        const hit = ray.intersectObjects([root].flat(), true)[0];
         // small things win from the big box around something behind or below them
         if (hit && hit.distance < near + (found.loose ? 0.1 : 0)) { near = hit.distance; best = found; }
       }

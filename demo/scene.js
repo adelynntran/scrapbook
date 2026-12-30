@@ -66,7 +66,7 @@ export async function build(live) {
   const need = (url) => (live ? null : image(url));
   await Promise.all([document.fonts.load("40px Londrina"), document.fonts.load("40px Pen")]);
   const [moth, seal, sea, film, me, tagT, stripe, tapeT, note] = await Promise.all([
-    image("/textures/moth.webp"), ...["textures/seal", "photos/sea", "photos/filmstrip", "photos/portrait", "textures/tag", "textures/tape-stripe", "textures/tape-cream", "textures/torn-label"].map((n) => need(`/${n}.webp`))]);
+    image("/real/moth.webp"), ...["textures/seal", "photos/sea", "photos/filmstrip", "photos/portrait", "textures/tag", "textures/tape-stripe", "textures/tape-cream"].map((n) => need(`/${n}.webp`)), image("/textures/torn-label.webp")]);
 
   const s = new T.Scene(), set = new T.Group();
   set.position.y = TABLE;
@@ -242,25 +242,57 @@ export async function build(live) {
   /** A luggage label with a word written on it. */
   const tag = (txt, w, p, rot, par = set) => sheet(w, w * 0.34, full && tagT ? tex(620, 210, (c, W2, H2) => { c.drawImage(tagT.image, 0, 0, W2, H2); c.fillStyle = "#26222a"; c.font = "102px Londrina"; c.textAlign = "center"; c.fillText(txt, W2 / 2 + 32, H2 / 2 + 35); }) : null, p, par, rot);
   const down = -Math.PI / 2;
-  {
-    const J = group([-1.55, 0, 1.0], set, 0.13, "about");
+  // The journal can be picked up and opened, so it is drawn live. Its middle is the spine; the pages come from book.js
+  const journal = whole(() => {
+    const J = group([-2.84, 0, 1.17], set, 0.13, "about"), H = 3.29;
     const pages = tex(256, 128, (c, w, h) => { c.fillStyle = "#d9ccb0"; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 3) { c.fillStyle = `rgba(70,50,40,${0.1 + R() * 0.35})`; c.fillRect(0, y, w, 1); } });
-    const hide = painted({ paint: "#2c272b", under: "#6d5548", mott: 0.25, rough: 0.46, dirt: 0, f: 30, bump: 1.6, wear: edges(0.03, 0.5) });
-    add(new T.BoxGeometry(2.6, 0.36, 3.1), M("#fff", { map: pages, roughness: 0.95 }), [0.04, 0.24, 0], J);
-    for (const y of [0.04, 0.45]) add(new RB(2.8, 0.08, 3.3, 3, 0.035), hide, [0, y, 0], J);
-    add(new T.CylinderGeometry(0.245, 0.245, 3.3, 24, 1, false), hide, [-1.36, 0.245, 0], J, [Math.PI / 2, 0, 0]);
+    const hide = painted({ paint: "#2c272b", under: "#6d5548", mott: 0.25, rough: 0.46, dirt: 0, f: 30, bump: 1.6, wear: edges(0.03, 0.5) }), paper = M("#fff", { map: pages, roughness: 0.95 });
+    const block = () => { const g = new T.BoxGeometry(2.2, 1, H); g.translate(1.5, 0.5, 0); /* it leaves room for the fold */ return add(g, paper, [0, 0.08, 0], J); };
+    const board = (par, y) => add(new RB(2.78, 0.08, H + 0.2, 3, 0.035), hide, [1.34, y, 0], par);
+    board(J, 0.04);
+    const front = group([0, 0.245, 0], J), right = block(), left = block();
+    board(front, 0.205);
+    left.scale.x = -1; left.visible = false;
+    const spine = group([0, 0.245, 0], J);
+    add(new T.CylinderGeometry(0.245, 0.245, H + 0.2, 24, 1, true, Math.PI, Math.PI), hide, [0, 0, 0], spine, [Math.PI / 2, 0, 0]).material.side = 2;
     // the name is written on a torn label, as on the scrapbook
-    sheet(2.1, 0.76, full && note ? tex(840, 304, (c, w, h) => { c.drawImage(note.image, 0, 0, w, h); c.fillStyle = "#1d1a20"; c.font = "158px Londrina"; c.textAlign = "center"; c.fillText("about me", w / 2, h / 2 + 54); }) : null, [0.08, 0.496, -0.55], J, [down, 0, 0.03]);
-    add(new RB(0.22, 0.02, 0.9, 2, 0.01), M("#8a2226", { roughness: 0.6 }), [0.7, 0.2, 1.85], J, [0.16, 0, 0]);
-  }
+    const label = tex(840, 304, (c, w, h) => { c.drawImage(note.image, 0, 0, w, h); c.fillStyle = "#1d1a20"; c.font = "158px Londrina"; c.textAlign = "center"; c.fillText("about me", w / 2, h / 2 + 54); });
+    sheet(2.1, 0.76, label, [1.36, 0.251, -0.6], front, [down, 0, 0.03]);
+    return { group: J, front, left, right, spine, solid: [front.children[0], J.children[0], right], H, W: 2.6 };
+  });
   {
-    const E = group([-5.5, 0, 1.55], set, 0.42, "contact");
+    const E = group([-5.45, 0, 0.6], set, 0.3, "contact");
     const env = tex(512, 340, (c, w, h) => { c.fillStyle = "#c9b791"; c.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${R() < 0.5 ? "255,240,210" : "70,50,30"},.09)`; c.fillRect(R() * w, R() * h, 3 + R() * 18, 1); } c.strokeStyle = "rgba(60,45,40,.6)"; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(256, 205); c.lineTo(512, 0); c.stroke(); });
     add(new RB(2.4, 0.07, 1.6, 2, 0.03), M("#fff", { map: env, roughness: 0.92 }), [0, 0.035, 0], E);
     add(new T.CylinderGeometry(0.26, 0.3, 0.06, 28), M("#7c1a1e", { roughness: 0.28, clearcoat: 0.6 }), [0, 0.09, 0.1], E);
     sheet(0.74, 0.74, seal, [0, 0.128, 0.1], E, [down, 0, 0.2], { roughness: 0.3, clearcoat: 0.6 });
     tag("contact", 1.5, [0.15, 0.02, 1.2], [down, 0, -0.08], E);
   }
+  // ---------- the switch for the lamp: a box with a knob, off, flicker or steady
+  const DIAL = { at: [6.05, 0, 2.05], tilt: 0.73 };
+  const knob3 = (() => {
+    const D = group(DIAL.at, set, -0.16, "dial"), body = new T.Shape();
+    body.moveTo(-0.55, 0); body.lineTo(0.6, 0); body.lineTo(0.6, 0.22); body.lineTo(-0.55, 1.25); body.closePath();
+    const g = new T.ExtrudeGeometry(body, { depth: 1.7, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3 });
+    g.translate(0, 0, -0.85); g.rotateY(-Math.PI / 2);
+    add(g, painted({ paint: "#d6cbb2", under: "#8d6d4b", wear: () => 0.04, rough: 0.4, dirt: 0.2, size: 256 }), [0, 0.03, 0], D);
+    const top = group([0, 0.8, 0.062], D); top.rotation.x = DIAL.tilt;
+    const face = tex(768, 696, (c, w, h) => {
+      c.fillStyle = "#26222a"; c.strokeStyle = "#26222a"; c.lineCap = "round"; c.lineWidth = 9; c.textAlign = "center"; c.font = "88px Londrina";
+      for (const [word, a, x, y] of [["off", -58, 112, 318], ["flicker", 0, w / 2, 150], ["steady", 58, 652, 318]]) { c.fillText(word, x, y); const q = rad(a), X = w / 2, Y = 450; if (a) { c.beginPath(); c.moveTo(X + Math.sin(q) * 160, Y - Math.cos(q) * 160); c.lineTo(X + Math.sin(q) * 184, Y - Math.cos(q) * 184); c.stroke(); } }
+    });
+    sheet(1.6, 1.45, face, [0, 0.012, 0], top, [down, 0, 0], { alphaTest: 0.05 });
+    for (const x of [-0.74, 0.74]) add(new T.SphereGeometry(0.05, 12, 8), brass, [x, 0.02, 0.62], top);
+    return whole(() => {
+      const k = group([0, 0.02, 0.212], top, 0, "knob");
+      lathe([[0, 0], [0.36, 0], [0.37, 0.05], [0.33, 0.1], [0.3, 0.12], [0.28, 0.3], [0.25, 0.34], [0, 0.34]], M("#7c1a1e", { roughness: 0.25, clearcoat: 0.8 }), [0, 0, 0], k);
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; add(new RB(0.035, 0.17, 0.035, 1, 0.01), M("#6a1519", { roughness: 0.3, clearcoat: 0.6 }), [Math.sin(a) * 0.29, 0.21, Math.cos(a) * 0.29], k); }
+      add(new RB(0.05, 0.02, 0.26, 1, 0.008), M("#efe6d2", { roughness: 0.5 }), [0, 0.345, -0.13], k);
+      k.scale.setScalar(0.8);
+      return k;
+    });
+  })();
+  tube([[5.9, 0.07, 1.2], [5.5, 0.06, 0.4], [6.9, 0.06, -1.2], [5.6, 0.06, -2.85], [2.6, 0.06, -3.05], [-1.4, 0.06, -2.75], [-3.2, 0.06, -2.5], [-3.7, 0.07, -2.2]], 0.05, rubber, set, 120);
   tag("projects", 1.9, [1.55, 0.004, 2.72], [down, 0, 0.06], group([0, 0, 0], set, 0, "projects"));
   { // SmartCane: a white cane with a camera, leaning against the wall
     const a = V(12.2, -8.55, -4.8), b = V(11.2, 6.6, -8.15), g = group(a.toArray(), set, 0, "smartcane"), L = b.distanceTo(a);
@@ -309,7 +341,7 @@ export async function build(live) {
     for (const [o, w] of [[0, 0.06], [0.14, 0.045]]) tube([[0.5, -0.12, -0.22], [0.66, 0.1, -0.5 - o], [0.6, 0.7, -0.56 - o], [0.36, 1.7, -0.3 - o], [0.3, 3.2, -0.3], [0.3, 3.9, -0.3]], w, o ? M("#7c1a1e", { roughness: 0.55 }) : rubber, j2);
     const j3 = joint(j2, 4, 3); barrel(0.32, 0.72, enam, j3); for (const x of [-0.39, 0.39]) knob(x, 0.14, j3); for (let i = 0; i < 5; i++) add(new T.TorusGeometry(0.2 - (i % 2) * 0.02, 0.05, 8, 24), rubber, [0, 0.28 + i * 0.075, 0], j3, [1.57, 0, 0]);
     const h = joint(j3, 0.82, 4); lathe([[0, -0.24], [0.3, -0.24], [0.46, 0], [0.46, 0.14], [0, 0.14]], blue, [0, -0.05, 0], h); add(new RB(1.85, 0.26, 0.46, 4, 0.08), blue, [0, 0.16, 0], h);
-    for (const x of [-1, 1]) { add(new RB(0.15, 0.9, 0.32, 3, 0.05), steel, [x * 0.62, 0.62, 0], h); add(new RB(0.12, 0.42, 0.36, 3, 0.05), rubber, [x * 0.54, 0.86, 0], h); }
+    for (const x of [-1, 1]) { const f = group([0, 0, 0], h, 0, x < 0 ? "finger0" : "finger1"); add(new RB(0.15, 0.9, 0.32, 3, 0.05), steel, [x * 0.62, 0.62, 0], f); add(new RB(0.12, 0.42, 0.36, 3, 0.05), rubber, [x * 0.54, 0.86, 0], f); }
     // one eye with a heavy lid. +z is the way it looks
     const eye = group([0, -0.1, -0.52], h, 0, "eye");
     lathe([[0.3, -0.5], [0.52, -0.3], [0.62, 0], [0.62, 0.1], [0.56, 0.12], [0.52, 0.02]], iron, [0, 0, 0], eye, [Math.PI / 2, 0, 0]);
@@ -344,11 +376,11 @@ export async function build(live) {
   // ---------- the moth from the scrapbook. Two wings that can flap
   const bug = whole(() => {
     const g = group([-3.2, 4.4, 1.5], set, 0, "moth"), wings = [];
-    for (const k of [0, 1]) { const geo = new T.PlaneGeometry(0.6, 0.9); geo.translate(k ? 0.3 : -0.3, 0, 0); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / 2 + (k ? 0.5 : 0)); const w = group([0, 0, 0], g); add(geo, M("#fff", { map: moth, transparent: true, alphaTest: 0.45, side: 2, roughness: 0.95 }), [0, 0, 0], w).receiveShadow = false; wings.push(w); }
+    for (const k of [0, 1]) { const geo = new T.PlaneGeometry(0.74, 1.18); geo.translate(k ? 0.37 : -0.37, 0, 0); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / 2 + (k ? 0.5 : 0)); const w = group([0, 0, 0], g); add(geo, M(new T.Color(1.1, 1.05, 1), { map: moth, transparent: true, alphaTest: 0.6, side: 2, roughness: 0.95 }), [0, 0, 0], w).receiveShadow = false; wings.push(w); }
     return { mesh: g, wings };
   });
 
   s.updateMatrixWorld(true);
-  const moving = [j0, ...loose.map((l) => l.mesh), bug.mesh];
-  return { scene: s, set, percy: P, loose, bug, lampHead: head, moving, outside: [], shelfY, BULB, AXIS, HALF: Math.atan(RIM / DROP), DROP: DROP * K, WIN, GZ: Z1, RAIL };
+  const moving = [j0, ...loose.map((l) => l.mesh), bug.mesh, journal.group, knob3];
+  return { scene: s, set, percy: P, loose, bug, journal, knob: knob3, lampHead: head, moving, outside: [], shelfY, BULB, AXIS, HALF: Math.atan(RIM / DROP), DROP: DROP * K, WIN, GZ: Z1, RAIL };
 }

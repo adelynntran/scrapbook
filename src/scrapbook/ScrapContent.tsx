@@ -2,22 +2,18 @@ import type { CSSProperties } from "react";
 import { profile } from "../content/profile";
 import { projects } from "../content/projects";
 import type { Content } from "../content/scraps";
-import { Arrow, BinderClip, PaperClip, PostageDrawing } from "./drawings";
-
-/** The paper that a piece of text lies on. The stylesheet draws it behind the text. */
-const paper = (name: string) => ({ "--sheet": `url(/textures/${name}.webp)` }) as CSSProperties;
+import { Arrow, PostageDrawing } from "./drawings";
+import { Photo, paper } from "./real";
 
 export function ScrapContent({ content: c }: { content: Content }) {
   switch (c.type) {
     case "name":
       return (
         <h1 tabIndex={-1}>
-          <span className="strip first" style={paper("torn-name")}>
-            {profile.firstName}
-          </span>{" "}
-          <span className="strip last" style={paper("torn-black")}>
-            {profile.lastName}
+          <span className="unseen">
+            {profile.firstName} {profile.lastName}
           </span>
+          <Photo name="name" />
         </h1>
       );
     case "heading":
@@ -44,11 +40,11 @@ export function ScrapContent({ content: c }: { content: Content }) {
           <div className="view">
             <img src={c.src} alt={c.alt} width={1200} height={1300} draggable={false} />
           </div>
-          <img className="tear" src="/textures/window.webp" alt="" width={1200} height={1520} draggable={false} />
+          <img className="tear" src="/real/window.webp" alt="" width={1200} height={1520} draggable={false} />
         </>
       );
     case "image":
-      return <img src={c.src} alt={c.alt} width={c.width} height={c.height} draggable={false} />;
+      return <Photo name={c.name} alt={c.alt} />;
     case "handwriting":
       return (
         <p className={`hand ${c.arrow ?? ""}`}>
@@ -130,6 +126,6 @@ export function ScrapContent({ content: c }: { content: Content }) {
         </p>
       );
     case "clip":
-      return c.look === "binder" ? <BinderClip /> : <PaperClip />;
+      return <Photo name={c.look === "binder" ? "binder" : "clip"} />;
   }
 }

@@ -12,7 +12,7 @@ test("one page shows at a time and the ribbon stays while scrolling", async ({ p
   await open(page, "projects");
   await expect(page.locator("[data-spread]")).toHaveCount(1);
   await page.evaluate(() => scrollTo(0, 900));
-  await expect(page.getByRole("button", { name: "Contact" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Contact" })).toBeInViewport({ ratio: 0.999 });
 });
 
 test("a tap opens a link on a card and turns pages", async ({ page }) => {

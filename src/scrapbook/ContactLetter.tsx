@@ -37,7 +37,7 @@ export function ContactLetter({ open, close }: { open: boolean; close(): void })
         <button type="button" className="letter-close" onClick={() => dialog.current?.close()}>
           Close
         </button>
-        <img className="letter-seal" src="/textures/seal.webp" alt="" width={420} height={420} />
+        <img className="letter-seal" src="/real/seal.webp" alt="" width={162} height={162} />
       </div>
     </dialog>
   );

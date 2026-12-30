@@ -25,6 +25,7 @@ export function createToys(room) {
   block(26, 9.4, 0.7, 4.2, -3.6, -6.6); // the waves
   block(10, 9, 0.6, 5.6, 5.5, -7.4); // the moon
   block(2.8, 0.49, 3.3, -1.55, 0.245, 1.0).quaternion.setFromEuler(0, 0.13, 0); // the journal
+  block(1.8, 0.62, 1.35, 6.05, 0.31, 2.1).quaternion.setFromEuler(0, -0.16, 0); // the switch
   fixed(new Cylinder(1.3, 1.3, 0.6, 20), 3.1, 0.3, -1.5); // Percy's foot
   fixed(new Cylinder(0.95, 1, 0.2, 20), -3.9, 0.1, -1.5); // the lamp's foot
   fixed(new Cylinder(0.12, 0.12, 4.2, 8), -4.05, 2.1, -1.5);
@@ -44,13 +45,19 @@ export function createToys(room) {
     body.quaternion.copy(mesh.quaternion);
     world.addBody(body);
     body.sleep();
-    return { name, mesh, body, tall: typeof shape === "string" ? { ball: 0.3, mug: 0.52, cone: 0.86 }[shape] : shape[1], home: { p: body.position.clone(), q: body.quaternion.clone() }, odd: false };
+    return { name, mesh, body, tall: typeof shape === "string" ? { ball: 0.3, mug: 0.52, cone: 0.86 }[shape] : shape[1], home: { p: body.position.clone(), q: body.quaternion.clone(), yaw: 0 }, odd: false, idle: 0,
+      /** Half of what Percy's fingers close on, and whether it matters from which side. */
+      thin: Array.isArray(shape) ? Math.min(0.46, shape[2]) : { ball: 0.3, mug: 0.45, cone: 0.3 }[shape], flat: Array.isArray(shape) && shape[0] !== shape[2],
+      /** The direction of its thin side, seen from above, in degrees. */
+      yaw() { const v = body.quaternion.vmult(new Vec3(0, 0, 1)); return Math.hypot(v.x, v.z) < 0.3 ? 0 : (Math.atan2(-v.z, v.x) * 180) / Math.PI; } };
   });
 
+  for (const t of toys) t.home.yaw = t.yaw();
   let held = null, hat = null, hatFor = 0, left = 0, over = false;
   const target = new Vec3(), spin = new Quaternion();
   const wakeAll = () => { for (const t of toys) if (t !== hat) t.body.wakeUp(); };
-  const back = (toy) => { const { p, q } = toy.home; toy.body.position.copy(p); toy.body.quaternion.copy(q); toy.body.velocity.setZero(); toy.body.angularVelocity.setZero(); toy.odd = false; toy.body.sleep(); };
+  const flights = new Map();
+  const back = (toy) => { flights.delete(toy); toy.body.type = Body.DYNAMIC; toy.body.collisionResponse = true; toy.idle = 0; const { p, q } = toy.home; toy.body.position.copy(p); toy.body.quaternion.copy(q); toy.body.velocity.setZero(); toy.body.angularVelocity.setZero(); toy.odd = false; toy.body.sleep(); };
   const away = (toy) => toy.body.position.distanceTo(toy.home.p) > 0.5;
 
   return {
@@ -63,6 +70,8 @@ export function createToys(room) {
     grab(toy) {
       if (hat === toy) hat = null;
       held = toy;
+      flights.delete(toy);
+      toy.body.collisionResponse = true;
       toy.odd = false;
       toy.body.type = Body.DYNAMIC;
       toy.body.wakeUp();
@@ -104,11 +113,11 @@ export function createToys(room) {
       toy.body.angularVelocity.set(5, 3, -8);
     },
     /**
-     * The lamp is out for a moment. Whatever fell on the floor is back, and now and then a letter has moved.
+     * The lamp is out for a moment. Whatever Percy cannot get at is back, and now and then a letter has moved.
      * Never the thing in your hand.
      */
-    dark(random) {
-      const fallen = toys.filter((t) => t !== held && t !== hat && t.body.position.y < -0.6 && away(t));
+    dark(random, reachable = () => false) {
+      const fallen = toys.filter((t) => t !== held && t !== hat && t.body.type === Body.DYNAMIC && t.idle > 1 && away(t) && !reachable(t));
       fallen.forEach(back);
       const letters = toys.filter((t) => t.name.startsWith("letter") && t !== held && t !== hat);
       const odd = letters.find((t) => t.odd);
@@ -119,14 +128,32 @@ export function createToys(room) {
       }
       return fallen.length;
     },
-    /** Everything back where it belongs. */
-    tidy: () => toys.forEach((t) => t !== held && t !== hat && away(t) && back(t)),
+    // ---------- for Percy's hand
+    lost: (toy) => toy !== held && toy !== hat && !flights.has(toy) && away(toy),
+    carry(toy) { toy.body.type = Body.KINEMATIC; toy.body.collisionResponse = false; toy.odd = false; wakeAll(); },
+    /** turned: from 0, the way it was picked up, to 1, the way it belongs. */
+    moveTo(toy, at, from, turned) { from.slerp(toy.home.q, turned, toy.body.quaternion); toy.body.position.set(...at); toy.body.velocity.setZero(); toy.body.angularVelocity.setZero(); },
+    settle: back,
+    letGo(toy) { toy.body.type = Body.DYNAMIC; toy.body.collisionResponse = true; toy.idle = 0; toy.body.wakeUp(); },
+    fly(toy, time) { flights.set(toy, { t: 0, time, p: toy.body.position.clone(), q: toy.body.quaternion.clone() }); },
+    flying: (toy) => flights.has(toy),
+    /** Percy's head passes through things while the arm is at work. */
+    ghost: false,
     /** Moves everything and says whether anything did move. head: the middle of Percy's head. */
     step(dt, head, lean) {
       skull.velocity.set((head.x - skull.position.x) / Math.max(dt, STEP), (head.y - skull.position.y) / Math.max(dt, STEP), (head.z - skull.position.z) / Math.max(dt, STEP));
       if (skull.velocity.length() > 60) { skull.position.set(head.x, head.y, head.z); skull.velocity.setZero(); }
-      skull.collisionResponse = !held; // it is asleep: you can put things on its head without a fight
+      skull.collisionResponse = !held && !this.ghost; // it is asleep: you can put things on its head without a fight
       left += Math.min(dt, 0.1);
+      for (const [toy, f] of flights) {
+        f.t = Math.min(1, f.t + dt / f.time);
+        const { p, q } = toy.home, k = f.t, b = toy.body;
+        b.position.set(f.p.x + (p.x - f.p.x) * k, f.p.y + (p.y - f.p.y) * k + 4 * 2.6 * k * (1 - k), f.p.z + (p.z - f.p.z) * k);
+        spin.setFromAxisAngle(new Vec3(0, 0, 1), (1 - k) * Math.PI * 2);
+        b.quaternion.copy(q.mult(spin));
+        if (k >= 1) back(toy);
+      }
+      for (const toy of toys) toy.idle = toy === held || toy === hat || toy.body.type !== Body.DYNAMIC || toy.body.velocity.length() > 0.8 ? 0 : toy.idle + dt;
       while (left >= STEP) {
         left -= STEP;
         if (held) {

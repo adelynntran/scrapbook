@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, PAGES } from "./helpers";
+import { open as openSite, openOld as open, PAGES } from "./helpers";
 
 const button = { name: "the room", exact: true };
 const FAILED = "the room didn't load, but the journal is all here";
@@ -37,8 +37,17 @@ test("the switch never touches the pages, the ribbon or the tabs", async ({ page
   }
 });
 
+test("the room is one click away", async ({ page }) => {
+  await openSite(page);
+  await page.getByRole("link", button).click();
+  await expect(page).toHaveURL(/\/demo\/$/);
+  await expect(page.getByRole("heading", { name: "Adelynn Tran" })).toBeVisible();
+});
+
 test("a narrow window has no switch", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 800 });
+  await openSite(page);
+  await expect(page.getByRole("link", button)).toHaveCount(0);
   await open(page);
   await expect(page.getByRole("button", button)).toHaveCount(0);
 });
@@ -47,6 +56,8 @@ test("a large touch screen has no switch", async ({ browser, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium can pretend to have no mouse");
   const context = await browser.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
+  await openSite(page);
+  await expect(page.getByRole("link", button)).toHaveCount(0);
   await open(page);
   await expect(page.getByRole("button", button)).toHaveCount(0);
   await context.close();
