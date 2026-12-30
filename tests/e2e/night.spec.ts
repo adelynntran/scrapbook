@@ -33,7 +33,7 @@ const find = (page: Page, name: string, up = 0) =>
   page.evaluate(([name, up]) => {
     const { cam, toys, head, boxes, journal } = (window as any).room, v = cam.position.clone();
     const p = name === "head" ? head : toys.toys.find((t: any) => t.name === name)?.body.position;
-    if (p) v.set(p.x * 0.085, 0.73 + (p.y + (up as number)) * 0.085, p.z * 0.085);
+    if (p) v.set(p.x * 0.085, 0.74 + (p.y + (up as number)) * 0.085, p.z * 0.085);
     else if (name === "about") journal.group.localToWorld(v.set(1.3, 0.45, 0.4));
     else boxes[name].getCenter(v);
     v.project(cam);

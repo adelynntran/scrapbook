@@ -1,5 +1,6 @@
 // Picking things up, throwing them, and putting them back. Everything here is measured in the set's units of 8.5 cm.
 import { Body, Box, Cylinder, Plane, Quaternion, Sphere, Vec3, World } from "cannon-es";
+import { DESK, K, LAMP_AT, TABLE } from "./scene.js";
 
 const STEP = 1 / 120, G = 62; // a little slower than real, so that things feel like they have some weight
 const HOLD = 1.35; // how high things are carried over the table
@@ -12,9 +13,9 @@ export function createToys(room) {
   world.solver.iterations = 14;
   const fixed = (shape, x, y, z, turn) => { const b = new Body({ type: Body.STATIC, shape }); b.position.set(x, y, z); if (turn) b.quaternion.setFromEuler(...turn); world.addBody(b); return b; };
   const block = (w, h, d, x, y, z) => fixed(new Box(new Vec3(w / 2, h / 2, d / 2)), x, y, z);
-  const ledge = (room.RAIL + 0.018 - 0.73) / 0.085;
-  block(14.8, 1, 6.8, 0, -0.5, 0); // the table
-  fixed(new Plane(), 0, -8.59, 0, [-Math.PI / 2, 0, 0]); // the floor
+  const ledge = (room.RAIL + 0.018 - TABLE) / K;
+  block(DESK.w, 0.4, DESK.d, 0, -0.2, 0); // the desk
+  fixed(new Plane(), 0, -TABLE / K, 0, [-Math.PI / 2, 0, 0]); // the floor
   fixed(new Plane(), 0, 0, -8.5, [0, 0, 0]); // the wall
   // the other three sides, out of view, so that nothing rolls away for ever
   fixed(new Plane(), 0, 0, 14, [0, Math.PI, 0]);
@@ -24,11 +25,12 @@ export function createToys(room) {
   block(18, 0.4, 0.95, -13, ledge - 0.2, -8.05);
   block(26, 9.4, 0.7, 4.2, -3.6, -6.6); // the waves
   block(10, 9, 0.6, 5.6, 5.5, -7.4); // the moon
-  block(2.8, 0.49, 3.3, -1.55, 0.245, 1.0).quaternion.setFromEuler(0, 0.13, 0); // the journal
-  block(1.8, 0.62, 1.35, 6.05, 0.31, 2.1).quaternion.setFromEuler(0, -0.16, 0); // the switch
+  block(2.8, 0.49, 3.3, -1.21, 0.245, 1.0).quaternion.setFromEuler(0, 0.13, 0); // the journal
+  block(1.8, 0.62, 1.35, 4.75, 0.31, 2.35).quaternion.setFromEuler(0, -0.16, 0); // the switch
   fixed(new Cylinder(1.3, 1.3, 0.6, 20), 3.1, 0.3, -1.5); // Percy's foot
-  fixed(new Cylinder(0.95, 1, 0.2, 20), -3.9, 0.1, -1.5); // the lamp's foot
-  fixed(new Cylinder(0.12, 0.12, 4.2, 8), -4.05, 2.1, -1.5);
+  fixed(new Cylinder(1, 1, 0.37, 24), LAMP_AT.x, 0.185, LAMP_AT.z); // the lamp's foot
+  fixed(new Cylinder(0.12, 0.12, 3.6, 8), LAMP_AT.x, 1.8, LAMP_AT.z);
+  fixed(new Sphere(0.95), LAMP_AT.x + 1.8 * Math.cos(LAMP_AT.turn), 3.6, LAMP_AT.z - 1.8 * Math.sin(LAMP_AT.turn)); // its shade
   const skull = new Body({ type: Body.KINEMATIC, shape: new Sphere(0.62) });
   world.addBody(skull);
 

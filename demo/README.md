@@ -1,7 +1,8 @@
 # The room at night (demo)
 
 Adelynn's 3D site: you sit at a table in a room built like a stage set, with a painted moon and sea, her name in wooden
-letters, and Percy, a robot arm with one eye.
+letters, and Percy, a robot arm with one eye. The desk and the lamp are the ones she has at home (IKEA LINNMON / ADILS and
+SKURUP), modelled here from their published measurements; no IKEA files are used.
 
 | The lamp | Percy |
 | --- | --- |

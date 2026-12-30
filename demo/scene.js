@@ -8,9 +8,11 @@ const V = (...a) => new T.Vector3(...a), rad = (x) => (x * Math.PI) / 180;
 /** How wide the street light has to open to fill the window. */
 export const BEAM = rad(8.6);
 /** Where your eyes are. They turn, but never move, which is what makes the photographs work. */
-export const EYES = V(-0.02, 1.27, 1.36), EXPOSURE = 0.033;
+export const EYES = V(-0.02, 1.28, 1.36), EXPOSURE = 0.033;
 /** The set is measured in units of 8.5 cm, from the middle of the table top. */
-export const K = 0.085, TABLE = 0.73;
+export const K = 0.085, TABLE = 0.74;
+/** The desk top in those units, and where the lamp stands on it. */
+export const DESK = { w: 1 / K, d: 0.6 / K }, LAMP_AT = { x: -4.7, z: -2.3, turn: -0.55, tilt: 0.19, button: 0.75 };
 export const toWorld = (x, y, z) => V(x * K, TABLE + y * K, z * K);
 
 // ---------- light bookkeeping. Point lights with a negative distance are soft patches that shine one way
@@ -36,7 +38,8 @@ export const tint = (k) => {
   const c = body(k).map((v, i) => (v / white[i]) * [1, 0.95, 1][i]), l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   return new T.Color(...c.map((v) => v / l));
 };
-export const FULL = 620, LAMP = { level: 1, lumens: FULL, kelvin: 2700, bulbR: 0.017 };
+/** 550 lumens is the bulb that is sold with this lamp. */
+export const FULL = 550, LAMP = { level: 1, lumens: FULL, kelvin: 2700, bulbR: 0.017 };
 /** A filament's light goes roughly with the eighth power of its temperature, so a dim lamp is a red lamp. */
 export const heat = (l) => { LAMP.level = l; LAMP.lumens = FULL * l; LAMP.kelvin = Math.max(1000, 2700 * Math.max(l, 1e-4) ** (1 / 8)); };
 heat(1);
@@ -210,31 +213,43 @@ export async function build(live) {
   // pencil marks where the set was measured, and a star or two that missed the moon
   { const t = tex(512, 512, (c) => { c.strokeStyle = "rgba(40,36,44,.55)"; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.moveTo(60, 20); c.lineTo(64, 490); c.stroke(); c.font = "34px Pen"; c.fillStyle = "rgba(40,36,44,.75)"; [["percy", 120], ["percy again", 215], ["the lamp", 330], ["mug", 440]].forEach(([n, y]) => { c.beginPath(); c.moveTo(38, y); c.lineTo(92, y + 3); c.stroke(); c.fillText(n, 108, y + 10); }); }); sheet(3, 3, t, [17.6, 6.6, -8.45], set, [0, 0, 0], { alphaTest: 0.05 }); }
 
-  // ---------- table
-  const W = 14.8, D = 6.8;
-  const top = painted({ paint: "#6f8a83", under: "#5f4a40", wear: (u, v) => (v < 0.05 ? 0.45 * (1 - v / 0.05) : 0), rough: 0.36, dirt: 0.55, size: 1024, f: 7, bump: 1, m: { clearcoat: 0.3, clearcoatRoughness: 0.4 }, art: (c) => {
-    c.lineCap = "round"; c.save(); c.scale(0.5, 1); c.lineWidth = 5; c.globalAlpha = 0.75;
-    c.strokeStyle = "#28343c"; c.beginPath(); for (let i = 0; i < 150; i++) { const a = i * 0.17; c.lineTo(360 + Math.cos(a) * (10 + i * 0.5) + R() * 5, 840 + Math.sin(a) * (8 + i * 0.42)); } c.stroke();
-    c.strokeStyle = "#8a2226"; c.beginPath(); for (let i = 0; i < 18; i++) c.lineTo(1600 + i * 19, i % 2 ? 900 + R() * 20 : 965); c.stroke();
-    c.strokeStyle = "#e8dcc0"; c.lineWidth = 7; c.globalAlpha = 0.6; for (const [x, y, a] of [[1420, 960, 0.3], [600, 930, 2], [1880, 700, 1]]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 46, y + Math.sin(a) * 26); c.stroke(); } // moon paint that dripped
-    c.globalAlpha = 0.3; c.strokeStyle = "#2a1712"; c.lineWidth = 9; c.beginPath(); c.arc(1500, 640, 62, 0.4, 5.7); c.stroke();
-    c.globalAlpha = 0.3; c.lineWidth = 1.6; c.strokeStyle = "#dfe8e2"; for (let i = 0; i < 150; i++) { const x = R() * 2048, y = R() * 1024, a = R() * 3.1, l = 20 + R() * 130; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
-    c.restore(); } });
-  add(new RB(W, 0.36, D, 4, 0.16), steel, [0, -0.2, 0]);
-  add(new T.PlaneGeometry(W - 0.36, D - 0.36), top, [0, -0.016, 0], set, [-Math.PI / 2, 0, 0]);
-  for (const x of [-6.5, 6.5]) for (const z of [-2.7, 2.7]) add(new T.CylinderGeometry(0.17, 0.14, 8.2, 20), steel, [x, -4.3, z]);
+  // ---------- her own desk: IKEA LINNMON / ADILS, black-brown, 100 x 60 x 74 cm. Embossed wood grain on four steel tubes
+  const W = DESK.w, D = DESK.d, THICK = 0.4, FLOOR = -TABLE / K;
+  const black = M("#1b1a1d", { roughness: 0.42 }), plastic = M("#141316", { roughness: 0.7 });
+  const top = painted({ paint: "#241d1b", under: "#241d1b", rough: 0.46, dirt: 0.2, mott: 0.2, size: 2048, f: 5, bump: 0.7, brush: 0.35, m: { clearcoat: 0.12, clearcoatRoughness: 0.5 }, art: (c, w, h) => {
+    c.lineCap = "round";
+    for (let i = 0; i < 900; i++) { // grain, all along the desk
+      const x = R() * w, y = R() * h, l = 120 + R() * 900, b = (R() - 0.5) * 14; c.strokeStyle = R() < 0.6 ? `rgba(12,9,9,${0.12 + R() * 0.3})` : `rgba(84,52,40,${0.05 + R() * 0.17})`; c.lineWidth = 0.8 + R() * 3.4;
+      c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + l / 3, y + b, x + (2 * l) / 3, y - b, x + l, y + b * 0.4); c.stroke();
+    }
+    c.globalAlpha = 0.16; c.strokeStyle = "#d8cbb4"; c.lineWidth = 5; c.beginPath(); c.ellipse(w * 0.5, h * 0.3, 78, 130, 0, 0.5, 5.6); c.stroke(); // where a mug has stood
+    c.globalAlpha = 0.6; c.strokeStyle = "#d8cbb4"; c.lineWidth = 6; for (const [x, y] of [[0.655, 0.93], [0.115, 0.9], [0.9, 0.34]]) { c.beginPath(); c.moveTo(x * w, y * h); c.lineTo(x * w + 16, y * h + 9); c.stroke(); } // moon paint that dripped
+  } });
+  add(new RB(W, THICK, D, 2, 0.025), M("#352d2a", { roughness: 0.45 }), [0, -THICK / 2 - 0.004, 0]);
+  add(new T.PlaneGeometry(W - 0.05, D - 0.05), top, [0, 0, 0], set, [-Math.PI / 2, 0, 0]);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    const g = group([x * (W / 2 - 0.72), 0, z * (D / 2 - 0.72)]);
+    add(new T.CylinderGeometry(0.52, 0.52, 0.03, 28), steel, [0, -THICK - 0.02, 0], g);
+    add(new T.CylinderGeometry(0.235, 0.235, -FLOOR - THICK - 0.25, 28), black, [0, (FLOOR + 0.25 - THICK) / 2, 0], g);
+    add(new T.CylinderGeometry(0.225, 0.21, 0.25, 28), plastic, [0, FLOOR + 0.125, 0], g);
+  }
 
-  // ---------- lamp: a steel shade, red outside, white inside, and light only through the opening
-  const lamp = group([-3.9, 0, -1.5], set, 0, "lamp"), BULB_Y = 0.16, RIM = 1.34, DROP = 0.62;
-  lathe([[0, 0], [0.98, 0], [1.0, 0.08], [0.94, 0.17], [0.4, 0.26], [0.16, 0.36], [0.1, 0.5], [0, 0.5]], iron, [0, 0, 0], lamp);
-  tube([[0, 0.4, 0], [-0.12, 1.5, 0], [-0.2, 2.9, 0], [-0.04, 4.2, 0.06], [0.42, 4.95, 0.14]], 0.075, brass, lamp);
-  const head = group([0.62, 4.22, 0.2], lamp); head.rotation.set(0.2, 0, 0.26);
-  const prof = [[0, 1.0], [0.16, 1.0], [0.2, 0.86], [0.34, 0.8], [0.5, 0.62], [0.95, 0.12], [1.3, -0.36], [1.36, -0.42], [RIM, -0.46]];
-  lathe([...prof].reverse(), red, [0, 0, 0], head, null, 64).material.shadowSide = 2;
-  { const inn = M("#cfc6b2", { roughness: 0.55, shadowSide: 2 }); lathe([[0.19, 0.84], [0.33, 0.77], [0.49, 0.59], [0.935, 0.1], [1.285, -0.37], [RIM, -0.455]], inn, [0, 0, 0], head, null, 64); }
+  // ---------- her own lamp: IKEA SKURUP, black. 40 cm high, foot 17 cm, shade 16 cm, white inside, light only through the opening
+  const lamp = group([LAMP_AT.x, 0, LAMP_AT.z], set, LAMP_AT.turn, "lamp"), RIM = 0.93, DROP = 0.6, BULB_Y = DROP;
+  const coat = M("#0c0b0d", { roughness: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.42 });
+  lathe([[0, 0.03], [0.9, 0.03], [0.97, 0.05], [1, 0.09], [1, 0.3], [0.985, 0.345], [0.94, 0.37], [0, 0.375]], coat, [0, 0, 0], lamp, null, 72);
+  lathe([[0.13, 0.37], [0.125, 0.4], [0.092, 0.41]], coat, [0, 0, 0], lamp);
+  add(new T.CylinderGeometry(0.092, 0.092, 2.3, 24), coat, [0, 1.5, 0], lamp);
+  add(new T.TubeGeometry(new T.CubicBezierCurve3(V(0, 2.63, 0), V(0, 3.62, 0), V(0.52, 4.27, 0), V(1.4, 4.31, 0)), 48, 0.092, 20), coat, [0, 0, 0], lamp);
+  const head = group([1.8, 3.27, 0], lamp); head.rotation.z = LAMP_AT.tilt;
+  const dome = (q, h, from = 0, to = 1.17) => Array.from({ length: 21 }, (_, i) => { const a = from + ((to - from) * i) / 20; return [q * Math.cos(a), h * Math.sin(a)]; });
+  // the steel is folded over at the edge, which gives the shade its lip
+  lathe([[RIM, 0.0], [RIM + 0.035, -0.012], [RIM + 0.05, 0.015], [RIM + 0.03, 0.04], ...dome(RIM + 0.012, 0.97, 0.05)], coat, [0, 0, 0], head, null, 80).material.shadowSide = 2;
+  lathe([[0.36, 0.85], [0.375, 0.87], [0.372, 0.9], [0.3, 1.37], [0.27, 1.43], [0.2, 1.46], [0, 1.465]], coat, [0, 0, 0], head, null, 56).material.shadowSide = 2;
+  { const inn = M("#ded9cf", { roughness: 0.6, shadowSide: 2, side: 2 }); lathe([...dome(RIM - 0.004, 0.95), [0, 0.875]], inn, [0, 0, 0], head, null, 80); }
   { const b = add(new T.SphereGeometry(LAMP.bulbR / K, 28, 20), new T.MeshBasicMaterial({ color: lampC.clone().multiplyScalar(FULL / (4 * Math.PI * Math.PI * LAMP.bulbR ** 2)) }), [0, BULB_Y, 0], head); b.castShadow = false; b.name = "bulb"; }
-  tube([[-0.9, 0.07, -0.3], [-2, 0.05, -0.9], [-2.8, 0.05, -0.4], [-3.2, 0.05, -1.4], [-3.4, 0.04, -1.8], [-3.7, -1, -2.15], [-3.8, -8, -2.3]], 0.055, rubber, lamp, 80);
-  { const c = group([0.55, 0.3, 0.62], lamp); add(new T.CylinderGeometry(0.1, 0.12, 0.1, 16), brass, [-0.2, 0, 0], c); }
+  { // the push button sits on the neck of the shade
+    const b = group([0, 1.2, 0], head, LAMP_AT.button); lathe([[0, 0], [0.085, 0], [0.085, 0.03], [0.055, 0.035], [0.052, 0.1], [0.04, 0.115], [0, 0.115]], M("#0d0c0e", { roughness: 0.25, clearcoat: 0.6 }), [0, 0, 0.32], b, [Math.PI / 2 - 0.15, 0, 0], 28); }
   s.updateMatrixWorld(true);
   const BULB = head.localToWorld(V(0, BULB_Y, 0)), AXIS = V(0, -1, 0).transformDirection(head.matrixWorld);
 
@@ -244,7 +259,7 @@ export async function build(live) {
   const down = -Math.PI / 2;
   // The journal can be picked up and opened, so it is drawn live. Its middle is the spine; the pages come from book.js
   const journal = whole(() => {
-    const J = group([-2.84, 0, 1.17], set, 0.13, "about"), H = 3.29;
+    const J = group([-2.5, 0, 1.17], set, 0.13, "about"), H = 3.29;
     const pages = tex(256, 128, (c, w, h) => { c.fillStyle = "#d9ccb0"; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 3) { c.fillStyle = `rgba(70,50,40,${0.1 + R() * 0.35})`; c.fillRect(0, y, w, 1); } });
     const hide = painted({ paint: "#2c272b", under: "#6d5548", mott: 0.25, rough: 0.46, dirt: 0, f: 30, bump: 1.6, wear: edges(0.03, 0.5) }), paper = M("#fff", { map: pages, roughness: 0.95 });
     const block = () => { const g = new T.BoxGeometry(2.2, 1, H); g.translate(1.5, 0.5, 0); /* it leaves room for the fold */ return add(g, paper, [0, 0.08, 0], J); };
@@ -261,7 +276,7 @@ export async function build(live) {
     return { group: J, front, left, right, spine, solid: [front.children[0], J.children[0], right], H, W: 2.6 };
   });
   {
-    const E = group([-5.45, 0, 0.6], set, 0.3, "contact");
+    const E = group([-4.3, 0, 0.72], set, 0.3, "contact");
     const env = tex(512, 340, (c, w, h) => { c.fillStyle = "#c9b791"; c.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${R() < 0.5 ? "255,240,210" : "70,50,30"},.09)`; c.fillRect(R() * w, R() * h, 3 + R() * 18, 1); } c.strokeStyle = "rgba(60,45,40,.6)"; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(256, 205); c.lineTo(512, 0); c.stroke(); });
     add(new RB(2.4, 0.07, 1.6, 2, 0.03), M("#fff", { map: env, roughness: 0.92 }), [0, 0.035, 0], E);
     add(new T.CylinderGeometry(0.26, 0.3, 0.06, 28), M("#7c1a1e", { roughness: 0.28, clearcoat: 0.6 }), [0, 0.09, 0.1], E);
@@ -269,7 +284,7 @@ export async function build(live) {
     tag("contact", 1.5, [0.15, 0.02, 1.2], [down, 0, -0.08], E);
   }
   // ---------- the switch for the lamp: a box with a knob, off, flicker or steady
-  const DIAL = { at: [6.05, 0, 2.05], tilt: 0.73 };
+  const DIAL = { at: [4.75, 0, 2.3], tilt: 0.73 };
   const knob3 = (() => {
     const D = group(DIAL.at, set, -0.16, "dial"), body = new T.Shape();
     body.moveTo(-0.55, 0); body.lineTo(0.6, 0); body.lineTo(0.6, 0.22); body.lineTo(-0.55, 1.25); body.closePath();
@@ -292,10 +307,12 @@ export async function build(live) {
       return k;
     });
   })();
-  tube([[5.9, 0.07, 1.2], [5.5, 0.06, 0.4], [6.9, 0.06, -1.2], [5.6, 0.06, -2.85], [2.6, 0.06, -3.05], [-1.4, 0.06, -2.75], [-3.2, 0.06, -2.5], [-3.7, 0.07, -2.2]], 0.05, rubber, set, 120);
+  // one cable from the switch to the lamp, and the lamp's own over the back of the desk
+  tube([[4.6, 0.07, 1.5], [4.1, 0.06, 1.05], [3.85, 0.06, 0.45], [4.35, 0.06, -0.95], [4.75, 0.06, -2.2], [4.0, 0.06, -3.1], [2.2, 0.06, -3.22], [-1.0, 0.06, -3.05], [-2.9, 0.06, -3.2], [-3.95, 0.12, -2.95]], 0.045, rubber, set, 140);
+  tube([[-5.2, 0.12, -3.1], [-5.35, 0.06, -3.35], [-5.42, 0.03, -3.52], [-5.45, -0.35, -3.66], [-5.5, -4, -3.75], [-5.7, FLOOR + 0.1, -4.4], [-6.6, FLOOR + 0.06, -6.8]], 0.045, rubber, set, 120);
   tag("projects", 1.9, [1.55, 0.004, 2.72], [down, 0, 0.06], group([0, 0, 0], set, 0, "projects"));
   { // SmartCane: a white cane with a camera, leaning against the wall
-    const a = V(12.2, -8.55, -4.8), b = V(11.2, 6.6, -8.15), g = group(a.toArray(), set, 0, "smartcane"), L = b.distanceTo(a);
+    const a = V(12.2, FLOOR + 0.04, -4.8), b = V(11.2, 6.6, -8.15), g = group(a.toArray(), set, 0, "smartcane"), L = b.distanceTo(a);
     g.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
     const wm = painted({ paint: "#e4e2dc", rough: 0.35, wear: ends(0.05, 0.6), size: 256 });
     lathe([[0, 0], [0.13, 0], [0.14, 0.24], [0.08, 0.42], [0, 0.42]], wm, [0, 0, 0], g);
@@ -365,18 +382,21 @@ export async function build(live) {
   });
   spell("Adelynn", -15.4, shelfY, -7.75, [1, 0, 2, 0, 3, 0, 2]);
   spell("Tran", -13.4, (RAIL + 0.018 - TABLE) / K, -7.95, [0, 2, 1, 0]);
-  thing("cube", [1.5, 0.47, 1.4], [0, 0.5, 0], [0.46, 0.46, 0.46], 0.2, (g) => add(new RB(0.92, 0.92, 0.92, 4, 0.08), painted({ paint: "#b02a2c", under: "#c49b6c", wear: edges(0.1, 0.95), rough: 0.36, dirt: 0.25, f: 7, size: 256 }), [0, 0, 0], g));
-  thing("cone", [6.0, 0.86, -0.3], [0, 0.4, 0], "cone", 0.15, (g) => { const m = painted({ paint: "#b8402a", under: "#5e2f1e", wear: ends(0.05, 0.6), rough: 0.55, dirt: 0.5, size: 256, art: (c, w, h) => { c.fillStyle = "#e4dac6"; c.fillRect(0, h * 0.3, w, h * 0.17); c.fillRect(0, h * 0.62, w, h * 0.14); } }); lathe([[0.62, -0.72], [0.6, -0.7], [0.16, 0.76], [0.12, 0.84], [0, 0.84]], m, [0, 0, 0], g); lathe([[0.1, 0.8], [0.52, -0.7]], M("#5e2f1e", { side: 2 }), [0, 0, 0], g); add(new RB(1.6, 0.13, 1.6, 3, 0.05), m, [0, -0.795, 0], g); });
-  thing("mug", [4.45, 0.53, 1.75], [0, -0.5, 0], "mug", 0.3, (g) => { lathe([[0, -0.52], [0.4, -0.52], [0.46, -0.46], [0.47, 0.48], [0.45, 0.52], [0.41, 0.48], [0.39, -0.4], [0, -0.4]], blue, [0, 0, 0], g); add(new T.TorusGeometry(0.27, 0.065, 12, 28), blue, [0.52, 0.02, 0], g); });
+  thing("cube", [1.12, 0.47, 1.5], [0, 0.5, 0], [0.46, 0.46, 0.46], 0.2, (g) => add(new RB(0.92, 0.92, 0.92, 4, 0.08), painted({ paint: "#b02a2c", under: "#c49b6c", wear: edges(0.1, 0.95), rough: 0.36, dirt: 0.25, f: 7, size: 256 }), [0, 0, 0], g));
+  thing("cone", [4.95, 0.86, 0.1], [0, 0.12, 0], "cone", 0.15, (g) => { const m = painted({ paint: "#b8402a", under: "#5e2f1e", wear: ends(0.05, 0.6), rough: 0.55, dirt: 0.5, size: 256, art: (c, w, h) => { c.fillStyle = "#e4dac6"; c.fillRect(0, h * 0.3, w, h * 0.17); c.fillRect(0, h * 0.62, w, h * 0.14); } }); lathe([[0.62, -0.72], [0.6, -0.7], [0.16, 0.76], [0.12, 0.84], [0, 0.84]], m, [0, 0, 0], g); lathe([[0.1, 0.8], [0.52, -0.7]], M("#5e2f1e", { side: 2 }), [0, 0, 0], g); add(new RB(1.6, 0.13, 1.6, 3, 0.05), m, [0, -0.795, 0], g); });
+  thing("mug", [-1.35, 0.53, -1.75], [0, -0.5, 0], "mug", 0.3, (g) => { lathe([[0, -0.52], [0.4, -0.52], [0.46, -0.46], [0.47, 0.48], [0.45, 0.52], [0.41, 0.48], [0.39, -0.4], [0, -0.4]], blue, [0, 0, 0], g); add(new T.TorusGeometry(0.27, 0.065, 12, 28), blue, [0.52, 0.02, 0], g); });
   thing("tape", [3.1, 0.2, 2.35], [0, 0.4, 0], [0.5, 0.2, 0.5], 0.08, (g) => lathe([[0.36, -0.2], [0.58, -0.2], [0.6, -0.17], [0.6, 0.17], [0.58, 0.2], [0.36, 0.2], [0.34, 0.17], [0.34, -0.17], [0.36, -0.2]], painted({ paint: "#8f2327", rough: 0.35, dirt: 0.1, size: 256 }), [0, 0, 0], g));
-  thing("pencil", [-3.3, 0.085, 2.6], [0, 0.4, 0], [0.95, 0.07, 0.07], 0.03, (g) => { add(new T.CylinderGeometry(0.075, 0.075, 1.6, 6), M("#c39a45", { roughness: 0.4 }), [0.05, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.075, 0.24, 12), M("#d2b483"), [-0.87, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.028, 0.09, 8), rubber, [-0.95, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.CylinderGeometry(0.078, 0.078, 0.16, 12), M("#b9807a"), [0.92, 0, 0], g, [0, 0, Math.PI / 2]); });
+  thing("pencil", [-3.7, 0.085, 2.95], [0, 0.4, 0], [0.95, 0.07, 0.07], 0.03, (g) => { add(new T.CylinderGeometry(0.075, 0.075, 1.6, 6), M("#c39a45", { roughness: 0.4 }), [0.05, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.075, 0.24, 12), M("#d2b483"), [-0.87, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.ConeGeometry(0.028, 0.09, 8), rubber, [-0.95, 0, 0], g, [0, 0, Math.PI / 2]); add(new T.CylinderGeometry(0.078, 0.078, 0.16, 12), M("#b9807a"), [0.92, 0, 0], g, [0, 0, Math.PI / 2]); });
   // a marble that looks like the moon. It rolls, of course
-  thing("marble", [-0.1, 0.31, 2.95], [0.4, 0, 0.3], "ball", 0.12, (g) => add(new T.SphereGeometry(0.3, 40, 28), painted({ paint: "#ded5c2", under: "#8f8a88", wear: () => 0.42, rough: 0.12, dirt: 0.5, f: 5, size: 256, m: { clearcoat: 1, clearcoatRoughness: 0.03 } }), [0, 0, 0], g));
+  thing("marble", [0.24, 0.31, 2.95], [0.4, 0, 0.3], "ball", 0.12, (g) => add(new T.SphereGeometry(0.3, 40, 28), painted({ paint: "#ded5c2", under: "#8f8a88", wear: () => 0.42, rough: 0.12, dirt: 0.5, f: 5, size: 256, m: { clearcoat: 1, clearcoatRoughness: 0.03 } }), [0, 0, 0], g));
 
   // ---------- the moth from the scrapbook. Two wings that can flap
   const bug = whole(() => {
-    const g = group([-3.2, 4.4, 1.5], set, 0, "moth"), wings = [];
-    for (const k of [0, 1]) { const geo = new T.PlaneGeometry(0.74, 1.18); geo.translate(k ? 0.37 : -0.37, 0, 0); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / 2 + (k ? 0.5 : 0)); const w = group([0, 0, 0], g); add(geo, M(new T.Color(1.1, 1.05, 1), { map: moth, transparent: true, alphaTest: 0.6, side: 2, roughness: 0.95 }), [0, 0, 0], w).receiveShadow = false; wings.push(w); }
+    const g = group([-3.2, 4.4, 1.5], set, 0, "moth"), wings = []; g.scale.setScalar(0.72);
+    for (const k of [0, 1]) { const geo = new T.PlaneGeometry(0.74, 1.18); geo.translate(k ? 0.37 : -0.37, 0, 0); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / 2 + (k ? 0.5 : 0)); const w = group([0, 0, 0], g); add(geo, M(new T.Color(1.1, 1.05, 1), { map: moth, transparent: true, alphaTest: 0.6, side: 2, roughness: 0.95 }), [0, 0, 0], w).receiveShadow = false; w.children[0].userData.shade = "none";
+      // a wing is a square with a picture on it, so these rounds throw its shadow on the photographs instead
+      for (const [x, y, a, b] of [[0.42, 0.2, 0.32, 0.25], [0.25, -0.28, 0.22, 0.25]]) { const c = add(new T.CircleGeometry(1, 20), M("#000", { side: 2 }), [k ? x : -x, y, 0], w); c.scale.set(a, b, 1); c.castShadow = false; c.userData.shade = "only"; }
+      wings.push(w); }
     return { mesh: g, wings };
   });
 

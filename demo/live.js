@@ -64,7 +64,7 @@ export async function openRoom(place, plates, lights) {
   mass.setIndex(new T.BufferAttribute(index, 1));
 
   // ---------- shadows of moving things on the still room: one map seen from the bulb, one from the street
-  for (const m of room.moving) m.traverse((o) => o.layers.enable(1));
+  for (const m of room.moving) m.traverse((o) => { if (o.userData.shade === "only") o.layers.set(1); else if (o.userData.shade !== "none") o.layers.enable(1); });
   const shade = new T.WebGLCubeRenderTarget(512, { type: T.HalfFloatType });
   const fromBulb = new T.CubeCamera(0.01, 4, shade);
   fromBulb.position.copy(BULB);
